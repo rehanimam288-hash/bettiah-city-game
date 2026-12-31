@@ -7,22 +7,29 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#9fc7e8;font-family:Arial,sans-serif;touch-action:none;overscroll-behavior:none}
-  #game{position:fixed;inset:0}
+  /* FORCED LANDSCAPE (user 31 Dec 23:36: "portrait mode nhi chahiye, game
+     open karte hi landscape aana chahiye"): poora game #stage ke andar hai.
+     Phone portrait me ho to #stage 90 degree ghum jata hai — game hamesha
+     landscape dikhta hai, button bhi ghume hue sahi jagah dabte hain.
+     Phone tedha karte hi normal landscape. iPhone browser phone ko khud
+     nahi ghuma sakta (Apple ki rok), isliye ye CSS wala tareeka hai. */
+  #stage{position:fixed;inset:0;overflow:hidden;background:#9fc7e8}
+  #game{position:absolute;inset:0}
   #game canvas{display:block;width:100%;height:100%}
   /* LANDSCAPE asal design (31 Dec raat): upar beech me mission, baye speed,
      daye minimap — teeno ki apni jagah, takraav nahi. Safe-area = notch se door. */
-  #hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));
+  #hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));
     color:#fff;background:rgba(10,18,28,.55);padding:6px 11px;border-radius:12px;font-size:12px;z-index:10;line-height:1.35;
     border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(3px)}
   #speed{font-size:21px;font-weight:bold}
-  #mission{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  #mission{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     color:#fff;background:rgba(120,53,0,.78);padding:7px 16px;border-radius:16px;font-size:14px;font-weight:bold;z-index:10;
-    white-space:nowrap;max-width:min(46vw,540px);overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;max-width:min(46%,540px);overflow:hidden;text-overflow:ellipsis;
     border:1px solid rgba(255,255,255,.3);box-shadow:0 2px 10px rgba(0,0,0,.3)}
-  #minimap{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));
+  #minimap{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));
     width:104px;height:104px;background:rgba(10,18,28,.55);border:2px solid rgba(255,255,255,.65);border-radius:12px;z-index:10}
-  #bigmap{position:fixed;inset:3%;width:94%;height:94%;background:#6f9a4e;border:3px solid #fff;border-radius:14px;z-index:40;display:none}
-  .btn{position:fixed;z-index:20;border-radius:50%;background:rgba(10,18,28,.45);color:#fff;font-size:24px;
+  #bigmap{position:absolute;inset:3%;width:94%;height:94%;background:#6f9a4e;border:3px solid #fff;border-radius:14px;z-index:40;display:none}
+  .btn{position:absolute;z-index:20;border-radius:50%;background:rgba(10,18,28,.45);color:#fff;font-size:24px;
     display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.6);
     user-select:none;-webkit-user-select:none;text-align:center;line-height:1.15;backdrop-filter:blur(2px)}
   .btn:active{background:rgba(255,140,0,.85)}
@@ -34,31 +41,33 @@
   #btnMode{left:calc(14px + env(safe-area-inset-left));bottom:calc(100px + env(safe-area-inset-bottom));width:92px;height:52px;border-radius:18px;background:rgba(230,126,34,.85);font-size:15px;font-weight:bold}
   #btnMap{right:calc(70px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
   #btnFull{right:calc(8px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
-  #place{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  #place{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     color:#fff;background:rgba(10,18,28,.55);padding:5px 14px;border-radius:16px;font-size:13px;font-weight:bold;z-index:10;
-    white-space:nowrap;max-width:44vw;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.25)}
-  #hint{position:fixed;bottom:calc(40px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    white-space:nowrap;max-width:44%;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.25)}
+  #hint{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     color:#fff;text-shadow:1px 1px 3px #000;font-size:13px;z-index:9;white-space:nowrap;transition:opacity 1s;pointer-events:none}
   /* portrait me sirf chhoti si patti — BLOCKING screen bilkul nahi */
-  #rotateHint{display:none;position:fixed;bottom:calc(44px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  #rotateHint{display:none;position:absolute;bottom:calc(44px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     color:#fff;background:rgba(10,18,28,.6);padding:6px 14px;border-radius:16px;font-size:13px;font-weight:bold;z-index:9;
     white-space:nowrap;pointer-events:none;border:1px solid rgba(255,255,255,.35)}
   @media (orientation:portrait){
-    /* mission poori chaudaai upar, uske NEECHE speed + minimap — overlap khatm */
-    #mission{left:8px;right:8px;transform:none;max-width:none;text-align:center;font-size:13px}
-    #hud{top:calc(52px + env(safe-area-inset-top))}
-    #minimap{width:92px;height:92px;top:calc(52px + env(safe-area-inset-top))}
-    #btnMap{top:calc(150px + env(safe-area-inset-top))}
-    #btnFull{top:calc(150px + env(safe-area-inset-top))}
-    #btnLeft{width:66px;height:66px;left:10px;bottom:64px}
-    #btnRight{width:66px;height:66px;left:86px;bottom:64px}
-    #btnGas{width:66px;height:80px;right:10px;bottom:152px}
-    #btnBrake{width:66px;height:66px;right:86px;bottom:64px}
-    #btnHorn{width:66px;height:66px;right:10px;bottom:64px}
-    #btnMode{left:10px;bottom:140px}
-    #place{max-width:92vw}
-    #hint{display:none}
-    #rotateHint{display:block;top:calc(196px + env(safe-area-inset-top));bottom:auto}
+    /* PHONE SEEDHA, GAME LANDSCAPE: stage ko 90deg ghumao. Chaudaai=phone ki
+       lambai (100vh), unchaai=phone ki chaudaai (100vw) — bilkul landscape. */
+    #stage{inset:auto;left:50%;top:50%;width:100vh;height:100vw;
+      width:100dvh;height:100dvw;
+      transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}
+    /* ghumi hui screen chhoti unchaai wali hai — compact landscape size */
+    #hud{font-size:11px;padding:4px 9px} #speed{font-size:17px}
+    #mission{font-size:12.5px;padding:5px 12px}
+    #minimap{width:88px;height:88px}
+    #btnMap,#btnFull{top:calc(102px + env(safe-area-inset-top));height:32px}
+    #btnLeft,#btnRight,#btnBrake,#btnHorn{width:66px;height:66px}
+    #btnRight{left:calc(90px + env(safe-area-inset-left))}
+    #btnBrake{right:calc(90px + env(safe-area-inset-right))}
+    #btnGas{width:66px;height:80px;bottom:calc(92px + env(safe-area-inset-bottom))}
+    #btnMode{bottom:calc(90px + env(safe-area-inset-bottom));height:46px}
+    #place{font-size:12px}
+    #hint{font-size:12px}
   }
   @media (orientation:landscape) and (max-height:500px){
     #hud{font-size:11px;padding:4px 9px} #speed{font-size:17px}
@@ -76,6 +85,7 @@
 </style>
 </head>
 <body>
+<div id="stage">
 <div id="game"></div>
 <div id="mission">Mission: Lal Bazar jao</div>
 <div id="hud"><span id="speed">0</span> km/h<br>Coins: <span id="coins">0</span><br><small id="modeLabel">GAADI mode</small></div>
@@ -91,7 +101,8 @@
 <div class="btn" id="btnMode">UTRO<br>PAIDAL</div>
 <div class="btn" id="btnMap">MAP</div>
 <div class="btn" id="btnFull">FULL</div>
-<div id="rotateHint">Phone tedha karo = bada LANDSCAPE view</div>
+<div id="rotateHint">Game LANDSCAPE me hai — phone tedha karo to seedha bada dikhega</div>
+</div><!-- /stage -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // =====================================================================
@@ -109,11 +120,11 @@ scene.background=new THREE.Color(0xa8cbe8);
 // PERF (31 Dec raat, user: "game atak raha hai"): fog door ki cheezon ko
 // chhupata hai, isliye camera far + culling dono fog ke hisaab se chhote.
 scene.fog=new THREE.Fog(0xb9d2e6,175,380);
-var camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,1800);
+var camera=new THREE.PerspectiveCamera(60,Math.max(innerWidth,innerHeight)/Math.max(1,Math.min(innerWidth,innerHeight)),0.1,1800);
 var IS_PHONE=('ontouchstart' in window)||Math.min(innerWidth,innerHeight)<520;
 var renderer=new THREE.WebGLRenderer({antialias:!IS_PHONE,powerPreference:'high-performance',stencil:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,IS_PHONE?1.25:1.6));
-renderer.setSize(innerWidth,innerHeight);
+renderer.setSize(Math.max(innerWidth,innerHeight),Math.min(innerWidth,innerHeight));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
 if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
 if(THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;}
@@ -447,7 +458,11 @@ var PLACES=[
  ['Banuchapar',26.8085,84.5300],['Ujjain Tola',26.7995,84.5310],['Purvi Kargahiya',26.8120,84.5255],
  ['Hat Saraiya',26.7970,84.4860],['Mansaraut Tola',26.7885,84.5275],['Chawani',26.8125,84.5010],
  ['Hathikhana',26.8000,84.5210],['Shastri Nagar',26.7945,84.5180],['Killa Mohalla',26.8045,84.5075],
- ['San Saraiyan Tola',26.8130,84.5100],['Patel Nagar',26.8080,84.5130],['Belbag, Bengali Colony',26.7895,84.5135]
+ ['San Saraiyan Tola',26.8130,84.5100],['Patel Nagar',26.8080,84.5130],['Belbag, Bengali Colony',26.7895,84.5135],
+ ['Teen Lalten Chowk',26.8010,84.5082],['Chota Ramana, Town Hall',26.8018,84.5072],
+ ['Railway Colony, Hariwatika',26.8078,84.5258],['Rajendra Nagar, Uttarwari',26.8118,84.5048],
+ ['Hanumant Nagar, Uttarwari',26.8088,84.4988],['Sabzi Mandi, Lal Bazar',26.8002,84.5036],
+ ['Bazar Samiti',26.7985,84.5255],['Kohda Nadi, K.R. School paas',26.7858,84.5110]
 ];
 var LANDMARKS=PLACES.map(function(q){var p=P(q[1],q[2]);return{name:q[0],x:p.x,z:p.z,lat:q[1],lon:q[2]};});
 function place(name){for(var i=0;i<LANDMARKS.length;i++)if(LANDMARKS[i].name===name)return LANDMARKS[i];return LANDMARKS[0];}
@@ -708,6 +723,54 @@ function shopRowLL(pts,stepUnits){
 shopRowLL([[26.8020,84.5058],[26.8016,84.5043],[26.79986,84.50214]],17);
 shopRowLL([[26.8012,84.5120],[26.8026,84.5195],[26.8032,84.5220]],19);
 shopRowLL([[26.801888,84.523066],[26.80258,84.52729]],18);
+
+// ---------- 31 Dec 23:36 MAP BADHAO: asal jagahen jo missing thi ----------
+// Teen Lalten Chowk (beech sheher) + Radha Dulari school wahi
+(function(){var p=place('Teen Lalten Chowk');
+  board(p.x,p.z+17,'TEEN LALTEN CHOWK','#7d6608',24,6.5,0);
+  [-7,0,7].forEach(function(off){
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.18,6.4,6),mat(0x2e4a2e));
+    pole.position.set(p.x+off,3.2,p.z-13);pole.castShadow=true;scene.add(pole);
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.85,10,8),
+      new THREE.MeshBasicMaterial({color:0xfff3b0}));
+    lamp.position.set(p.x+off,6.9,p.z-13);scene.add(lamp);});
+  addCollider(p.x-7,p.z-13,0.6,0.6);addCollider(p.x,p.z-13,0.6,0.6);addCollider(p.x+7,p.z-13,0.6,0.6);
+})();
+namedBuilding(26.8010,84.5082,20,8,12,'RADHA DULARI SARASWATI SHIKSHA MANDIR','#b3541e',0,-6,-58);
+// Chota Ramana — Town Hall / Bettiah Auditorium (Raj Palace ke paas beech me)
+namedBuilding(26.8018,84.5072,30,10,15,'TOWN HALL / BETTIAH AUDITORIUM','#6c3483',0,4,-38);
+boardAt(26.8018,84.5072,'CHOTA RAMANA','#7d6608',21,0);
+// Mahila College, Raj Kachahari (Raj Palace taraf)
+namedBuilding(26.8028,84.5058,22,9,13,'MAHILA COLLEGE, RAJ KACHAHARI','#935116',0,-6,-58);
+// St. Michael Academy, Kamalnath Nagar
+namedBuilding(26.8026,84.5170,20,8,12,'ST. MICHAEL ACADEMY','#1a5276',0,-30,-34);
+// Sabzi Mandi (Lal Bazar ke dakshin) — khula shed + thele
+(function(){var p=place('Sabzi Mandi, Lal Bazar');var g=new THREE.Group();
+  g.position.set(p.x+8,0,p.z+16);scene.add(g);
+  box(0,5.4,0,34,0.5,18,0x1e8449,g);
+  [-15,-5,5,15].forEach(function(cx){[-7,7].forEach(function(cz){
+    box(cx,2.7,cz,0.5,5.4,0.5,0x666666,g);});});
+  for(var i=0;i<10;i++)box(-14+(i%5)*7,0.9,-4+Math.floor(i/5)*8,4.6,1.1,2.6,
+    pick([0x27ae60,0xe67e22,0xc0392b,0xf1c40f]),g);
+  var sg=bigSign('SABZI MANDI','#1e8449',19);sg.position.set(0,6.6,9.2);g.add(sg);
+  addCollider(p.x+8,p.z+16,17,9);
+})();
+// Bazar Samiti (bus stand ke dakshin-purab) — godam
+namedBuilding(26.7985,84.5255,30,8,16,'BAZAR SAMITI','#935116',0,26,10);
+// Kohda Nadi — K.R. High School ke paas se behti hai (sadak uske upar pul jaisi)
+(function(){var p=place('Kohda Nadi, K.R. School paas');
+  var river=new THREE.Mesh(new THREE.PlaneGeometry(520,13),
+    new THREE.MeshLambertMaterial({color:0x2b7fb8,transparent:true,opacity:0.92}));
+  river.rotation.x=-Math.PI/2;river.rotation.z=0.10;
+  river.position.set(p.x,0.02,p.z);river.receiveShadow=true;scene.add(river);
+  board(p.x+34,p.z-13,'KOHDA NADI','#1e6fb3',18,6,0);
+})();
+// aur sadkon kinare dukaanen — khali hari jagah jaha asal me dukaan/ghar hai
+shopRowLL([[26.7988,84.5024],[26.79674,84.5044],[26.794229,84.499482]],20);
+shopRowLL([[26.8020,84.5058],[26.806405,84.503108],[26.8085,84.5023]],20);
+shopRowLL([[26.8012,84.5120],[26.7980,84.5130],[26.7920,84.5110]],21);
+shopRowLL([[26.8052,84.4949],[26.8048,84.5035],[26.8020,84.5058]],20);
+shopRowLL([[26.8032,84.5220],[26.801888,84.523066],[26.7960,84.5245]],20);
 // ---------- MOHALLA CLUSTER: har mohalla apni jagah, beech me khaali ----------
 // [naam, lat, lon, radius(unit), ghar, board disha]
 var MOHALLAS=[
@@ -719,7 +782,10 @@ var MOHALLAS=[
  ['KALI BAGH',26.8040,84.4955,62,28,0],['HAT SARAIYA',26.7970,84.4860,72,30,0],
  ['MANSARAUT TOLA',26.7885,84.5275,72,30,0],['SHASTRI NAGAR',26.7945,84.5180,58,26,0],
  ['SAN SARAIYAN TOLA',26.8130,84.5100,68,28,0],['PATEL NAGAR',26.8080,84.5130,56,24,0],
- ['BELBAG',26.7895,84.5135,56,24,0],['SANT GHAT',26.7935,84.4880,58,24,0]
+ ['BELBAG',26.7895,84.5135,56,24,0],['SANT GHAT',26.7935,84.4880,58,24,0],
+ ['RAILWAY COLONY',26.8078,84.5258,54,26,0],['RAJENDRA NAGAR',26.8118,84.5048,52,24,0],
+ ['HANUMANT NAGAR',26.8088,84.4988,52,24,0],['HARIWATIKA',26.8048,84.5295,52,24,0],
+ ['PURANI GUDRI',26.8032,84.5026,44,20,0],['NONIYAR TOLA',26.7928,84.5152,48,22,0]
 ];
 MOHALLAS.forEach(function(m){
   var c=P(m[1],m[2]),rad=m[3],count=m[4];
@@ -1260,13 +1326,17 @@ function chime(){if(!audioCtx)return;
 // screen NAHI), lekin pehle tap par jaha browser de waha fullscreen +
 // landscape lock try hoga. iPhone Safari me ye API nahi milti — waha phone
 // tedha karne par layout khud landscape ho jata hai (CSS + fitScreen).
-var baseFov=62,isLandscape=true;
+var baseFov=60,isLandscape=true,stageRotated=false;
 function fitScreen(){
   var w=innerWidth,h=innerHeight;
   if(window.visualViewport&&visualViewport.width>0){
     w=Math.round(visualViewport.width);h=Math.round(visualViewport.height);}
-  isLandscape=w>=h;
-  baseFov=isLandscape?60:74;              // landscape me kam vikriti, portrait me chauda nazara
+  // FORCED LANDSCAPE: phone portrait hai to CSS ne stage ghuma diya hai,
+  // isliye game ka size hamesha chauda x kam-uncha (landscape) rakho.
+  stageRotated=h>w;
+  if(stageRotated){var t=w;w=h;h=t;}
+  isLandscape=true;
+  baseFov=60;
   camera.aspect=w/h;camera.updateProjectionMatrix();
   renderer.setSize(w,h);
 }
@@ -1297,9 +1367,9 @@ function tryLandscape(manual){
       else setTimeout(lock,150);
     }else{
       lock();
-      if(manual&&!req)showHint('Phone tedha karo — game LANDSCAPE me bada dikhega');
+      if(manual&&!req)showHint('Game LANDSCAPE me hai — phone tedha karo to seedha bada dikhega');
     }
-  }catch(e){ if(manual)showHint('Phone tedha karo — game LANDSCAPE me bada dikhega'); }
+  }catch(e){ if(manual)showHint('Game LANDSCAPE me hai — phone tedha karo to seedha bada dikhega'); }
 }
 addEventListener('resize',fitScreen);
 addEventListener('orientationchange',function(){
@@ -1599,8 +1669,8 @@ function animate(){
   while(dh>Math.PI)dh-=Math.PI*2;
   while(dh<-Math.PI)dh+=Math.PI*2;
   camHeading+=dh*Math.min(1,dt*3.6);
-  var back=mode==='car'?(isLandscape?8.8:11.5)+focusSpeed*0.32:(isLandscape?5.8:7.0);
-  var camH=mode==='car'?(isLandscape?3.3:4.1)+focusSpeed*0.07:2.7;
+  var back=mode==='car'?8.8+focusSpeed*0.32:5.8;
+  var camH=mode==='car'?3.3+focusSpeed*0.07:2.7;
   var tx=focusX-Math.sin(camHeading)*back,tz=focusZ-Math.cos(camHeading)*back;
   camPos.x+=(tx-camPos.x)*Math.min(1,dt*7);
   camPos.z+=(tz-camPos.z)*Math.min(1,dt*7);
