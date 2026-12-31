@@ -58,7 +58,7 @@
     #btnMode{left:10px;bottom:140px}
     #place{max-width:92vw}
     #hint{display:none}
-    #rotateHint{display:block}
+    #rotateHint{display:block;top:calc(196px + env(safe-area-inset-top));bottom:auto}
   }
   @media (orientation:landscape) and (max-height:500px){
     #hud{font-size:11px;padding:4px 9px} #speed{font-size:17px}
@@ -116,7 +116,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,IS_PHONE?1.25:1.6));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
 if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
-if(THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;}
+if(THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;}
 var MAX_ANISO=renderer.capabilities?Math.min(4,renderer.capabilities.getMaxAnisotropy()):1;
 renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
 document.getElementById('game').appendChild(renderer.domElement);
@@ -126,8 +126,8 @@ sun.shadow.camera.left=-75;sun.shadow.camera.right=75;
 sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.camera.far=320;
 scene.add(sun);scene.add(sun.target);
 sun.shadow.bias=-0.0006; if(sun.shadow.normalBias!==undefined)sun.shadow.normalBias=0.6;
-scene.add(new THREE.HemisphereLight(0xcfe8ff,0x7a8a55,0.62));
-scene.add(new THREE.AmbientLight(0xfff4e0,0.18));
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x7a8a55,0.54));
+scene.add(new THREE.AmbientLight(0xfff4e0,0.11));
 var seed=845438;
 function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 function pick(a){return a[Math.floor(rnd()*a.length)];}
@@ -163,8 +163,8 @@ var shoulderTex=canvasTex(128,128,function(g){
     g.globalAlpha=0.35+rnd()*0.4;g.fillRect(rnd()*128,rnd()*128,2.4,2.4);}
   g.globalAlpha=1;},1,10);
 var groundTex=canvasTex(512,512,function(g){
-  g.fillStyle='#71904a';g.fillRect(0,0,512,512);
-  var cols=['#7c9c52','#688544','#84a55a','#93a75e','#5f7c3e','#a3a05f'];
+  g.fillStyle='#5f8040';g.fillRect(0,0,512,512);
+  var cols=['#6d8f47','#59763a','#779a4f','#84975a','#527036','#93935a'];
   for(var i=0;i<110;i++){g.fillStyle=pick(cols);g.globalAlpha=0.32+rnd()*0.3;
     g.beginPath();g.ellipse(rnd()*512,rnd()*512,26+rnd()*90,16+rnd()*54,rnd()*3,0,7);g.fill();}
   g.globalAlpha=1;
