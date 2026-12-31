@@ -309,7 +309,7 @@ function boardAt(lat,lon,text,bg,w,rotY){var p=P(lat,lon);return board(p.x,p.z,t
 var WORLD_X=3200,WORLD_Z=2600;
 var ground=new THREE.Mesh(new THREE.PlaneGeometry(WORLD_X,WORLD_Z),new THREE.MeshLambertMaterial({map:groundTex}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-var fieldCols=[0x7fa653,0x8fae4e,0x6d9a45,0xa8a24f,0x7ab35a,0x93b96a,0xbfae62];
+var fieldCols=[0x7fa653,0x8fae4e,0x6d9a45,0x8f8a3d,0x7ab35a,0x93b96a,0xa8903f];
 var fieldList=[];
 for(var fi=0;fi<150;fi++){
   fieldList.push({x:(rnd()-0.5)*(WORLD_X-140),z:(rnd()-0.5)*(WORLD_Z-140),
@@ -820,6 +820,13 @@ lampsAlongLL(MAIN_LL);lampsAlongLL(STN_LL);lampsAlongLL(HOSP_LL);
   lampList=lampList.filter(function(l){return distToRoads(l.x,l.z)>1.0;});
 })();
 ROADS.forEach(drawRoad);
+// khet sheher ke beech me nahi: landmark/mohalle ke paas wala khet hatao
+// (Station Chowk ke saamne gehu ka peela khet ret jaisa lag raha tha)
+fieldList=fieldList.filter(function(f){
+  for(var li2=0;li2<LANDMARKS.length;li2++){
+    var ldx=f.x-LANDMARKS[li2].x,ldz=f.z-LANDMARKS[li2].z;
+    if(ldx*ldx+ldz*ldz<170*170)return false;}
+  return true;});
 // jhaadiyan (sadak/building se door) — zameen khaali nahi lagti
 var bushList=[];
 for(var bu=0;bu<900&&bushList.length<300;bu++){
