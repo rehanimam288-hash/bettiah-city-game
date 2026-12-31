@@ -92,7 +92,7 @@
 <canvas id="minimap" width="140" height="140"></canvas>
 <canvas id="bigmap" width="1100" height="820"></canvas>
 <div id="place">Station Chowk</div>
-<div id="hint">UTRO dabao = paidal chalo | MAP dabao = poora Bettiah naksha</div>
+<div id="hint">Screen par ungli ghumao = camera ghumega | UTRO dabao = paidal chalo</div>
 <div class="btn" id="btnLeft">&#9664;</div>
 <div class="btn" id="btnRight">&#9654;</div>
 <div class="btn" id="btnGas">RACE &#9650;</div>
@@ -1431,6 +1431,53 @@ function bindBtn(id,prop){var el=document.getElementById(id);
   el.addEventListener('mouseleave',off);}
 bindBtn('btnLeft','left');bindBtn('btnRight','right');
 bindBtn('btnGas','gas');bindBtn('btnBrake','brake');
+
+// ---------- FINGER SE CAMERA GHUMAO (user 31 Dec 23:46, GTA look-around) ----------
+// Sirf khaali screen (canvas) par ungli/mouse ghumao to camera chaaron taraf
+// ghumta hai — gaadi me bhi, paidal bhi. Button canvas ke upar alag hain,
+// unpar dabane se camera NAHI ghumta (button ka touch canvas tak nahi jata).
+// Ek ungli RACE/steering par + dusri screen par ek saath chal sakti hai
+// (har pointer alag pehchana jata hai). Chhodne par camera dheere-dheere
+// peeche wali jagah par khud wapas aa jata hai.
+var lookYaw=0,lookPitch=0;            // abhi ka smooth offset (radian)
+var lookYawT=0,lookPitchT=0;          // ungli jaha le gayi (target)
+var camDragId=null,camDragX=0,camDragY=0,camDragMoved=0;
+window.__bettiahCam={yaw:0,pitch:0,dragging:false};
+(function(){
+  var cv=renderer.domElement;
+  cv.style.touchAction='none';
+  function start(e){
+    if(camDragId!==null)return;               // ek hi ungli camera ke liye
+    camDragId=e.pointerId;camDragX=e.clientX;camDragY=e.clientY;camDragMoved=0;
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+  }
+  function move(e){
+    if(e.pointerId!==camDragId)return;
+    var dx=e.clientX-camDragX,dy=e.clientY-camDragY;
+    camDragX=e.clientX;camDragY=e.clientY;
+    // Phone portrait me stage 90deg ghuma hua hai: screen ki harkat ko
+    // game ki disha me badlo, warna ungli daye ghumao to camera upar jayega.
+    if(stageRotated){var t=dx;dx=dy;dy=-t;}
+    camDragMoved+=Math.abs(dx)+Math.abs(dy);
+    // Ungli daye = nazar daye, ungli upar = nazar upar (heading badhna =
+    // baye mudna hai, isliye yaw par minus). Poori chaudaai ghumao to
+    // lagbhag poora chakkar.
+    lookYawT-=dx*0.0052;
+    lookPitchT+=dy*0.0038;
+    if(lookPitchT>0.85)lookPitchT=0.85;        // neeche: upar se dekho
+    if(lookPitchT<-0.48)lookPitchT=-0.48;      // upar: aasmaan ki taraf
+    if(e.cancelable)e.preventDefault();
+  }
+  function end(e){
+    if(e.pointerId!==camDragId)return;
+    camDragId=null;   // chhoda — animate() me target dheere 0 par aayega
+  }
+  cv.addEventListener('pointerdown',start);
+  cv.addEventListener('pointermove',move,{passive:false});
+  cv.addEventListener('pointerup',end);
+  cv.addEventListener('pointercancel',end);
+  cv.addEventListener('lostpointercapture',end);
+})();
 var hornBtn=document.getElementById('btnHorn');
 hornBtn.addEventListener('touchstart',function(e){e.preventDefault();touch.run=true;if(mode==='car')horn();},{passive:false});
 hornBtn.addEventListener('touchend',function(e){e.preventDefault();touch.run=false;},{passive:false});
@@ -1664,20 +1711,41 @@ function animate(){
   if(mdist<7){var bonus=missionTime<150?50:0;
     coins+=m.coins+bonus;coinsEl.textContent=coins;chime();missionIdx++;setMission();
     showHint('Mission poora! Agla: '+MISSIONS[missionIdx%MISSIONS.length].name);}
-  // camera peeche
+  // camera peeche + FINGER LOOK-AROUND (GTA jaisa)
   var dh=focusHeading-camHeading;
   while(dh>Math.PI)dh-=Math.PI*2;
   while(dh<-Math.PI)dh+=Math.PI*2;
   camHeading+=dh*Math.min(1,dt*3.6);
+  if(camDragId===null){
+    // ungli chhodi: target dheere-dheere peeche (0) par wapas — jhatka nahi
+    var decay=Math.exp(-dt*1.15);
+    lookYawT*=decay;lookPitchT*=Math.exp(-dt*1.7);
+    if(Math.abs(lookYawT)<0.002)lookYawT=0;
+    if(Math.abs(lookPitchT)<0.002)lookPitchT=0;
+  }
+  // smooth follow: ungli tez ghume tab bhi camera naram ghumta hai
+  var lookK=Math.min(1,dt*14);
+  lookYaw+=(lookYawT-lookYaw)*lookK;
+  lookPitch+=(lookPitchT-lookPitch)*lookK;
+  window.__bettiahCam.yaw=lookYaw;window.__bettiahCam.pitch=lookPitch;
+  window.__bettiahCam.dragging=camDragId!==null;
+  var viewHeading=camHeading+lookYaw;
   var back=mode==='car'?8.8+focusSpeed*0.32:5.8;
-  var camH=mode==='car'?3.3+focusSpeed*0.07:2.7;
-  var tx=focusX-Math.sin(camHeading)*back,tz=focusZ-Math.cos(camHeading)*back;
-  camPos.x+=(tx-camPos.x)*Math.min(1,dt*7);
-  camPos.z+=(tz-camPos.z)*Math.min(1,dt*7);
-  camPos.y+=(camH-camPos.y)*Math.min(1,dt*7);
+  var camH=(mode==='car'?3.3+focusSpeed*0.07:2.7)+lookPitch*back*0.55;
+  if(camH<0.75)camH=0.75;                    // zameen ke andar na jaye
+  var tx=focusX-Math.sin(viewHeading)*back,tz=focusZ-Math.cos(viewHeading)*back;
+  // ghumte waqt camera gol ghume (seedhi line me kat kar na jaye):
+  // pehle doori/unchai smooth, phir jagah viewHeading se pakki.
+  var curBack=Math.sqrt((camPos.x-focusX)*(camPos.x-focusX)+(camPos.z-focusZ)*(camPos.z-focusZ));
+  var newBack=curBack+(back-curBack)*Math.min(1,dt*7);
+  camPos.x=focusX-Math.sin(viewHeading)*newBack;
+  camPos.z=focusZ-Math.cos(viewHeading)*newBack;
+  camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
   camera.position.copy(camPos);
-  camera.lookAt(focusX+Math.sin(camHeading)*8,mode==='car'?1.2:1.5,
-                focusZ+Math.cos(camHeading)*8);
+  var lookY=(mode==='car'?1.2:1.5)-lookPitch*4.5;
+  if(lookY<0.2)lookY=0.2;
+  camera.lookAt(focusX+Math.sin(viewHeading)*8,lookY,
+                focusZ+Math.cos(viewHeading)*8);
   var targetFov=baseFov+(mode==='car'?Math.min(11,focusSpeed*0.65):0);
   if(Math.abs(camera.fov-targetFov)>0.1){
     camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
