@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Bettiah City Drive - Test</title>
+<title>Bettiah City Drive</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;touch-action:none}
@@ -13,23 +13,35 @@
   #minimap{position:fixed;top:10px;right:10px;width:110px;height:110px;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.6);border-radius:10px;z-index:10}
   .btn{position:fixed;z-index:20;width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.6);user-select:none;-webkit-user-select:none}
   .btn:active{background:rgba(255,140,0,.7)}
-  #btnLeft{left:16px;bottom:24px}
-  #btnRight{left:104px;bottom:24px}
-  #btnGas{right:16px;bottom:104px;background:rgba(0,140,0,.5)}
-  #btnBrake{right:16px;bottom:20px;background:rgba(180,0,0,.5)}
-  #btnHorn{right:104px;bottom:20px;width:60px;height:60px;font-size:24px}
+  #btnLeft{left:18px;bottom:22px;width:84px;height:84px}
+  #btnRight{left:116px;bottom:22px;width:84px;height:84px}
+  #btnGas{right:18px;bottom:118px;width:84px;height:96px;border-radius:22px;background:rgba(0,140,0,.55);font-size:15px;font-weight:bold}
+  #btnBrake{right:116px;bottom:22px;width:84px;height:84px;border-radius:22px;background:rgba(180,0,0,.55);font-size:15px;font-weight:bold}
+  #btnHorn{right:18px;bottom:22px;width:84px;height:84px;font-size:26px}
+  #place{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.5);padding:6px 14px;border-radius:16px;font-size:14px;font-weight:bold;z-index:10;white-space:nowrap}
+  #rotate{position:fixed;inset:0;background:#111;color:#fff;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;line-height:1.5}
+  #rotate .phone{font-size:64px;animation:tilt 1.2s ease-in-out infinite alternate}
+  @keyframes tilt{from{transform:rotate(0deg)}to{transform:rotate(90deg)}}
+  @media (orientation:portrait){#rotate{display:flex}}
+  #start{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+  #start h1{font-size:34px;text-shadow:2px 2px 4px #000}
+  #start p{margin:10px 0 18px;font-size:16px}
+  #startBtn{background:#ff8c00;color:#fff;border:none;font-size:22px;font-weight:bold;padding:16px 44px;border-radius:30px;cursor:pointer}
   #title{position:fixed;top:10px;left:50%;transform:translateX(-50%);color:#fff;font-weight:bold;text-shadow:1px 1px 3px #000;z-index:10;font-size:16px;white-space:nowrap}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="title">🏙️ Bettiah City Drive (Test)</div>
+<div id="title">Bettiah City Drive</div>
+<div id="place">Station Chowk</div>
+<div id="rotate"><div class="phone">📱</div><div><b>Phone tedha karo (Landscape)</b><br>Ye game phone ghuma ke khelne wala hai bro</div></div>
+<div id="start"><h1>Bettiah City Drive</h1><p>Phone tedha karo — Station se Lal Bazar tak asal Bettiah me gaadi chalao</p><button id="startBtn">▶ GAME START</button></div>
 <div id="hud"><span id="speed">0</span> km/h<br><small>WASD / Arrow keys ya buttons</small></div>
 <canvas id="minimap" width="110" height="110"></canvas>
 <div class="btn" id="btnLeft">◀</div>
 <div class="btn" id="btnRight">▶</div>
-<div class="btn" id="btnGas">▲</div>
-<div class="btn" id="btnBrake">▼</div>
+<div class="btn" id="btnGas">RACE ▲</div>
+<div class="btn" id="btnBrake">BRAKE ▼</div>
 <div class="btn" id="btnHorn">📣</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -37,8 +49,8 @@
 // ===== Scene setup =====
 var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 80, 220);
-var camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 500);
+scene.fog = new THREE.Fog(0x87ceeb, 90, 320);
+var camera = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, 0.1, 500);
 var renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -56,7 +68,7 @@ scene.add(sun);
 scene.add(new THREE.AmbientLight(0xffffff, 0.55));
 
 // ===== Town layout =====
-var TOWN = 160;               // town size (units)
+var TOWN = 320;               // town size (units)
 var ROAD_W = 10;              // road width
 var BLOCK = 40;               // distance between roads
 var colliders = [];           // {x,z,hw,hd} boxes car cannot enter
@@ -95,7 +107,7 @@ function signTexture(text, bg) {
   var g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0,0,256,80);
   g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(4,4,248,72);
-  g.fillStyle = '#fff'; g.font = 'bold 40px Arial';
+  g.fillStyle = '#fff'; g.font = 'bold '+(text.length>12?24:(text.length>8?32:40))+'px Arial';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, 128, 42);
   return new THREE.CanvasTexture(c);
@@ -160,6 +172,162 @@ function building(x, z, w, d, h, isShop) {
   colliders.push({x:x, z:z, hw:w/2+0.4, hd:d/2+0.4});
 }
 
+
+// ===== ASAL BETTIAH MAP (public jaankari se, approx scale) =====
+// North = -Z, East = +X. Station NE, Hariwatika sabse east, Lal/Meena Bazar west,
+// Sagar Pokhra beech-south, MJK Hospital Hospital Road/Kali Bagh taraf.
+var LANDMARKS = [
+  {name:'Bettiah Station', x:52, z:-52},
+  {name:'Station Chowk', x:40, z:-28},
+  {name:'Hariwatika Chowk', x:92, z:-16},
+  {name:'Supriya Cinema Road', x:64, z:-8},
+  {name:'MJK Hospital (Hospital Road)', x:-18, z:-30},
+  {name:'Sagar Pokhra', x:-34, z:26},
+  {name:'Lal Bazar', x:-72, z:-6},
+  {name:'Meena Bazar', x:-88, z:26},
+  {name:'Bettiah Raj Palace / Ghanta Ghar', x:-58, z:-22},
+  {name:'Jangi Masjid', x:-46, z:8},
+  {name:'Catholic Church, Christian Quarter', x:-40, z:-14}
+];
+var RESERVED = LANDMARKS.map(function(l){return [l.x,l.z,26];});
+
+function bigSign(text, bg, w){
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(w||14, (w||14)*0.28),
+    new THREE.MeshBasicMaterial({map: signTexture(text, bg), side: THREE.DoubleSide}));
+  return m;
+}
+function box(x,y,z,w,h,d,color,parent){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color:color}));
+  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; (parent||scene).add(m); return m;
+}
+function addCollider(x,z,hw,hd){ colliders.push({x:x,z:z,hw:hw,hd:hd}); }
+
+// --- Bettiah Railway Station + train + tracks (NE) ---
+(function(){
+  var g=new THREE.Group(); g.position.set(52,0,-52); scene.add(g);
+  box(0,4,-6,44,8,10,0xf3e2c7,g); box(0,8.4,-6,46,0.8,12,0x8d3b2f,g);
+  var sg=bigSign('BETTIAH STATION','#b03a2e',26); sg.position.set(0,6.2,-0.8); g.add(sg);
+  box(0,0.4,2,52,0.8,7,0xbdbdbd,g); // platform
+  // tracks
+  [-2.2,2.2].forEach(function(off){ box(0,0.12,10+off*0.4,90,0.15,0.25,0x666666,g); });
+  for(var i=-42;i<44;i+=3) box(i,0.06,10,0.5,0.1,3.4,0x6e4a2f,g);
+  // train coaches
+  var cols=[0x2e5fa3,0x2e5fa3,0xc0392b,0x2e5fa3];
+  for(var c=0;c<4;c++){ var cx=-27+c*18;
+    box(cx,2.1,10,16,3.4,3.4,cols[c],g); box(cx,4.1,10,16,0.5,3.6,0xeeeeee,g);
+    for(var wn=0;wn<6;wn++) box(cx-6+wn*2.4,2.7,11.75,1.4,1.1,0.1,0x1a2a3a,g);
+  }
+  addCollider(52,-58,23,6); addCollider(52,-42,46,3);
+})();
+
+// --- MJK Hospital (Hospital Road, Kali Bagh) ---
+(function(){
+  var g=new THREE.Group(); g.position.set(-18,0,-30); scene.add(g);
+  box(0,5.5,0,30,11,14,0xffffff,g); box(0,11.4,0,32,0.8,16,0x1e8449,g);
+  var sg=bigSign('MJK HOSPITAL','#1e8449',22); sg.position.set(0,9,7.2); g.add(sg);
+  // red cross
+  box(0,6,7.2,1.2,4.4,0.3,0xd32f2f,g); box(0,6,7.2,4.4,1.2,0.3,0xd32f2f,g);
+  for(var i=0;i<7;i++) for(var j=0;j<2;j++) box(-12+i*4,3+j*3.4,7.1,2,1.8,0.15,0x2c5f7c,g);
+  box(0,1.6,7.3,5,3.2,0.3,0x37474f,g);
+  addCollider(-18,-30,16,8);
+})();
+
+// --- Jangi Masjid (dome + minarets) ---
+(function(){
+  var g=new THREE.Group(); g.position.set(-46,0,8); scene.add(g);
+  box(0,3.5,0,16,7,12,0xfdfdf5,g);
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(4.6,16,10,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshLambertMaterial({color:0x1e8449}));
+  dome.position.y=7; dome.castShadow=true; g.add(dome);
+  [-8.5,8.5].forEach(function(mx){
+    var min=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.1,15,10),
+      new THREE.MeshLambertMaterial({color:0xfdfdf5}));
+    min.position.set(mx,7.5,4); min.castShadow=true; g.add(min);
+    var cap=new THREE.Mesh(new THREE.ConeGeometry(1.4,3,10),
+      new THREE.MeshLambertMaterial({color:0x1e8449}));
+    cap.position.set(mx,16.5,4); g.add(cap);
+  });
+  var sg=bigSign('JANGI MASJID','#117a65',14); sg.position.set(0,5,6.2); g.add(sg);
+  addCollider(-46,8,9,7);
+})();
+
+// --- Bettiah Raj Palace + Ghanta Ghar ---
+(function(){
+  var g=new THREE.Group(); g.position.set(-58,0,-22); scene.add(g);
+  box(0,5,0,30,10,13,0xe8c39e,g); box(0,10.4,0,32,0.8,15,0x7d3c1e,g);
+  for(var i=0;i<6;i++) box(-12.5+i*5,4.5,6.6,2.2,6,0.3,0x5d3317,g); // arches look
+  box(19,11,0,6,22,6,0xd9a066,g); box(19,22.8,0,7.5,1.2,7.5,0x7d3c1e,g); // clock tower
+  var clock=new THREE.Mesh(new THREE.CircleGeometry(2,20), new THREE.MeshBasicMaterial({color:0xffffff}));
+  clock.position.set(19,18,3.1); g.add(clock);
+  var sg=bigSign('BETTIAH RAJ PALACE','#7d3c1e',24); sg.position.set(0,8.6,6.7); g.add(sg);
+  addCollider(-58,-22,16,8); addCollider(-39,-22,4,4);
+})();
+
+// --- Catholic Church, Christian Quarter ---
+(function(){
+  var g=new THREE.Group(); g.position.set(-40,0,-14); scene.add(g);
+  box(0,4,0,12,8,16,0xf5efe0,g);
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(8.6,4,4), new THREE.MeshLambertMaterial({color:0x8d3b2f}));
+  roof.position.y=10; roof.rotation.y=Math.PI/4; roof.scale.z=1.35; roof.castShadow=true; g.add(roof);
+  box(0,13,7,3.4,10,3.4,0xf5efe0,g);
+  var spire=new THREE.Mesh(new THREE.ConeGeometry(2.6,5,4), new THREE.MeshLambertMaterial({color:0x8d3b2f}));
+  spire.position.set(0,20.5,7); spire.rotation.y=Math.PI/4; g.add(spire);
+  box(0,16.5,8.8,0.35,3,0.2,0xffd54f,g); box(0,17,8.8,1.8,0.35,0.2,0xffd54f,g); // cross
+  addCollider(-40,-14,7,9);
+})();
+
+// --- Sagar Pokhra (pond + Shiv Mandir) ---
+(function(){
+  var pond=new THREE.Mesh(new THREE.CircleGeometry(15,28), new THREE.MeshLambertMaterial({color:0x2e86c1}));
+  pond.rotation.x=-Math.PI/2; pond.position.set(-34,0.08,26); pond.scale.set(1.35,1,1); scene.add(pond);
+  var g=new THREE.Group(); g.position.set(-16,0,20); scene.add(g);
+  box(0,2.2,0,6,4.4,6,0xf39c5a,g);
+  var shikhar=new THREE.Mesh(new THREE.ConeGeometry(3.2,6,8), new THREE.MeshLambertMaterial({color:0xd35400}));
+  shikhar.position.y=7.4; shikhar.castShadow=true; g.add(shikhar);
+  var sg=bigSign('SAGAR POKHRA','#1e6fb3',16); sg.position.set(-34,4.5,9); scene.add(sg);
+  box(-41,2,9,0.4,4,0.4,0x555555); box(-27,2,9,0.4,4,0.4,0x555555);
+  addCollider(-34,26,19,14); addCollider(-16,20,4,4);
+})();
+
+// --- Bazaar arch + named shops (Lal Bazar / Meena Bazar / Supriya Road) ---
+function bazaarArch(x,z,text,bg){
+  var sg=bigSign(text,bg,20); sg.position.set(x,7.5,z); scene.add(sg);
+  box(x-10,3.5,z,0.7,7,0.7,0x8d3b2f); box(x+10,3.5,z,0.7,7,0.7,0x8d3b2f);
+}
+bazaarArch(-72,6,'LAL BAZAR','#b03a2e');
+bazaarArch(-88,14,'MEENA BAZAR','#7d3c98');
+function namedShop(x,z,w,h,name,bg,color,rotY){
+  var g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY||0; scene.add(g);
+  box(0,h/2,0,w,h,8,color,g);
+  var sg=bigSign(name,bg,Math.min(w+2,16)); sg.position.set(0,h-1.2,4.2); g.add(sg);
+  box(0,1.4,4.1,w*0.7,2.8,0.2,0x333333,g);
+  addCollider(x,z,w/2+0.5,5);
+}
+namedShop(-84,-14,13,8,'HOTEL AMRAPALI','#7d3c98',0xf5deb3);
+namedShop(-60,4,11,6,'SAH SWEETS','#c2185b',0xfad7a0);
+namedShop(-98,34,12,7,'CLOTH CENTRE','#2e86c1',0xaed6f1);
+namedShop(-78,36,11,6,'MEENA BAZAR SHOPS','#148f77',0xa9dfbf);
+namedShop(64,-18,14,9,'SUPRIYA CINEMA','#6c3483',0xd7bde2);
+namedShop(82,2,12,6,'HOTEL KISHAN','#935116',0xf9e79f);
+namedShop(48,-16,12,6,'SAMEER HONDA','#b03a2e',0xf0e6d2);
+
+// --- Hariwatika Chowk roundabout + Gandhi statue (abstract pedestal) ---
+(function(){
+  var disc=new THREE.Mesh(new THREE.CylinderGeometry(7,7,0.5,24), new THREE.MeshLambertMaterial({color:0x9e9e9e}));
+  disc.position.set(92,0.25,-16); disc.receiveShadow=true; scene.add(disc);
+  box(92,1.6,-16,3,2.4,3,0x795548);
+  var fig=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.8,3.2,10), new THREE.MeshLambertMaterial({color:0xd7ccc8}));
+  fig.position.set(92,4.4,-16); fig.castShadow=true; scene.add(fig);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,10), new THREE.MeshLambertMaterial({color:0xd7ccc8}));
+  head.position.set(92,6.5,-16); scene.add(head);
+  var sg=bigSign('HARIWATIKA CHOWK','#1a5276',18); sg.position.set(92,8.6,-16); scene.add(sg);
+  addCollider(92,-16,7.5,7.5);
+})();
+// Station Chowk board
+(function(){ var sg=bigSign('STATION CHOWK','#b3541e',18); sg.position.set(40,7,-20); scene.add(sg);
+  box(31,3.5,-20,0.7,7,0.7,0x555555); box(49,3.5,-20,0.7,7,0.7,0x555555); })();
+
+
 // Fill each block between roads with buildings
 for (var bx = -TOWN/2 + BLOCK/2; bx < TOWN/2; bx += BLOCK) {
   for (var bz = -TOWN/2 + BLOCK/2; bz < TOWN/2; bz += BLOCK) {
@@ -167,6 +335,9 @@ for (var bx = -TOWN/2 + BLOCK/2; bx < TOWN/2; bx += BLOCK) {
     var spots = [[-9,-9],[9,-9],[-9,9],[9,9]];
     for (var k=0;k<spots.length;k++) {
       if (Math.random() < 0.15) continue; // empty plot
+      var px=bx+spots[k][0], pz=bz+spots[k][1], reserved=false;
+      for (var ri=0;ri<RESERVED.length;ri++){ var dx=px-RESERVED[ri][0], dz=pz-RESERVED[ri][1]; if(dx*dx+dz*dz < RESERVED[ri][2]*RESERVED[ri][2]) reserved=true; }
+      if (reserved) continue;
       var w = 8 + Math.random()*5, d = 8 + Math.random()*5;
       var h = 5 + Math.random()*10;
       building(bx+spots[k][0], bz+spots[k][1], w, d, h, Math.random()<0.55);
@@ -243,12 +414,18 @@ var wheels = [], frontWheels = [];
   car.add(pivot); wheels.push(w); wheels.push(hub);
   if (p[2]) frontWheels.push(pivot);
 });
-car.position.set(2.5, 0, -TOWN/2 + 14);
+car.position.set(40, 0, -26);
 scene.add(car);
+
+document.getElementById('startBtn').addEventListener('click', function(){
+  document.getElementById('start').style.display='none';
+  try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }catch(e){}
+  try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
+});
 
 // ===== Controls =====
 var keys = {};
-addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true; });
+addEventListener('keydown', function(e){ keys[e.key.toLowerCase()] = true; document.getElementById('start').style.display='none'; });
 addEventListener('keyup',   function(e){ keys[e.key.toLowerCase()] = false; });
 var touch = {left:false,right:false,gas:false,brake:false};
 function bindBtn(id, prop){
@@ -284,7 +461,7 @@ addEventListener('keydown', function(e){ if(e.key.toLowerCase()==='h') horn(); }
 
 // ===== Driving physics =====
 var speed = 0;          // units/sec, + forward
-var heading = 0;        // radians, 0 = facing +Z... car model faces +Z
+var heading = -Math.PI/2; var camHeading = -Math.PI/2;        // radians, 0 = facing +Z... car model faces +Z
 var MAX_SPEED = 34, MAX_REV = -10;
 var speedEl = document.getElementById('speed');
 
@@ -306,6 +483,12 @@ function drawMinimap(){
     var p = (r+TOWN/2)/TOWN*110;
     mm.fillRect(p-2,0,4,110); mm.fillRect(0,p-2,110,4);
   }
+  mm.fillStyle = '#ff5722';
+  for (var li2=0; li2<LANDMARKS.length; li2++){
+    mm.beginPath();
+    mm.arc((LANDMARKS[li2].x+TOWN/2)/TOWN*110, (LANDMARKS[li2].z+TOWN/2)/TOWN*110, 2.4, 0, 7);
+    mm.fill();
+  }
   var cx = (car.position.x+TOWN/2)/TOWN*110;
   var cz = (car.position.z+TOWN/2)/TOWN*110;
   mm.save(); mm.translate(cx,cz); mm.rotate(-heading);
@@ -316,7 +499,7 @@ function drawMinimap(){
 
 // ===== Main loop =====
 var clock = new THREE.Clock();
-var camPos = new THREE.Vector3(0, 8, -14);
+var camPos = new THREE.Vector3(49, 3.2, -26);
 function animate(){
   requestAnimationFrame(animate);
   var dt = Math.min(clock.getDelta(), 0.05);
@@ -354,16 +537,26 @@ function animate(){
   car.rotation.y = heading;
   speedEl.textContent = Math.round(Math.abs(speed)*3.6);
 
-  // Camera follow (smooth chase cam)
-  var back = 11 + Math.abs(speed)*0.14;
-  var tx = car.position.x - Math.sin(heading)*back;
-  var tz = car.position.z - Math.cos(heading)*back;
-  camPos.x += (tx - camPos.x) * Math.min(1, dt*4.5);
-  camPos.z += (tz - camPos.z) * Math.min(1, dt*4.5);
-  camPos.y += ((5.2 + Math.abs(speed)*0.05) - camPos.y) * Math.min(1, dt*4.5);
+  // GTA-style chase camera: gaadi ke peeche, neeche, heading lag ke saath
+  var dh = heading - camHeading;
+  while (dh > Math.PI) dh -= Math.PI*2;
+  while (dh < -Math.PI) dh += Math.PI*2;
+  camHeading += dh * Math.min(1, dt*3.2);
+  var back = 8.6 + Math.abs(speed)*0.10;
+  var tx = car.position.x - Math.sin(camHeading)*back;
+  var tz = car.position.z - Math.cos(camHeading)*back;
+  camPos.x += (tx - camPos.x) * Math.min(1, dt*7);
+  camPos.z += (tz - camPos.z) * Math.min(1, dt*7);
+  camPos.y += ((3.1 + Math.abs(speed)*0.035) - camPos.y) * Math.min(1, dt*7);
   camera.position.copy(camPos);
-  camera.lookAt(car.position.x + Math.sin(heading)*6, 1.4,
-                car.position.z + Math.cos(heading)*6);
+  camera.lookAt(car.position.x + Math.sin(camHeading)*7, 1.15,
+                car.position.z + Math.cos(camHeading)*7);
+  var targetFov = 68 + Math.min(12, Math.abs(speed)*0.35);
+  if (Math.abs(camera.fov - targetFov) > 0.1) { camera.fov += (targetFov-camera.fov)*Math.min(1,dt*3); camera.updateProjectionMatrix(); }
+  // nearest place name
+  var best=null, bestD=1e9;
+  for (var li=0; li<LANDMARKS.length; li++){ var ddx=car.position.x-LANDMARKS[li].x, ddz=car.position.z-LANDMARKS[li].z, dd=ddx*ddx+ddz*ddz; if(dd<bestD){bestD=dd;best=LANDMARKS[li];} }
+  if (best) document.getElementById('place').textContent = bestD < 900 ? best.name : best.name + ' ki taraf';
 
   // keep shadows centred near car
   sun.position.set(car.position.x+60, 90, car.position.z+40);
