@@ -116,18 +116,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,IS_PHONE?1.25:1.6));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
 if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
-if(THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;}
+if(THREE.ACESFilmicToneMapping!==undefined){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;}
 var MAX_ANISO=renderer.capabilities?Math.min(4,renderer.capabilities.getMaxAnisotropy()):1;
 renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
 document.getElementById('game').appendChild(renderer.domElement);
-var sun=new THREE.DirectionalLight(0xffe9c4,1.3);
+var sun=new THREE.DirectionalLight(0xffe9c4,0.92);
 sun.castShadow=true; sun.shadow.mapSize.set(IS_PHONE?512:1024,IS_PHONE?512:1024);
 sun.shadow.camera.left=-75;sun.shadow.camera.right=75;
 sun.shadow.camera.top=75;sun.shadow.camera.bottom=-75;sun.shadow.camera.far=320;
 scene.add(sun);scene.add(sun.target);
 sun.shadow.bias=-0.0006; if(sun.shadow.normalBias!==undefined)sun.shadow.normalBias=0.6;
-scene.add(new THREE.HemisphereLight(0xcfe8ff,0x7a8a55,0.54));
-scene.add(new THREE.AmbientLight(0xfff4e0,0.11));
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x7a8a55,0.36));
+scene.add(new THREE.AmbientLight(0xfff4e0,0.05));
 var seed=845438;
 function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 function pick(a){return a[Math.floor(rnd()*a.length)];}
@@ -158,12 +158,12 @@ var asphaltTex=canvasTex(256,256,function(g){
     g.fillRect(rnd()<0.5?7+rnd()*5:244+rnd()*5,rnd()*256,3,3);} // ghisi hui patti
 },1,10);
 var shoulderTex=canvasTex(128,128,function(g){
-  g.fillStyle='#9a8a6d';g.fillRect(0,0,128,128);
+  g.fillStyle='#7d6c52';g.fillRect(0,0,128,128);
   for(var i=0;i<1600;i++){g.fillStyle=pick(['#8a7a5c','#aa9a7c','#7c6c50','#b5a888','#6f7d4a']);
     g.globalAlpha=0.35+rnd()*0.4;g.fillRect(rnd()*128,rnd()*128,2.4,2.4);}
   g.globalAlpha=1;},1,10);
 var groundTex=canvasTex(512,512,function(g){
-  g.fillStyle='#5f8040';g.fillRect(0,0,512,512);
+  g.fillStyle='#557539';g.fillRect(0,0,512,512);
   var cols=['#6d8f47','#59763a','#779a4f','#84975a','#527036','#93935a'];
   for(var i=0;i<110;i++){g.fillStyle=pick(cols);g.globalAlpha=0.32+rnd()*0.3;
     g.beginPath();g.ellipse(rnd()*512,rnd()*512,26+rnd()*90,16+rnd()*54,rnd()*3,0,7);g.fill();}
@@ -309,7 +309,7 @@ function boardAt(lat,lon,text,bg,w,rotY){var p=P(lat,lon);return board(p.x,p.z,t
 var WORLD_X=3200,WORLD_Z=2600;
 var ground=new THREE.Mesh(new THREE.PlaneGeometry(WORLD_X,WORLD_Z),new THREE.MeshLambertMaterial({map:groundTex}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-var fieldCols=[0x9db45c,0xc2b26a,0x7fae4e,0xb7a24f,0x8fbf6a,0xa8c686,0xd9c27a];
+var fieldCols=[0x7fa653,0x8fae4e,0x6d9a45,0xa8a24f,0x7ab35a,0x93b96a,0xbfae62];
 var fieldList=[];
 for(var fi=0;fi<150;fi++){
   fieldList.push({x:(rnd()-0.5)*(WORLD_X-140),z:(rnd()-0.5)*(WORLD_Z-140),
