@@ -1503,6 +1503,16 @@ function updatePeoplePool(dt){
 }
 
 // ---------- traffic ----------
+// JAM FIX (user 1 Jan 19:31, Sagar Pokhra taraf baar-baar traffic):
+// purana niyam aamne-saamne/chowk wali gaadi ko bhi rok deta tha
+// (od2<11 par target=0, disha dekhe bina) — dono gaadiyaan aamne-saamne
+// khadi ho jaati thi aur peeche poora jam lag jata tha, khulne ka koi
+// raasta nahi tha. Ab: (1) peeche wali doori bana kar dheere chalti hai,
+// aage wali chalte hi chal padti hai; (2) aamne-saamne wali side hat kar
+// reng kar nikalti hai, badi gaadi ko pehle raasta; (3) chowk par ek-ek
+// karke, khadi gaadiyon me pehle wali pehle; (4) bus/truck sirf badi
+// sadak par, lane thodi bahar; (5) gaadi 3.5 second se zyada phansi rahe
+// to khud side hokar reng kar jam kholti hai — hamesha nahi rukti.
 var traffic=[];
 var focusPos={x:startP.x,z:startP.z};
 var trafficRoutes=[
@@ -1513,74 +1523,164 @@ var trafficRoutes=[
 var vTypes=['auto','rickshaw','bike','auto','bike','car','rickshaw','auto',
   'bike','car','bus','auto','rickshaw','bike','truck','car'];
 var vColors=[0x2e86c1,0xf39c12,0x229954,0xeeeeee,0x8e44ad,0xe67e22,0x16a085,0xc0392b];
+var vSize={bike:[1.05,0.42],auto:[1.75,0.80],rickshaw:[1.65,0.85],
+  car:[2.30,0.98],truck:[3.85,1.28],bus:[4.55,1.30]};
+// spawn phaila kar: ek hi jagah gaadiyon ka guccha na bane
+var spawnCount={};
+function routePosAt(pts,frac){
+  var total=0,lens=[],i;
+  for(i=0;i<pts.length-1;i++){var dx=pts[i+1][0]-pts[i][0],dz=pts[i+1][1]-pts[i][1];
+    lens.push(Math.sqrt(dx*dx+dz*dz));total+=lens[i];}
+  var want=((frac%1)+1)%1*total;
+  for(i=0;i<lens.length;i++){if(want<=lens[i]||i===lens.length-1)
+    return{seg:i,t:lens[i]>0?Math.min(1,want/lens[i]):0};want-=lens[i];}
+  return{seg:0,t:0};
+}
 for(var vi=0;vi<68;vi++){
-  var route=trafficRoutes[vi%trafficRoutes.length];
-  var veh=makeVehicle(vTypes[vi%vTypes.length],pick(vColors));scene.add(veh);
+  var vType=vTypes[vi%vTypes.length];
+  var rIdx=(vType==='bus'||vType==='truck')?(vi%3):(vi%trafficRoutes.length);
+  var route=trafficRoutes[rIdx];
+  var veh=makeVehicle(vType,pick(vColors));scene.add(veh);
   var baseSp=route.speed*(0.7+rnd()*0.55);
-  traffic.push({obj:veh,pts:route.pts,seg:Math.floor(rnd()*(route.pts.length-1)),
-    t:rnd(),dir:rnd()<0.5?1:-1,speed:baseSp,curSpeed:baseSp*0.6,
-    hornCd:2+rnd()*9,wob:rnd()*9,x:0,z:0,hx:0,hz:1,braking:false});
+  var dir=(vi%2===0)?1:-1;
+  var key=rIdx+'_'+dir;spawnCount[key]=(spawnCount[key]||0)+1;
+  var at=routePosAt(route.pts,spawnCount[key]*0.618+rIdx*0.137+dir*0.31);
+  traffic.push({id:vi,obj:veh,type:vType,pts:route.pts,seg:at.seg,t:at.t,dir:dir,
+    speed:baseSp,curSpeed:baseSp*0.6,halfLen:vSize[vType][0],halfWid:vSize[vType][1],
+    hornCd:2+rnd()*9,wob:rnd()*9,x:0,z:0,hx:0,hz:1,px:1,pz:0,braking:false,
+    stuck:0,escape:0,escapeSide:1,shift:0,turnT:0});
+}
+// gaadi ki jagah/disha route se nikalo (AI se pehle, taaki purani
+// jagah par faisla na ho)
+function trafficPlace(v){
+  var a=v.pts[v.seg],b=v.pts[v.seg+1];
+  if(!a||!b)return false;
+  var dx=b[0]-a[0],dz=b[1]-a[1],len=Math.sqrt(dx*dx+dz*dz)||1;
+  v.hx=dx/len*v.dir;v.hz=dz/len*v.dir;
+  v.px=-dz/len;v.pz=dx/len;
+  var big=(v.type==='bus'||v.type==='truck');
+  var lane=(big?1.95:1.70)*v.dir+v.shift+
+    Math.sin(elapsed*0.7+v.wob)*(big?0.10:0.24);
+  v.x=a[0]+dx*v.t+v.px*lane;
+  v.z=a[1]+dz*v.t+v.pz*lane;
+  v.segLen=len;
+  return true;
 }
 function updateTraffic(dt){
-  for(var i=0;i<traffic.length;i++){var v=traffic[i];
-    var a=v.pts[v.seg],b=v.pts[v.seg+1];
-    if(!a||!b){v.seg=0;v.t=0;continue;}
-    var dx=b[0]-a[0],dz=b[1]-a[1],len=Math.sqrt(dx*dx+dz*dz);
-    var hx=dx/len*v.dir,hz=dz/len*v.dir;      // chalne ki disha
-    // --- AI: kitni speed rakhni hai ---
-    var target=v.speed;
-    // chowk/bazaar ke paas dheere (asal Bettiah: bheed me gaadi rengti hai)
+  var i,j,v,o;
+  for(i=0;i<traffic.length;i++){v=traffic[i];
+    if(!trafficPlace(v)){v.seg=0;v.t=0;trafficPlace(v);}}
+  for(i=0;i<traffic.length;i++){v=traffic[i];
+    var hx=v.hx,hz=v.hz,target=v.speed,shiftTarget=0,blockLat=0;
+    // chowk/bazaar ke paas dheere, lekin rengti rahe, ruke nahi
     for(var si=0;si<pedSpots.length;si++){var sp=pedSpots[si];
       var sdx=v.x-sp.x,sdz=v.z-sp.z,sd2=sdx*sdx+sdz*sdz;
-      if(sd2<15*15)target=Math.min(target,v.speed*0.32);
-      else if(sd2<30*30)target=Math.min(target,v.speed*0.55);}
-    // aage wali gaadi ke peeche rukna
-    for(var j=0;j<traffic.length;j++){if(j===i)continue;var o=traffic[j];
+      if(sd2<15*15)target=Math.min(target,Math.max(1.15,v.speed*0.32));
+      else if(sd2<30*30)target=Math.min(target,Math.max(1.6,v.speed*0.55));}
+    for(j=0;j<traffic.length;j++){if(j===i)continue;o=traffic[j];
       var odx=o.x-v.x,odz=o.z-v.z,od2=odx*odx+odz*odz;
-      if(od2>64)continue;
+      if(od2>15*15)continue;
       var ahead=odx*hx+odz*hz;
-      var sameDir=(o.hx*hx+o.hz*hz)>0.3;   // saamne wali ko raasta do, roko mat
-      if(sameDir&&ahead>0.5&&Math.abs(odx*hz-odz*hx)<2.6){
-        if(od2<30)target=0;
-        else target=Math.min(target,Math.max(0,o.curSpeed*0.75));}
-      // TAKKAR BAND: koi gaadi dusri ke andar na ghuse (screenshot fix)
-      if(od2<11&&ahead>0)target=0;}
-    // khiladi aage ho to brake + horn
+      var latP=odx*v.px+odz*v.pz;              // route ke side me kitni door
+      var absLat=Math.abs(latP);
+      var dot=o.hx*hx+o.hz*hz;
+      var widthSum=v.halfWid+o.halfWid;
+      if(dot>0.55){
+        // ek hi disha: peeche doori bana kar chalo, aage wali chale to
+        // peeche wali bhi turant chal pade (queue khulti rahe)
+        if(ahead>0&&absLat<widthSum+0.55){
+          var gap=ahead-(v.halfLen+o.halfLen);
+          if(gap<7){
+            blockLat=latP;
+            if(gap<0.9)target=0;
+            else target=Math.min(target,
+              Math.max(0,o.curSpeed+(gap-2.3)*0.55));
+            // chhoti gaadi side se nikalne ki jagah banaye
+            if(gap<2.6&&o.curSpeed<0.35&&v.halfLen<2.4)
+              shiftTarget=(latP>=0?-1:1)*0.95;
+          }
+        }
+      }else if(dot<-0.55){
+        // aamne-saamne: dono side hato, reng kar niklo. Sirf bilkul
+        // aamne-saamne tang jagah par chhoti gaadi ruke, badi nikle —
+        // dono khadi hokar jam nahi lagayengi.
+        if(ahead>-2&&ahead<11&&absLat<widthSum+0.80){
+          blockLat=latP;
+          shiftTarget=(latP>=0?-1:1)*0.85;
+          target=Math.min(target,ahead<4?1.6:2.7);
+          if(absLat<widthSum+0.12&&ahead>0.5&&ahead<4.5){
+            var iYield=(v.halfLen<o.halfLen)||
+              (v.halfLen===o.halfLen&&v.id>o.id);
+            target=iYield?0:Math.min(target,1.35);
+          }
+        }
+      }else{
+        // chowk par kaat-ti gaadi: chalti hui ko raasta do, dono khadi
+        // hon to pehle wali (chhota id) reng kar nikle — ek-ek karke
+        if(ahead>0&&ahead<8&&absLat<widthSum+1.25){
+          blockLat=latP;
+          if(o.curSpeed>0.45||v.id>o.id)
+            target=ahead<3.2?0:Math.min(target,1.25);
+          else target=Math.min(target,1.55);
+        }
+      }
+    }
+    // khiladi aage ho to brake + horn; khiladi khada ho to side se niklo
     var pdx=focusPos.x-v.x,pdz=focusPos.z-v.z,pd2=pdx*pdx+pdz*pdz;
     var pAhead=pdx*hx+pdz*hz;
-    var pLat=Math.abs(pdx*hz-pdz*hx);
+    var pLatP=pdx*v.px+pdz*v.pz,pLat=Math.abs(pLatP);
     if(pd2<110&&pAhead>1&&pLat<3.2){
-      target=(pd2<30&&pLat<1.7)?0:Math.min(target,pLat<1.7?1.6:3.2);
+      blockLat=pLatP;
+      if(pLat<2.3)shiftTarget=(pLatP>=0?-1:1)*1.05;
+      target=(pd2<26&&pLat<1.35)?0:Math.min(target,pLat<1.7?1.7:3.2);
       if(v.hornCd<=0&&pd2<420){v.hornCd=7+rnd()*7;
         if(typeof distantHorn==='function')distantHorn(Math.sqrt(pd2));}}
+    // mod par ghumte waqt dheere, lane dheere-dheere badle (teleport nahi)
+    if(v.turnT>0){v.turnT-=dt;target=Math.min(target,1.7);shiftTarget=0;}
+    // PHANSI GAADI KHUD JAM KHOLE: 3.5s se zyada khadi rahe to side
+    // hokar reng kar nikle, hamesha ke liye na ruke
+    if(v.curSpeed<0.35&&target<0.35)v.stuck+=dt;
+    else v.stuck=Math.max(0,v.stuck-dt*2);
+    if(v.stuck>3.5){v.stuck=0;v.escape=2.8;
+      v.escapeSide=shiftTarget!==0?(shiftTarget>0?1:-1):
+        (blockLat>=0?-1:1);}
+    if(v.escape>0){v.escape-=dt;
+      target=Math.max(target,1.45);
+      shiftTarget=v.escapeSide*1.05;}
+    // side hatna naram ho
+    var shRate=(v.turnT>0?0.55:0.95)*dt;
+    v.shift+=Math.max(-shRate,Math.min(shRate,shiftTarget-v.shift));
     v.braking=target<v.curSpeed-0.4;
-    // speed naram badle: race dheere, brake tez
     var dv=target-v.curSpeed;
-    v.curSpeed+=Math.max(-9*dt,Math.min(3.2*dt,dv));
+    v.curSpeed+=Math.max(-10*dt,Math.min(3.2*dt,dv));
     if(v.curSpeed<0)v.curSpeed=0;
     v.hornCd-=dt;
     if(v.curSpeed<0.4&&target<0.4&&v.hornCd<=0&&pd2<45*45&&rnd()<0.35){
-      v.hornCd=11+rnd()*10;                  // jaam me kabhi-kabhi horn
+      v.hornCd=11+rnd()*10;
       if(typeof distantHorn==='function')distantHorn(Math.sqrt(pd2));}
-    v.t+=v.dir*v.curSpeed*dt/len;
-    if(v.t>1){v.t=0;v.seg+=v.dir;if(v.seg>=v.pts.length-1){v.seg=v.pts.length-2;v.dir=-1;v.t=1;}}
-    if(v.t<0){v.t=1;v.seg+=v.dir;if(v.seg<0){v.seg=0;v.dir=1;v.t=0;}}
-    a=v.pts[v.seg];b=v.pts[v.seg+1];dx=b[0]-a[0];dz=b[1]-a[1];len=Math.sqrt(dx*dx+dz*dz);
-    var px=-dz/len,pz=dx/len;
-    // lane me halka idhar-udhar (auto/rickshaw seedhi line me nahi chalte)
-    var lane=1.7*v.dir+Math.sin(elapsed*0.7+v.wob)*0.35;
-    var x=a[0]+dx*v.t+px*lane,z=a[1]+dz*v.t+pz*lane;
-    var bob=(v.obj.userData.type==='auto'||v.obj.userData.type==='rickshaw')?
+    // aage badho; raaste ke aakhir par ghumo — lane achanak na kude,
+    // shift se purani lane se nayi lane tak dheere-dheere aao
+    v.t+=v.dir*v.curSpeed*dt/(v.segLen||1);
+    if(v.t>1){v.t=0;v.seg+=v.dir;
+      if(v.seg>=v.pts.length-1){v.seg=v.pts.length-2;v.t=1;
+        v.shift+=2*(v.type==='bus'||v.type==='truck'?1.95:1.70)*v.dir;
+        v.dir=-1;v.turnT=2.2;}}
+    if(v.t<0){v.t=1;v.seg+=v.dir;
+      if(v.seg<0){v.seg=0;v.t=0;
+        v.shift+=2*(v.type==='bus'||v.type==='truck'?1.95:1.70)*v.dir;
+        v.dir=1;v.turnT=2.2;}}
+    trafficPlace(v);
+    var bob=(v.type==='auto'||v.type==='rickshaw')?
       Math.abs(Math.sin(elapsed*9+v.wob))*0.03*Math.min(1,v.curSpeed/4):0;
-    v.obj.position.set(x,bob,z);
-    v.obj.rotation.y=Math.atan2(dx*v.dir,dz*v.dir);
+    v.obj.position.set(v.x,bob,v.z);
+    v.obj.rotation.y=Math.atan2(v.hx,v.hz);
     v.obj.rotation.x=v.braking?0.022:0;
     if(v.obj.userData.brakeMat)
       v.obj.userData.brakeMat.opacity=v.braking?0.95:(nightF>0.4?0.55:0.25);
-    var fdx=x-focusPos.x,fdz=z-focusPos.z;
+    var fdx=v.x-focusPos.x,fdz=v.z-focusPos.z;
     v.obj.visible=(fdx*fdx+fdz*fdz<320*320);
-    if(v.obj.visible)v.obj.userData.wheels.forEach(function(w){w.rotation.x+=v.curSpeed*dt/0.36;});
-    v.x=x;v.z=z;v.hx=hx;v.hz=hz;
+    if(v.obj.visible)v.obj.userData.wheels.forEach(function(w){
+      w.rotation.x+=v.curSpeed*dt/0.36;});
   }
 }
 // ---------- paidal log bazaar/pokhra par ----------
