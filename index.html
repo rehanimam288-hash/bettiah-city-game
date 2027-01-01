@@ -3006,10 +3006,6 @@ function updateCarMarker(elapsed){
   if(ready!==_modeReady){_modeReady=ready;
     if(modeBtn.classList){if(ready)modeBtn.classList.add('ready');else modeBtn.classList.remove('ready');}}
 }
-try{if(new URLSearchParams(location.search).get('school')){
-  gameStarted=true;mode='foot';hero.visible=true;
-  document.getElementById('startScreen').style.display='none';
-  heroPos.x=schoolDoor.x;heroPos.z=schoolDoor.z;enterSchool();}}catch(e){}
 try{if(new URLSearchParams(location.search).get('shop')){
   gameStarted=true;mode='foot';hero.visible=true;
   document.getElementById('startScreen').style.display='none';
@@ -3322,6 +3318,10 @@ window.__bettiahSchool={get inside(){return insideSchool;},
   enter:enterSchool,exit:exitSchool,startStudy:startStudy,
   get studying(){return !!studyState;},
   get students(){return schoolPeople.students.length;}};
+try{if(new URLSearchParams(location.search).get('school')){
+  gameStarted=true;mode='foot';hero.visible=true;
+  document.getElementById('startScreen').style.display='none';
+  heroPos.x=schoolDoor.x;heroPos.z=schoolDoor.z;enterSchool();}}catch(e){}
 
 // ---------- main loop ----------
 // ---------- DIN-SHAAM-RAAT (Roadmap 2: SHEHER ZINDA) ----------
