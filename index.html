@@ -1601,6 +1601,11 @@ function personAnimKind(g){
     if(g===schoolPeople.teacher||g===schoolPeople.standing)return 'talk';
     if(schoolPeople.students.indexOf(g)>=0)return 'sit';
   }
+  if(typeof hospitalPeople!=='undefined'&&hospitalPeople){
+    if(g===hospitalPeople.doctor||g===hospitalPeople.reception)return 'talk';
+    if(g===hospitalPeople.nurse)return 'walk';
+    if(hospitalPeople.waiting.indexOf(g)>=0)return 'sit';
+  }
   for(var i=0;i<thelaCrowd.length;i++)
     if(thelaCrowd[i].obj===g)return (i%3===0)?'talk':'drink';
   if(typeof passenger!=='undefined'&&g===passenger)return 'idle';
@@ -1617,8 +1622,9 @@ function updatePeoplePool(dt){
     // zone: bahar / chai dukaan / classroom — teeno ke log Mixamo.
     // (Pehle classroom ke log pool se bahar the, isliye sab blocky
     // ek jaise dikhte the — user 1 Jan 21:33 ki shikayat yahi thi.)
-    var zone=(typeof insideSchool!=='undefined'&&insideSchool)?'school':
-      (insideShop?'shop':'out');
+    var zone=(typeof insideHospital!=='undefined'&&insideHospital)?'hospital':
+      ((typeof insideSchool!=='undefined'&&insideSchool)?'school':
+      (insideShop?'shop':'out'));
     for(var i=0;i<peopleRegistry.length;i++){
       var g=peopleRegistry[i];
       if(g===hero||!g.visible)continue;
@@ -1629,6 +1635,10 @@ function updatePeoplePool(dt){
       else if(typeof schoolPeople!=='undefined'&&schoolPeople&&
         (g===schoolPeople.teacher||g===schoolPeople.standing||
          schoolPeople.students.indexOf(g)>=0))gZone='school';
+      else if(typeof hospitalPeople!=='undefined'&&hospitalPeople&&
+        (g===hospitalPeople.doctor||g===hospitalPeople.nurse||
+         g===hospitalPeople.reception||
+         hospitalPeople.waiting.indexOf(g)>=0))gZone='hospital';
       if(gZone!==zone)continue;
       g.getWorldPosition(_pv);
       var dx=_pv.x-focus.x,dz=_pv.z-focus.z,d2=dx*dx+dz*dz;
@@ -3111,15 +3121,21 @@ function updateShop(dt,elapsed){
   if(!gameStarted||gamePaused){setShopAction(null);setShopAction2(null);return;}
   if(schoolPeople.doorRing)schoolPeople.doorRing.material.color.setHex(
     Math.floor(elapsed*2)%2?0x42a5f5:0x1565c0);
+  if(typeof hospitalPeople!=='undefined'&&hospitalPeople.doorRing)
+    hospitalPeople.doorRing.material.color.setHex(
+      Math.floor(elapsed*2)%2?0x26a69a:0x00796b);
   if(!insideShop){
     if(mode==='foot'&&shopExitCd<=0){
       var dx=heroPos.x-shopDoor.x,dz=heroPos.z-shopDoor.z;
       if(dx*dx+dz*dz<64){setShopAction('CHAI DUKAAN — ANDAR JAO',enterShop);return;}
       var sx=heroPos.x-schoolDoor.x,sz=heroPos.z-schoolDoor.z;
       if(sx*sx+sz*sz<64){setShopAction('K.R. HIGH SCHOOL — CLASSROOM ANDAR JAO',enterSchool);return;}
+      var hx2=heroPos.x-hospitalDoor.x,hz2=heroPos.z-hospitalDoor.z;
+      if(hx2*hx2+hz2*hz2<64){setShopAction('MJK HOSPITAL — WARD ANDAR JAO',enterHospital);return;}
     }
     setShopAction(null);setShopAction2(null);return;
   }
+  if(typeof insideHospital!=='undefined'&&insideHospital){updateHospital(dt,elapsed);return;}
   if(insideSchool){updateSchool(dt,elapsed);return;}
   // andar ke log apna asal kaam karte dikhein (har dukaan ka niyam):
   // dukaan-daar ketli se chai daale, grahak baith kar chai piye/samosa khaye
@@ -3525,6 +3541,353 @@ try{if(new URLSearchParams(location.search).get('school')){
   document.getElementById('startScreen').style.display='none';
   heroPos.x=schoolDoor.x;heroPos.z=schoolDoor.z;enterSchool();}}catch(e){}
 
+
+// =====================================================================
+// 2 JAN — ROADMAP 4 teesri building: MJK HOSPITAL WARD
+// Hospital Road wali asal building ke saamne paidal aao -> WARD ANDAR
+// JAO. Andar asal ilaaj chal raha hai (har-dukaan niyam, user 1 Jan
+// 18:00): doctor mareez ki jaanch karta hai (stethoscope seene par),
+// nurse bistaron ke beech ghum kar mareez dekhti hai, bistar par
+// mareez saans lete hue lete hain (chadar upar-neeche), intezaar wali
+// bench par mareez khaans kar baitha hai, reception par parcha banta
+// hai. Hero bhi mareez ban sakta hai: doctor ke paas ILAAJ KARAO
+// (30 coins, jaanch wale bistar par baith kar) aur dawa counter se
+// DAWA LO (20 coins, goli khaata dikhta hai). Kamra x=160 offset par
+// hai (dukaan x=0, classroom x=80) — teeno interior alag, map/
+// gameplay/mission par koi asar nahi. Computer phase ke liye alag
+// module: enterHospital/exitHospital/updateHospital.
+// =====================================================================
+var HOSP_X=160,insideHospital=false,treatState=null,hospCd=0;
+var hospBase=place('MJK Hospital, Hospital Road');
+// building kendra place se (-6,-34) par hai, saamna z+ taraf; darwaza
+// uske saamne z+12 par (collider ke bahar), sadak par nahi.
+var hospitalDoor={x:hospBase.x-6,z:hospBase.z-34+12};
+var hospitalGroup=new THREE.Group();
+hospitalGroup.position.set(HOSP_X,SHOP_Y,0);scene.add(hospitalGroup);
+var hospitalPeople={waiting:[],beds:[]};
+var heroPill=box(0,0,0,0.16,0.16,0.16,0xffffff,hero);
+heroPill.visible=false;
+window.__heroPillRef=heroPill;
+(function buildHospital(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  // farsh (safed-hara) + deewaren + chhat
+  box(0,-0.15,0,17,0.3,17,basic(0xdfe8e2),hospitalGroup);
+  box(0,2.1,-8.2,17,4.5,0.4,basic(0xf2f7f2),hospitalGroup);
+  box(0,2.1,8.2,17,4.5,0.4,basic(0xe8f0e8),hospitalGroup);
+  box(-8.2,2.1,0,0.4,4.5,17,basic(0xeef4ee),hospitalGroup);
+  box(8.2,2.1,0,0.4,4.5,17,basic(0xeef4ee),hospitalGroup);
+  box(0,4.5,0,17,0.35,17,basic(0xcfe0d2),hospitalGroup);
+  box(0,1.55,8.0,2.4,3.1,0.18,basic(0x2e7d6b),hospitalGroup);     // darwaza
+  var exitSign=bigSign('BAHAR','#1e8449',4.2);exitSign.position.set(0,3.55,7.95);
+  exitSign.rotation.y=Math.PI;hospitalGroup.add(exitSign);
+  var nameSign=bigSign('MJK HOSPITAL — WARD','#117a65',10);
+  nameSign.position.set(0,3.95,7.95);nameSign.rotation.y=Math.PI;
+  hospitalGroup.add(nameSign);
+  // laal cross peeche wali deewaar par
+  box(0,3.35,-7.95,0.55,1.9,0.1,basic(0xd32f2f),hospitalGroup);
+  box(0,3.35,-7.95,1.9,0.55,0.1,basic(0xd32f2f),hospitalGroup);
+  var wardSign=bigSign('SAFAI RAKHEIN — CHUP RAHEIN','#2e7d6b',8);
+  wardSign.position.set(-4.4,3.9,-7.9);hospitalGroup.add(wardSign);
+  // khidkiyan
+  [-4.5,0,4.5].forEach(function(wx){
+    box(-7.95,2.7,wx,0.15,1.9,2.4,basic(0xcfeaff),hospitalGroup);
+    box(7.95,2.7,wx,0.15,1.9,2.4,basic(0xcfeaff),hospitalGroup);});
+  // chhat ki tube light
+  [-4,0,4].forEach(function(tx){
+    box(tx,4.28,0.5,2.6,0.12,0.4,basic(0xffffff),hospitalGroup);});
+  // ---- bistar kataar (bayein taraf 3 bistar, mareez lete hue) ----
+  var blanketCols=[0x5dade2,0x82c99a,0xf0b27a];
+  var skinCols=[0xc68863,0xa96b45,0xd9a066];
+  [-4.6,-0.6,3.4].forEach(function(bz,bi){
+    var bx=-5.6;
+    box(bx,0.55,bz,2.1,0.5,4.4,0xe8ecec,hospitalGroup);          // bistar
+    box(bx,0.28,bz,2.2,0.16,4.5,0x90a4ae,hospitalGroup);
+    box(bx,1.05,bz-2.25,2.1,1.1,0.14,0xb0bec5,hospitalGroup);     // sirhana frame
+    box(bx,0.92,bz-1.75,1.5,0.28,0.9,0xffffff,hospitalGroup);     // takiya
+    var blanket=box(bx,0.88,bz+0.55,1.9,0.34,3.3,blanketCols[bi],hospitalGroup);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),mat(skinCols[bi]));
+    head.position.set(bx,1.12,bz-1.75);hospitalGroup.add(head);
+    var hair=new THREE.Mesh(new THREE.SphereGeometry(0.35,12,8),mat(0x1c1610));
+    hair.scale.set(1,0.62,1);hair.position.set(bx,1.28,bz-1.88);hospitalGroup.add(hair);
+    // drip stand + bottle + nali mareez ke haath tak
+    box(bx+1.45,1.5,bz-1.6,0.09,3.0,0.09,0x78909c,hospitalGroup);
+    box(bx+1.45,2.72,bz-1.6,0.34,0.62,0.34,basic(0xd6f0ff),hospitalGroup);
+    var tube=box(bx+0.75,1.85,bz-1.65,1.4,0.045,0.045,basic(0xbfe3ff),hospitalGroup);
+    tube.rotation.z=0.62;
+    // bistar ke paas stool + paani bottle
+    box(bx+1.7,0.4,bz+1.4,0.8,0.8,0.8,0xa1887f,hospitalGroup);
+    box(bx+1.7,1.0,bz+1.4,0.2,0.4,0.2,0x5dade2,hospitalGroup);
+    hospitalPeople.beds.push({x:bx,z:bz,blanket:blanket,head:head,phase:bi*2.1});
+  });
+  // ---- doctor ki mez + jaanch wala bistar (dayein peeche) ----
+  box(4.4,0.75,-5.6,3.6,0.14,1.6,0x8a6a48,hospitalGroup);
+  box(2.8,0.37,-5.6,0.18,0.74,1.4,0x6d4c2f,hospitalGroup);
+  box(6.0,0.37,-5.6,0.18,0.74,1.4,0x6d4c2f,hospitalGroup);
+  box(3.6,0.95,-5.7,0.8,0.2,0.6,0xffffff,hospitalGroup);          // parcha file
+  box(5.2,0.95,-5.5,0.5,0.26,0.5,0xd32f2f,hospitalGroup);         // dawa dabba
+  box(6.6,0.55,-3.2,2.0,0.5,4.2,0xe8ecec,hospitalGroup);          // jaanch bistar
+  box(6.6,0.86,-3.2,1.85,0.16,4.0,0xa8d8c8,hospitalGroup);
+  box(6.6,1.0,-4.9,1.4,0.26,0.8,0xffffff,hospitalGroup);
+  // ---- dawa counter (dayein aage) ----
+  box(5.6,0.62,4.6,4.6,1.24,1.5,0x2e7d6b,hospitalGroup);
+  box(5.6,1.3,4.6,4.9,0.14,1.8,0x3aa68c,hospitalGroup);
+  var dawaSign=bigSign('DAWA — 20 coins','#117a65',6);
+  dawaSign.position.set(5.6,3.3,5.6);dawaSign.rotation.y=Math.PI;
+  hospitalGroup.add(dawaSign);
+  for(var sh=0;sh<2;sh++){
+    box(7.85,1.7+sh*0.95,4.6,0.5,0.12,4.4,0x8a6a48,hospitalGroup);
+    for(var bi2=0;bi2<6;bi2++)
+      box(7.85,2.0+sh*0.95,2.9+bi2*0.68,0.42,0.5,0.5,
+        [0xc0392b,0xe67e22,0xf1c40f,0x27ae60,0x2980b9,0xe91e63][(bi2+sh*3)%6],
+        hospitalGroup);}
+  // ---- intezaar bench (darwaze ke dayein) ----
+  box(4.6,0.5,7.3,4.6,0.16,1.0,0xa06a35,hospitalGroup);
+  box(2.7,0.25,7.3,0.18,0.5,0.9,0x6d4c2f,hospitalGroup);
+  box(6.5,0.25,7.3,0.18,0.5,0.9,0x6d4c2f,hospitalGroup);
+  // ---- log: doctor, nurse, reception, intezaar wale mareez ----
+  var doctor=makePerson({shirt:0xffffff,pants:0x37474f,eyes:true,scale:1.06,
+    skin:0xa96b45,look:{hF:1.05,wF:1.08,hairStyle:'normal',hair:0x222222,
+      beard:true,glasses:true,gamcha:0,bag:0,pattern:0,shoe:0x263238}});
+  doctor.position.set(4.4,0,-6.9);doctor.rotation.y=0;   // mez ke peeche, saamne dekhe
+  hospitalGroup.add(doctor);hospitalPeople.doctor=doctor;
+  // stethoscope: gale me kaali nali + gol hissa (doctor ke shareer par)
+  var steth=new THREE.Group();
+  var tubeM=new THREE.Mesh(new THREE.TorusGeometry(0.30,0.045,8,18),mat(0x263238));
+  tubeM.position.set(0,1.52,0.30);tubeM.rotation.x=0.5;steth.add(tubeM);
+  var discM=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.07,12),mat(0xb8c4cc));
+  discM.rotation.x=Math.PI/2;discM.position.set(0.28,1.12,0.42);steth.add(discM);
+  doctor.add(steth);hospitalPeople.steth=steth;
+  var nurse=makePerson({shirt:0x2e9e8b,pants:0xe8f4f0,saree:0x2e9e8b,eyes:true,
+    skin:0xc68863,look:{hairStyle:'bun',beard:false,gamcha:0,bag:0,pattern:0,shoe:0xffffff}});
+  nurse.position.set(-2.6,0,-4.6);hospitalGroup.add(nurse);
+  hospitalPeople.nurse=nurse;hospitalPeople.nurseT=0;
+  // nurse ke haath me dawa ki tray
+  var tray=box(0,0,0,0.62,0.06,0.45,0xcfd8dc,nurse);
+  hospitalPeople.tray=tray;
+  var reception=makePerson({shirt:0x7d3c98,pants:0x263238,eyes:true,
+    skin:0xd9a066,look:{hairStyle:'bun',beard:false,gamcha:0,bag:0,pattern:0,
+      glasses:true,shoe:0x5d4037}});
+  reception.position.set(5.6,0,6.15);reception.rotation.y=Math.PI; // counter peeche
+  hospitalGroup.add(reception);hospitalPeople.reception=reception;
+  // bench par 2 mareez: ek khaans raha, ek parcha pakde baitha
+  var w1=makePerson({shirt:0xe67e22,pants:0x34495e,eyes:true,skin:0xa96b45,
+    look:{hairStyle:'normal',beard:true,gamcha:0xf39c12,bag:0,pattern:0,shoe:0x5d4037}});
+  w1.position.set(3.6,0.06,7.15);w1.rotation.y=Math.PI;
+  hospitalGroup.add(w1);
+  var w2=makePerson({shirt:0x2980b9,pants:0x263238,saree:0xe91e63,eyes:true,skin:0xc68863,
+    look:{hairStyle:'bun',beard:false,gamcha:0,bag:0,pattern:0,shoe:0x1c1c1c}});
+  w2.position.set(5.7,0.06,7.15);w2.rotation.y=Math.PI;
+  hospitalGroup.add(w2);
+  hospitalPeople.waiting=[w1,w2];
+  if(THREE.PointLight){
+    var pl=new THREE.PointLight(0xeafff2,0.9,26);pl.position.set(0,3.6,0.5);
+    hospitalGroup.add(pl);}
+  // bahar darwaze ka hara chamakta ghera + board (building se bahar)
+  var doorRing=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.14,8,28),
+    new THREE.MeshBasicMaterial({color:0x26a69a}));
+  doorRing.rotation.x=-Math.PI/2;
+  doorRing.position.set(hospitalDoor.x,0.18,hospitalDoor.z);scene.add(doorRing);
+  hospitalPeople.doorRing=doorRing;
+  var gateSign=bigSign('WARD — ANDAR JAO','#117a65',8);
+  gateSign.position.set(hospitalDoor.x,3.1,hospitalDoor.z+1.2);scene.add(gateSign);
+  box(hospitalDoor.x-3.6,1.5,hospitalDoor.z+1.2,0.3,3,0.3,0x555555,scene);
+  box(hospitalDoor.x+3.6,1.5,hospitalDoor.z+1.2,0.3,3,0.3,0x555555,scene);
+})();
+function enterHospital(){
+  shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
+  insideShop=true;insideHospital=true;
+  heroPos.x=HOSP_X;heroPos.z=6.6;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(HOSP_X,SHOP_Y+3.05,6.6+4.8);
+  setShopAction(null);setShopAction2(null);
+  showHint('Hospital ward ke andar — doctor ke paas ILAAJ KARAO, counter se DAWA LO. Darwaze se BAHAR');
+}
+function exitHospital(){
+  if(!insideHospital)return;
+  insideShop=false;insideHospital=false;shopExitCd=3;
+  treatState=null;heroPill.visible=false;
+  heroPos.x=shopReturn.x;heroPos.z=shopReturn.z;
+  heroHeading=shopReturn.heading;camHeading=heroHeading;
+  camPos.set(heroPos.x-Math.sin(heroHeading)*5.8,2.7,
+             heroPos.z-Math.cos(heroHeading)*5.8);
+  setShopAction(null);setShopAction2(null);
+  var dx=heroPos.x-car.position.x,dz=heroPos.z-car.position.z;
+  var dm=Math.round(Math.sqrt(dx*dx+dz*dz)*M_PER_UNIT);
+  showHint(dm<=23?'MJK Hospital — gaadi paas hai, GAADI CHADHO dabao':
+    'MJK Hospital — apni gaadi '+dm+' m door hai, peele nishan ki taraf jao');
+}
+// ILAAJ: jaanch bistar par baitho, doctor stethoscope se jaanch kare.
+// DAWA: counter se goli lekar munh tak le jaakar khao.
+var EXAM_SEAT={x:HOSP_X+6.6,z:-3.2};
+function startTreat(kind,cost){
+  if(treatState||hospCd>0)return;hospCd=1.2;
+  if(coins<cost){showHint((kind==='ilaaj'?'Ilaaj':'Dawa')+' ke liye '+cost+
+    ' coins chahiye — abhi '+coins+'. Mission poora karo');return;}
+  coins-=cost;coinsEl.textContent=coins;saveGame();playSfx('coin',0.7);
+  treatState={kind:kind,t:0,fromX:heroPos.x,fromZ:heroPos.z};
+  setShopAction(null);setShopAction2(null);
+  showHint(kind==='ilaaj'?'Jaanch bistar par baitho, doctor jaanch kar raha hai...':
+    'Dawa ki goli kha raha hai...');
+}
+function buyIlaaj(){startTreat('ilaaj',30);}
+function buyDawa(){startTreat('dawa',20);}
+function updateTreat(dt,elapsed){
+  if(!treatState)return false;
+  var e=treatState;e.t+=dt;
+  var T=e.kind==='ilaaj'?6.4:4.2,u=hero.userData;
+  var seatX=e.kind==='ilaaj'?EXAM_SEAT.x:e.fromX;
+  var seatZ=e.kind==='ilaaj'?EXAM_SEAT.z:e.fromZ;
+  if(e.t<0.7){                                   // bistar tak jaakar baithna
+    var k=e.t/0.7;k=k*k*(3-2*k);
+    heroPos.x=e.fromX+(seatX-e.fromX)*k;
+    heroPos.z=e.fromZ+(seatZ-e.fromZ)*k;
+    heroHeading=e.kind==='ilaaj'?-Math.PI/2:Math.PI;
+    hero.position.set(heroPos.x,SHOP_Y+(e.kind==='ilaaj'?0.62:0)*k,heroPos.z);
+    hero.rotation.y=heroHeading;
+    if(e.kind==='ilaaj')poseSit(u);
+  }else if(e.t<T-0.7){
+    heroPos.x=seatX;heroPos.z=seatZ;
+    heroHeading=e.kind==='ilaaj'?-Math.PI/2:Math.PI;
+    hero.position.set(heroPos.x,SHOP_Y+(e.kind==='ilaaj'?0.62:0),heroPos.z);
+    hero.rotation.y=heroHeading;
+    if(e.kind==='ilaaj'){
+      poseSit(u);
+      u.head.rotation.x=0.16+Math.sin(elapsed*1.6)*0.05;   // saans lene ko kaha
+      u.armL.rotation.x=-0.5;u.elbowL.rotation.x=-0.7;
+      u.armR.rotation.x=-0.5;u.elbowR.rotation.x=-0.7;
+    }else{
+      var ph=(e.t-0.7)/1.15;
+      var sip=Math.pow(Math.max(0,Math.sin(ph*Math.PI)),1.5);
+      poseEat(u,sip,1);
+      heroPill.visible=true;
+      heroPill.position.set(0.30-sip*0.20,1.02+sip*0.58,0.72-sip*0.40);
+    }
+  }else if(e.t<T){                               // uth kar khada hona
+    var k2=(e.t-(T-0.7))/0.7;k2=k2*k2*(3-2*k2);
+    heroPill.visible=false;
+    hero.position.set(heroPos.x,SHOP_Y+(e.kind==='ilaaj'?0.62*(1-k2):0),heroPos.z);
+    if(e.kind==='ilaaj'){
+      u.legL.rotation.x=-1.42*(1-k2);u.legR.rotation.x=-1.42*(1-k2);
+      u.kneeL.rotation.x=1.38*(1-k2);u.kneeR.rotation.x=1.38*(1-k2);
+    }
+    u.head.rotation.x=0;u.armR.rotation.x=0;u.elbowR.rotation.x=0;
+  }else{
+    treatState=null;heroPill.visible=false;
+    if(e.kind==='ilaaj'){heroPos.x=EXAM_SEAT.x-1.9;heroPos.z=EXAM_SEAT.z;}
+    playSfx('success',0.6);
+    showBanner((e.kind==='ilaaj'?'Ilaaj ho gaya!<br><span style="font-size:20px">Doctor: aaram karo, tabiyat theek ho jayegi</span>':
+      'Dawa kha li!<br><span style="font-size:20px">coins bache '+coins+'</span>'),2000);
+  }
+  return true;
+}
+function updateHospital(dt,elapsed){
+  if(hospCd>0)hospCd-=dt;
+  // bistar wale mareez: saans se chadar upar-neeche, sir halka hile
+  hospitalPeople.beds.forEach(function(b){
+    var br=Math.sin(elapsed*1.35+b.phase);
+    b.blanket.scale.y=1+br*0.13;
+    b.blanket.position.y=0.88+br*0.028;
+    b.head.rotation.z=Math.sin(elapsed*0.5+b.phase)*0.14;
+  });
+  // DOCTOR: aadha samay parcha likhta, aadha mareez ko samjhata;
+  // hero ka ilaaj chale to jaanch bistar ke paas khada stethoscope lagaye
+  var d=hospitalPeople.doctor,du=d.userData;
+  if(treatState&&treatState.kind==='ilaaj'&&treatState.t>0.5){
+    d.position.x+=(5.05-d.position.x)*Math.min(1,dt*2.4);
+    d.position.z+=(-3.2-d.position.z)*Math.min(1,dt*2.4);
+    d.rotation.y=Math.PI/2;                      // hero ki taraf
+    du.armR.rotation.x=-1.15+Math.sin(elapsed*2.2)*0.10;
+    du.elbowR.rotation.x=-0.45;du.armR.rotation.z=0.15;
+    du.armL.rotation.x=-0.4;du.elbowL.rotation.x=-0.8;
+    du.head.rotation.x=0.30;                     // jhuk kar sun raha hai
+    if(hospitalPeople.steth)hospitalPeople.steth.position.set(0.1,0.12,0.34);
+  }else{
+    d.position.x+=(4.4-d.position.x)*Math.min(1,dt*2.4);
+    d.position.z+=(-6.9-d.position.z)*Math.min(1,dt*2.4);
+    d.rotation.y=0;
+    var cyc=elapsed%8;
+    if(cyc<4){                                   // parcha likh raha hai
+      var wob=Math.sin(elapsed*6.0)*0.08;
+      du.armR.rotation.x=-0.92+wob;du.elbowR.rotation.x=-0.55+wob*1.5;
+      du.armL.rotation.x=-0.85;du.elbowL.rotation.x=-0.6;
+      du.head.rotation.x=0.40;
+    }else{                                       // samjha raha hai
+      du.armR.rotation.x=-0.85+Math.sin(elapsed*2.7)*0.32;
+      du.elbowR.rotation.x=-0.75+Math.cos(elapsed*2.7)*0.28;
+      du.armL.rotation.x=-0.5+Math.cos(elapsed*2.3)*0.22;
+      du.elbowL.rotation.x=-0.9;du.head.rotation.x=0.04;
+    }
+    if(hospitalPeople.steth)hospitalPeople.steth.position.set(0,0,0);
+  }
+  du.legL.rotation.x=0.05;du.legR.rotation.x=-0.05;
+  du.kneeL.rotation.x=0.04;du.kneeR.rotation.x=0.04;
+  // NURSE: bistaron ke saamne ghumti hai, har bistar par ruk kar dekhti
+  var n=hospitalPeople.nurse,nu=n.userData;
+  hospitalPeople.nurseT+=dt*0.16;
+  var nt=hospitalPeople.nurseT%2;
+  var nz=nt<1?-4.6+nt*8.0:3.4-(nt-1)*8.0;
+  var ndx=-2.6-heroPos.x+HOSP_X,ndz=nz-heroPos.z;
+  if(!treatState&&ndx*ndx+ndz*ndz<1.44){hospitalPeople.nurseT-=dt*0.16;}
+  else{n.position.x=-2.6;n.position.z=nz;
+    n.rotation.y=nt<1?0:Math.PI;}
+  var nsw=Math.sin(elapsed*7.0)*0.5;
+  nu.legL.rotation.x=nsw;nu.legR.rotation.x=-nsw;
+  nu.kneeL.rotation.x=Math.max(0,-nsw)*0.7;
+  nu.kneeR.rotation.x=Math.max(0,nsw)*0.7;
+  nu.armL.rotation.x=-0.95;nu.elbowL.rotation.x=-1.15;   // tray pakdi hai
+  nu.armR.rotation.x=-0.95;nu.elbowR.rotation.x=-1.15;
+  nu.head.rotation.x=0.22;                               // tray/mareez dekhe
+  if(hospitalPeople.tray)hospitalPeople.tray.position.set(0,1.02,0.58);
+  // RECEPTION: parcha likhti, kabhi sir utha kar bulati hai
+  var r=hospitalPeople.reception,ru=r.userData;
+  var call=Math.pow(Math.max(0,Math.sin(elapsed*0.55)),8);
+  ru.head.rotation.x=0.42-call*0.5;
+  ru.armR.rotation.x=-0.9+Math.sin(elapsed*6.4)*0.07*(1-call)-call*0.7;
+  ru.elbowR.rotation.x=-0.6-call*0.4;
+  ru.armL.rotation.x=-0.85;ru.elbowL.rotation.x=-0.6;
+  // INTEZAAR WALE: ek khaans kar munh par haath, dusra parcha dekhe
+  var w1=hospitalPeople.waiting[0],w1u=w1.userData;
+  poseSit(w1u);
+  var cough=Math.pow(Math.max(0,Math.sin(elapsed*1.9)),10);
+  w1u.head.rotation.x=0.18+cough*0.4;
+  w1u.armR.rotation.x=-0.7-cough*0.85;w1u.elbowR.rotation.x=-0.8-cough*1.1;
+  w1u.armL.rotation.x=-0.6;w1u.elbowL.rotation.x=-0.9;
+  var w2=hospitalPeople.waiting[1],w2u=w2.userData;
+  poseSit(w2u);
+  w2u.head.rotation.x=0.38+Math.sin(elapsed*0.8)*0.06;
+  w2u.armR.rotation.x=-0.95;w2u.elbowR.rotation.x=-0.75;
+  w2u.armL.rotation.x=-0.95;w2u.elbowL.rotation.x=-0.75;
+  // hero ka ilaaj/dawa chal raha hai to button band
+  if(updateTreat(dt,elapsed)){setShopAction(null);setShopAction2(null);return;}
+  // kisi ke andar na ghusein
+  var people=[[HOSP_X+d.position.x,d.position.z],
+    [HOSP_X+n.position.x,n.position.z],[HOSP_X+5.6,6.15],
+    [HOSP_X+3.6,7.15],[HOSP_X+5.7,7.15]];
+  hospitalPeople.beds.forEach(function(b){people.push([HOSP_X+b.x,b.z]);});
+  people.forEach(function(pp){
+    var dx=heroPos.x-pp[0],dz=heroPos.z-pp[1],d2=dx*dx+dz*dz;
+    if(d2<0.72*0.72&&d2>0.0001){var dd=Math.sqrt(d2);
+      heroPos.x=pp[0]+dx/dd*0.72;heroPos.z=pp[1]+dz/dd*0.72;}});
+  // darwaza = bahar; doctor mez ke paas = ilaaj; dawa counter = dawa
+  var lx=heroPos.x-HOSP_X;
+  if(heroPos.z>5.9&&Math.abs(lx)<2.2){
+    setShopAction('BAHAR JAO',exitHospital);setShopAction2(null);
+  }else if(heroPos.z<-3.6&&lx>1.4&&lx<7.6){
+    setShopAction('ILAAJ KARAO — 30 coins',buyIlaaj);setShopAction2(null);
+  }else if(heroPos.z>2.6&&heroPos.z<5.9&&lx>3.0){
+    setShopAction('DAWA LO — 20 coins',buyDawa);setShopAction2(null);
+  }else{setShopAction(null);setShopAction2(null);}
+}
+window.__bettiahHospital={get inside(){return insideHospital;},
+  get door(){return {x:hospitalDoor.x,z:hospitalDoor.z};},
+  enter:enterHospital,exit:exitHospital,buyIlaaj:buyIlaaj,buyDawa:buyDawa,
+  get treating(){return !!treatState;},
+  get treatKind(){return treatState?treatState.kind:null;},
+  get beds(){return hospitalPeople.beds.length;}};
+try{if(new URLSearchParams(location.search).get('hospital')){
+  gameStarted=true;mode='foot';hero.visible=true;
+  document.getElementById('startScreen').style.display='none';
+  heroPos.x=hospitalDoor.x;heroPos.z=hospitalDoor.z;enterHospital();}}catch(e){}
+
 // ---------- main loop ----------
 // ---------- DIN-SHAAM-RAAT (Roadmap 2: SHEHER ZINDA) ----------
 // Poora din-raat cycle 30 minute me (user 1 Jan 19:04: din se turant
@@ -3723,12 +4086,15 @@ function animate(){
     if(left)heroHeading+=2.4*dt;
     if(right)heroHeading-=2.4*dt;
     var walkSpeed=run?3.6:1.7,moving=0;
-    if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState))){gas=false;brake=false;}
+    if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState))){gas=false;brake=false;}
     if(gas)moving=walkSpeed; else if(brake)moving=-walkSpeed*0.55;
     if(moving!==0){
       var hx=heroPos.x+Math.sin(heroHeading)*moving*dt;
       var hz=heroPos.z+Math.cos(heroHeading)*moving*dt;
-      if(insideShop&&typeof insideSchool!=='undefined'&&insideSchool){
+      if(insideShop&&typeof insideHospital!=='undefined'&&insideHospital){
+        heroPos.x=Math.max(152.6,Math.min(167.4,hx));
+        heroPos.z=Math.max(-4.3,Math.min(7.4,hz));
+      }else if(insideShop&&typeof insideSchool!=='undefined'&&insideSchool){
         // classroom ke andar: deewar + teacher ki jagah (board) se aage nahi
         heroPos.x=Math.max(72.6,Math.min(87.4,hx));
         heroPos.z=Math.max(-4.3,Math.min(7.4,hz));
@@ -3746,7 +4112,7 @@ function animate(){
       walkPhase+=dt*(run?11:7.5);
     }
     var swing=moving!==0?Math.sin(walkPhase)*(run?0.85:0.55):0;
-    if(!(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)))){
+    if(!(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)))){
       hero.userData.legL.rotation.x=swing;hero.userData.legR.rotation.x=-swing;
       hero.userData.kneeL.rotation.x=Math.max(0,-swing)*0.75;
       hero.userData.kneeR.rotation.x=Math.max(0,swing)*0.75;
@@ -3786,6 +4152,8 @@ function animate(){
     if(mode==='foot'&&insideShop&&eatState)
       setHeroAnim(eatState.kind==='chai'?'drink':'sit');
     else if(mode==='foot'&&insideShop&&typeof studyState!=='undefined'&&studyState)
+      setHeroAnim('sit');
+    else if(mode==='foot'&&insideShop&&typeof treatState!=='undefined'&&treatState)
       setHeroAnim('sit');
     else if(mode==='foot')
       setHeroAnim(focusSpeed>2.4?'run':(focusSpeed>0.15?'walk':'idle'));}
@@ -3856,7 +4224,7 @@ function animate(){
   camPos.x=focusX-Math.sin(viewHeading)*newBack;
   camPos.z=focusZ-Math.cos(viewHeading)*newBack;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
-  if(insideShop){var _cx=(typeof insideSchool!=='undefined'&&insideSchool)?80:0;camPos.x=Math.max(_cx-7.6,Math.min(_cx+7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));
+  if(insideShop){var _cx=(typeof insideHospital!=='undefined'&&insideHospital)?160:((typeof insideSchool!=='undefined'&&insideSchool)?80:0);camPos.x=Math.max(_cx-7.6,Math.min(_cx+7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));
     // deewaar ke paas peeche jagah kam ho to camera upar uthao, taaki
     // character kata/bada na dikhe, poora shareer frame me rahe
     var _ab=Math.sqrt((camPos.x-focusX)*(camPos.x-focusX)+(camPos.z-focusZ)*(camPos.z-focusZ));
@@ -3884,7 +4252,7 @@ function animate(){
     for(var li=0;li<LANDMARKS.length;li++){
       var ddx=focusX-LANDMARKS[li].x,ddz=focusZ-LANDMARKS[li].z,dd=ddx*ddx+ddz*ddz;
       if(dd<bestD){bestD=dd;best=LANDMARKS[li];}}
-    if(insideShop)placeEl.textContent=(typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)';
+    if(insideShop)placeEl.textContent=(typeof insideHospital!=='undefined'&&insideHospital)?'MJK Hospital — Ward (andar)':((typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)');
     else if(best)placeEl.textContent=bestD<90*90?best.name:best.name+' ki taraf ('+Math.round(Math.sqrt(bestD)*M_PER_UNIT)+' m)';
   }
   updateDayNight(dt,focusX,focusZ,focusHeading);
