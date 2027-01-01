@@ -1373,7 +1373,7 @@ function syncHeroModel(){
   // chai/samosa khaate waqt bhi blocky model par wapas nahi jayega.
   heroModel.visible=true;
   hero.children.forEach(function(c){
-    if(c!==heroModel&&c!==window.__heroGlassRef&&c!==window.__heroSamosaRef)
+    if(c!==heroModel&&c!==window.__heroGlassRef&&c!==window.__heroSamosaRef&&c!==window.__heroBookRef)
       c.visible=false;});
 }
 
@@ -1433,6 +1433,10 @@ function personAnimKind(g){
     if(g===shopPeople.cust1||g===shopPeople.cust2)return 'sit';
     if(g===shopPeople.keeper)return 'talk';
     if(g===shopPeople.walker)return 'walk';
+  }
+  if(typeof schoolPeople!=='undefined'&&schoolPeople){
+    if(g===schoolPeople.teacher||g===schoolPeople.standing)return 'talk';
+    if(schoolPeople.students.indexOf(g)>=0)return 'sit';
   }
   for(var i=0;i<thelaCrowd.length;i++)
     if(thelaCrowd[i].obj===g)return (i%3===0)?'talk':'drink';
@@ -2096,7 +2100,7 @@ function toggleMode(){
   _toggleAt=_now;
   initAudio();
   if(typeof insideShop!=='undefined'&&insideShop){
-    showHint('Pehle dukaan se BAHAR JAO, phir gaadi ke paas jaakar GAADI CHADHO');return;}
+    showHint('Pehle BAHAR JAO, phir gaadi ke paas jaakar GAADI CHADHO');return;}
   if(mode==='car'){
     if(Math.abs(speed)>1.2){showHint('Pehle gaadi roko, phir UTRO');return;}
     mode='foot';hero.visible=true;
@@ -2909,13 +2913,18 @@ function updateShop(dt,elapsed){
   if(shopPeople.doorRing)shopPeople.doorRing.material.color.setHex(
     Math.floor(elapsed*2)%2?0xffb300:0xff6f00);
   if(!gameStarted||gamePaused){setShopAction(null);setShopAction2(null);return;}
+  if(schoolPeople.doorRing)schoolPeople.doorRing.material.color.setHex(
+    Math.floor(elapsed*2)%2?0x42a5f5:0x1565c0);
   if(!insideShop){
     if(mode==='foot'&&shopExitCd<=0){
       var dx=heroPos.x-shopDoor.x,dz=heroPos.z-shopDoor.z;
       if(dx*dx+dz*dz<64){setShopAction('CHAI DUKAAN — ANDAR JAO',enterShop);return;}
+      var sx=heroPos.x-schoolDoor.x,sz=heroPos.z-schoolDoor.z;
+      if(sx*sx+sz*sz<64){setShopAction('K.R. HIGH SCHOOL — CLASSROOM ANDAR JAO',enterSchool);return;}
     }
     setShopAction(null);setShopAction2(null);return;
   }
+  if(insideSchool){updateSchool(dt,elapsed);return;}
   // andar ke log apna asal kaam karte dikhein (har dukaan ka niyam):
   // dukaan-daar ketli se chai daale, grahak baith kar chai piye/samosa khaye
   var k=shopPeople.keeper,ku=k.userData;
@@ -2997,6 +3006,10 @@ function updateCarMarker(elapsed){
   if(ready!==_modeReady){_modeReady=ready;
     if(modeBtn.classList){if(ready)modeBtn.classList.add('ready');else modeBtn.classList.remove('ready');}}
 }
+try{if(new URLSearchParams(location.search).get('school')){
+  gameStarted=true;mode='foot';hero.visible=true;
+  document.getElementById('startScreen').style.display='none';
+  heroPos.x=schoolDoor.x;heroPos.z=schoolDoor.z;enterSchool();}}catch(e){}
 try{if(new URLSearchParams(location.search).get('shop')){
   gameStarted=true;mode='foot';hero.visible=true;
   document.getElementById('startScreen').style.display='none';
@@ -3009,6 +3022,306 @@ window.__bettiahShop={get inside(){return insideShop;},
     return Math.sqrt(dx*dx+dz*dz);},
   toggle:toggleMode,buyChai:buyChai,buySamosa:buySamosa,
   get eating(){return !!eatState;},get eatKind(){return eatState?eatState.kind:null;}};
+
+
+// =====================================================================
+// 1 JAN RAAT — ROADMAP 4 dusri building: K.R. HIGH SCHOOL CLASSROOM
+// Belbag wali asal school building ke saamne paidal aao -> CLASSROOM
+// ANDAR JAO. Andar asal class chal rahi hai (har-dukaan niyam):
+// teacher board par likh kar padhata hai, phir mud kar samjhata hai;
+// bachche desk-bench par baith kar kitaab padhte/copy me likhte hain;
+// ek bachcha khada hokar haath utha kar jawab deta hai; pankha ghoomta
+// hai. Hero khaali desk par baith kar PADHAI KARO kar sakta hai.
+// Kamra x=80 offset par hai (dukaan x=0) — dono interior alag, baaki
+// game (map/gameplay/mission) par koi asar nahi. Computer phase ke
+// liye ye bhi alag module hai: enterSchool/exitSchool/updateSchool.
+// =====================================================================
+var SCHOOL_X=80,insideSchool=false,studyState=null,studyDone=false;
+var schoolBase=place('K.R. High School, Belbag');
+// building ka kendra place se +26 x par hai (namedBuilding), darwaza
+// uske saamne (z+11) — sadak se door, audit me check kiya gaya.
+var schoolDoor={x:schoolBase.x+26,z:schoolBase.z+11};
+var schoolGroup=new THREE.Group();
+schoolGroup.position.set(SCHOOL_X,SHOP_Y,0);scene.add(schoolGroup);
+var schoolPeople={students:[],desks:[]};
+var heroBook=box(0,0,0,0.52,0.07,0.38,0xffffff,hero);
+heroBook.visible=false;
+window.__heroBookRef=heroBook;
+(function buildSchool(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  // farsh + deewaren + chhat (Basic = andar hamesha roshan)
+  box(0,-0.15,0,17,0.3,17,basic(0xb8a888),schoolGroup);
+  box(0,2.1,-8.2,17,4.5,0.4,basic(0xf7ecd2),schoolGroup);        // board wali
+  box(0,2.1,8.2,17,4.5,0.4,basic(0xefe0c0),schoolGroup);         // darwaza wali
+  box(-8.2,2.1,0,0.4,4.5,17,basic(0xf3e6c8),schoolGroup);
+  box(8.2,2.1,0,0.4,4.5,17,basic(0xf3e6c8),schoolGroup);
+  box(0,4.5,0,17,0.35,17,basic(0xd8c8a8),schoolGroup);
+  box(0,1.55,8.0,2.4,3.1,0.18,basic(0x4e6e58),schoolGroup);      // darwaza
+  var exitSign=bigSign('BAHAR','#1e8449',4.2);exitSign.position.set(0,3.55,7.95);
+  exitSign.rotation.y=Math.PI;schoolGroup.add(exitSign);
+  var nameSign=bigSign('K.R. HIGH SCHOOL — CLASS 8','#1a5276',10);
+  nameSign.position.set(0,3.95,7.95);nameSign.rotation.y=Math.PI;
+  schoolGroup.add(nameSign);
+  // khidkiyan dono taraf (din ki roshni)
+  [-4.5,0,4.5].forEach(function(wx){
+    box(-7.95,2.7,wx,0.15,1.9,2.4,basic(0xcfeaff),schoolGroup);
+    box(7.95,2.7,wx,0.15,1.9,2.4,basic(0xcfeaff),schoolGroup);});
+  // BLACKBOARD: hara board, chauk se likha sawaal + kataaren
+  box(0,2.65,-7.95,11.5,3.1,0.18,0x6d4c2f,schoolGroup);          // frame
+  box(0,2.65,-7.84,11,2.8,0.1,basic(0x1e5631),schoolGroup);
+  var boardTxt=bigSign('2 + 2 = 4    5 x 3 = 15','#1e5631',9);
+  boardTxt.position.set(0,3.45,-7.76);schoolGroup.add(boardTxt);
+  var boardTxt2=bigSign('A B C D E F G','#1e5631',7);
+  boardTxt2.position.set(-1.6,2.35,-7.76);schoolGroup.add(boardTxt2);
+  for(var cl=0;cl<4;cl++)box(2.8,2.75-cl*0.42,-7.76,3.4-cl*0.5,0.07,0.04,
+    basic(0xe8f5e9),schoolGroup);                                 // chauk kataaren
+  box(0,1.02,-7.7,11,0.1,0.3,0x8a6a48,schoolGroup);              // chauk patti
+  box(-4.6,1.14,-7.7,0.5,0.12,0.24,0xffffff,schoolGroup);        // duster
+  // deewaar chart + jhanda rang + ghadi
+  var chart1=bigSign('1 2 3 4 5 6 7 8 9 10','#b3541e',6.5);
+  chart1.position.set(-7.9,3.1,-3);chart1.rotation.y=Math.PI/2;schoolGroup.add(chart1);
+  var chart2=bigSign('PADHO AUR AAGE BADHO','#117a65',6.5);
+  chart2.position.set(7.9,3.1,-3);chart2.rotation.y=-Math.PI/2;schoolGroup.add(chart2);
+  box(-6.9,3.55,-7.9,1.7,0.42,0.06,basic(0xff9933),schoolGroup);
+  box(-6.9,3.13,-7.9,1.7,0.42,0.06,basic(0xffffff),schoolGroup);
+  box(-6.9,2.71,-7.9,1.7,0.42,0.06,basic(0x138808),schoolGroup);
+  var clock=new THREE.Mesh(new THREE.CircleGeometry(0.55,20),basic(0xffffff));
+  clock.position.set(6.9,3.6,-7.9);schoolGroup.add(clock);
+  box(6.9,3.72,-7.86,0.06,0.4,0.04,0x222222,schoolGroup);
+  var minHand=box(7.05,3.6,-7.86,0.36,0.05,0.04,0x222222,schoolGroup);
+  // teacher ki mez + kursi + kitaabein + paani bottle
+  box(-2.2,0.75,-5.1,3.2,0.14,1.5,0x7a4a21,schoolGroup);
+  box(-3.6,0.37,-5.1,0.18,0.74,1.3,0x5d4037,schoolGroup);
+  box(-0.8,0.37,-5.1,0.18,0.74,1.3,0x5d4037,schoolGroup);
+  box(-3.1,0.92,-5.2,0.9,0.16,0.65,0xc0392b,schoolGroup);
+  box(-3.05,1.06,-5.2,0.8,0.13,0.58,0x2471a3,schoolGroup);
+  box(-1.2,1.0,-5.0,0.22,0.42,0.22,0x5dade2,schoolGroup);
+  box(2.6,0.45,-5.6,1.1,0.9,1.0,0x8a6a48,schoolGroup);           // kursi
+  box(2.6,1.35,-6.05,1.1,1.0,0.16,0x8a6a48,schoolGroup);
+  // pankha: chhat se latka, ghoomta hai
+  box(0,4.15,0.6,0.12,0.7,0.12,0x555555,schoolGroup);
+  var fan=new THREE.Group();fan.position.set(0,3.78,0.6);schoolGroup.add(fan);
+  for(var fb=0;fb<3;fb++){
+    var blade=box(1.15,0,0,2.3,0.05,0.55,0xd8dde2,fan);
+    blade.position.set(Math.cos(fb*2.094)*1.15,0,Math.sin(fb*2.094)*1.15);
+    blade.rotation.y=-fb*2.094;}
+  var fanHub=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8),mat(0x90a4ae));
+  fan.add(fanHub);schoolPeople.fan=fan;
+  // desk-bench kataaren: 3 column x 3 row, hero ki desk khaali (daye peeche)
+  var cols=[-4.6,-0.2,4.2],rows=[-1.7,1.5,4.7];
+  var uniform=[0xf5f5f5,0xaed6f1,0xf5f5f5,0xf9e79f];
+  var bagCols=[0xe67e22,0x2980b9,0xc0392b,0x27ae60,0x8e44ad,0xf39c12,0x16a085,0xe91e63];
+  var si=0;
+  rows.forEach(function(rz,ri){
+    cols.forEach(function(cx,ci){
+      box(cx,0.78,rz,2.3,0.13,1.15,0xa06a35,schoolGroup);       // desk upar
+      box(cx-1.0,0.38,rz,0.16,0.76,1.0,0x6d4c2f,schoolGroup);
+      box(cx+1.0,0.38,rz,0.16,0.76,1.0,0x6d4c2f,schoolGroup);
+      box(cx,0.46,rz+1.05,2.3,0.12,0.62,0x8a5a2b,schoolGroup);  // bench
+      box(cx-1.0,0.22,rz+1.05,0.16,0.44,0.5,0x6d4c2f,schoolGroup);
+      box(cx+1.0,0.22,rz+1.05,0.16,0.44,0.5,0x6d4c2f,schoolGroup);
+      // desk par khuli kitaab + copy + pencil
+      var bk=box(cx-0.45,0.88,rz+0.12,0.78,0.05,0.55,0xffffff,schoolGroup);
+      bk.rotation.y=0.12;
+      box(cx+0.55,0.87,rz+0.18,0.6,0.04,0.45,bagCols[si%8],schoolGroup);
+      box(cx+0.55,0.92,rz+0.05,0.34,0.035,0.05,0xf1c40f,schoolGroup);
+      // bag bench ke bagal zameen par
+      box(cx+1.55,0.34,rz+1.0,0.55,0.68,0.4,bagCols[(si+3)%8],schoolGroup);
+      schoolPeople.desks.push({x:cx,z:rz});
+      var heroDesk=(ri===2&&ci===2);
+      if(!heroDesk){
+        var girl=(si%3===1);
+        var st=makePerson({shirt:uniform[si%4],pants:0x1a3a6b,
+          saree:girl?0x1a3a6b:null,eyes:true,scale:0.80+(si%3)*0.045});
+        st.position.set(cx+(si%2?0.35:-0.35),0.06,rz+1.05);
+        st.rotation.y=Math.PI;                                   // board ki taraf
+        schoolGroup.add(st);
+        st.userData.phase=si*1.37;
+        schoolPeople.students.push(st);
+      }
+      si++;
+    });
+  });
+  // TEACHER: board ke saamne, likhta + samjhata hai
+  var teacher=makePerson({shirt:0x7d3c98,pants:0x37474f,kurta:true,eyes:true,scale:1.06});
+  teacher.position.set(-1.4,0,-6.55);teacher.rotation.y=Math.PI;
+  schoolGroup.add(teacher);schoolPeople.teacher=teacher;
+  var chalk=box(0,0,0,0.16,0.05,0.05,0xffffff,teacher);
+  schoolPeople.chalk=chalk;
+  // ek bachcha khada hokar jawab deta hai (beech wali kataar ke paas)
+  var standing=makePerson({shirt:0xf5f5f5,pants:0x1a3a6b,eyes:true,scale:0.84});
+  standing.position.set(2.1,0,0.2);standing.rotation.y=Math.PI;
+  schoolGroup.add(standing);schoolPeople.standing=standing;
+  if(THREE.PointLight){
+    var pl=new THREE.PointLight(0xfff2d8,0.9,26);pl.position.set(0,3.5,0.6);
+    schoolGroup.add(pl);}
+  // bahar darwaze ka neela chamakta ghera + chhota board
+  var doorRing=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.14,8,28),
+    new THREE.MeshBasicMaterial({color:0x42a5f5}));
+  doorRing.rotation.x=-Math.PI/2;
+  doorRing.position.set(schoolDoor.x,0.18,schoolDoor.z);scene.add(doorRing);
+  schoolPeople.doorRing=doorRing;
+  var gateSign=bigSign('CLASSROOM — ANDAR JAO','#1565c0',8);
+  gateSign.position.set(schoolDoor.x,3.1,schoolDoor.z+1.2);scene.add(gateSign);
+  box(schoolDoor.x-3.6,1.5,schoolDoor.z+1.2,0.3,3,0.3,0x555555,scene);
+  box(schoolDoor.x+3.6,1.5,schoolDoor.z+1.2,0.3,3,0.3,0x555555,scene);
+})();
+function enterSchool(){
+  shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
+  insideShop=true;insideSchool=true;studyDone=false;
+  heroPos.x=SCHOOL_X;heroPos.z=6.6;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(SCHOOL_X,SHOP_Y+2.5,6.6+2.4);
+  setShopAction(null);setShopAction2(null);
+  showHint('Classroom ke andar — sir padha rahe hain. Khaali desk par PADHAI KARO, darwaze se BAHAR');
+}
+function exitSchool(){
+  if(!insideSchool)return;
+  insideShop=false;insideSchool=false;shopExitCd=3;
+  studyState=null;heroBook.visible=false;
+  heroPos.x=shopReturn.x;heroPos.z=shopReturn.z;
+  heroHeading=shopReturn.heading;camHeading=heroHeading;
+  camPos.set(heroPos.x-Math.sin(heroHeading)*5.8,2.7,
+             heroPos.z-Math.cos(heroHeading)*5.8);
+  setShopAction(null);setShopAction2(null);
+  var dx=heroPos.x-car.position.x,dz=heroPos.z-car.position.z;
+  var dm=Math.round(Math.sqrt(dx*dx+dz*dz)*M_PER_UNIT);
+  showHint(dm<=23?'K.R. High School — gaadi paas hai, GAADI CHADHO dabao':
+    'K.R. High School — apni gaadi '+dm+' m door hai, peele nishan ki taraf jao');
+}
+var HERO_DESK={x:SCHOOL_X+4.2,z:4.7,seatZ:5.75};
+function startStudy(){
+  if(studyState)return;
+  studyState={t:0,fromX:heroPos.x,fromZ:heroPos.z,pages:0};
+  setShopAction(null);setShopAction2(null);
+  showHint('Desk par baith kar padhai kar raha hai...');
+}
+function updateStudy(dt,elapsed){
+  if(!studyState)return false;
+  var e=studyState;e.t+=dt;
+  var T=6.0,u=hero.userData;
+  if(e.t<0.7){                                   // desk tak jaakar baithna
+    var k=e.t/0.7;k=k*k*(3-2*k);
+    heroPos.x=e.fromX+(HERO_DESK.x-e.fromX)*k;
+    heroPos.z=e.fromZ+(HERO_DESK.seatZ-e.fromZ)*k;
+    heroHeading=Math.PI;
+    hero.position.set(heroPos.x,SHOP_Y+0.06*k,heroPos.z);
+    hero.rotation.y=heroHeading;poseSit(u);
+  }else if(e.t<T-0.7){                           // kitaab padhna, panna palatna
+    heroPos.x=HERO_DESK.x;heroPos.z=HERO_DESK.seatZ;heroHeading=Math.PI;
+    hero.position.set(heroPos.x,SHOP_Y+0.06,heroPos.z);
+    hero.rotation.y=heroHeading;poseSit(u);
+    u.head.rotation.x=0.42;                      // sir kitaab ki taraf jhuka
+    var ph=(e.t-0.7)/1.55;
+    var turn=Math.pow(Math.max(0,Math.sin(ph*Math.PI)),3);
+    u.armR.rotation.x=-0.85-turn*0.25;u.elbowR.rotation.x=-0.55-turn*0.8;
+    u.armR.rotation.z=0.10+turn*0.35;
+    u.armL.rotation.x=-0.85;u.elbowL.rotation.x=-0.6;u.armL.rotation.z=-0.10;
+    heroBook.visible=true;
+    heroBook.position.set(0.05,0.92,0.62);
+    heroBook.rotation.y=turn*0.5;
+    var pg=Math.floor(ph);
+    if(pg>e.pages){e.pages=pg;playSfx('click',0.35);}
+  }else if(e.t<T){                               // uth kar khada hona
+    var k2=(e.t-(T-0.7))/0.7;k2=k2*k2*(3-2*k2);
+    heroBook.visible=false;
+    hero.position.set(heroPos.x,SHOP_Y+0.06*(1-k2),heroPos.z);
+    u.legL.rotation.x=-1.42*(1-k2);u.legR.rotation.x=-1.42*(1-k2);
+    u.kneeL.rotation.x=1.38*(1-k2);u.kneeR.rotation.x=1.38*(1-k2);
+    u.head.rotation.x=0.42*(1-k2);
+    u.armR.rotation.x=-0.85*(1-k2);u.elbowR.rotation.x=-0.55*(1-k2);
+    u.armL.rotation.x=-0.85*(1-k2);u.elbowL.rotation.x=-0.6*(1-k2);
+  }else{
+    studyState=null;heroBook.visible=false;
+    heroPos.x=HERO_DESK.x+1.7;heroPos.z=HERO_DESK.seatZ;
+    if(!studyDone){studyDone=true;coins+=20;coinsEl.textContent=coins;
+      saveGame();playSfx('success',0.7);
+      showBanner('Padhai ho gayi!<br><span style="font-size:20px">Sir khush — +20 coins, kul '+coins+'</span>',2000);
+    }else showBanner('Padhai ho gayi!',1400);
+  }
+  return true;
+}
+function updateSchool(dt,elapsed){
+  // pankha ghoomta rahe
+  if(schoolPeople.fan)schoolPeople.fan.rotation.y+=dt*9;
+  // TEACHER: aadha samay board par likhta, aadha mud kar samjhata
+  var t=schoolPeople.teacher,tu=t.userData;
+  var cyc=elapsed%9;
+  var writing=cyc<4.5;
+  var targetRot=writing?Math.PI:0;
+  var dr=targetRot-t.rotation.y;
+  while(dr>Math.PI)dr-=Math.PI*2;
+  while(dr<-Math.PI)dr+=Math.PI*2;
+  t.rotation.y+=dr*Math.min(1,dt*3.2);
+  if(writing){                                   // chauk wala haath board par
+    var wob=Math.sin(elapsed*5.2)*0.16;
+    tu.armR.rotation.x=-1.95+wob;tu.elbowR.rotation.x=-0.35+Math.sin(elapsed*7.1)*0.22;
+    tu.armR.rotation.z=0.25+Math.cos(elapsed*3.4)*0.18;
+    tu.armL.rotation.x=-0.25;tu.elbowL.rotation.x=-0.5;
+    tu.head.rotation.x=-0.12;
+    if(schoolPeople.chalk)schoolPeople.chalk.position.set(
+      0.42+Math.cos(elapsed*3.4)*0.1,2.05+wob*0.4,0.55);
+  }else{                                         // samjhata hai, haath hilata
+    tu.armR.rotation.x=-0.9+Math.sin(elapsed*2.6)*0.35;
+    tu.elbowR.rotation.x=-0.7+Math.cos(elapsed*2.6)*0.3;
+    tu.armR.rotation.z=0.3;
+    tu.armL.rotation.x=-0.55+Math.cos(elapsed*2.2)*0.25;
+    tu.elbowL.rotation.x=-0.9;
+    tu.head.rotation.x=0.05+Math.sin(elapsed*1.8)*0.06;
+    if(schoolPeople.chalk)schoolPeople.chalk.position.set(0.4,1.15,0.5);
+  }
+  tu.legL.rotation.x=0.06;tu.legR.rotation.x=-0.06;
+  tu.kneeL.rotation.x=0.05;tu.kneeR.rotation.x=0.05;
+  // BACHCHE: desk par baith kar padhte/likhte — sir jhuka, haath copy par
+  schoolPeople.students.forEach(function(st){
+    var u=st.userData,ph=u.phase;
+    poseSit(u);
+    var lookUp=Math.pow(Math.max(0,Math.sin(elapsed*0.45+ph*2.1)),6);
+    u.head.rotation.x=0.44-lookUp*0.5;           // kabhi board ki taraf dekhe
+    var write=Math.sin(elapsed*6.3+ph*3.7)*0.07;
+    u.armR.rotation.x=-0.88+write;u.elbowR.rotation.x=-0.62+write*1.6;
+    u.armR.rotation.z=0.12;
+    u.armL.rotation.x=-0.86;u.elbowL.rotation.x=-0.58;u.armL.rotation.z=-0.12;
+  });
+  // khada bachcha: haath utha kar jawab, sir hila kar bolta hai
+  var sb=schoolPeople.standing,sbu=sb.userData;
+  var raise=0.5+0.5*Math.sin(elapsed*0.9);
+  sbu.armR.rotation.x=-2.6+raise*0.25;sbu.elbowR.rotation.x=-0.25;
+  sbu.armR.rotation.z=0.35;
+  sbu.armL.rotation.x=-0.2;sbu.elbowL.rotation.x=-0.4;
+  sbu.head.rotation.x=-0.08+Math.sin(elapsed*3.1)*0.09;
+  sbu.legL.rotation.x=0.05;sbu.legR.rotation.x=-0.05;
+  sbu.kneeL.rotation.x=0.04;sbu.kneeR.rotation.x=0.04;
+  // hero padhai kar raha hai to button band
+  if(updateStudy(dt,elapsed)){setShopAction(null);setShopAction2(null);return;}
+  // kisi ke andar na ghusein: teacher, khada bachcha, baithe bachche, desk
+  var people=[[SCHOOL_X-1.4,-6.55],[SCHOOL_X+2.1,0.2]];
+  schoolPeople.students.forEach(function(st){
+    people.push([SCHOOL_X+st.position.x,st.position.z]);});
+  people.forEach(function(pp){
+    var dx=heroPos.x-pp[0],dz=heroPos.z-pp[1],d2=dx*dx+dz*dz;
+    if(d2<0.72*0.72&&d2>0.0001){var d=Math.sqrt(d2);
+      heroPos.x=pp[0]+dx/d*0.72;heroPos.z=pp[1]+dz/d*0.72;}});
+  schoolPeople.desks.forEach(function(dk){
+    var dx=heroPos.x-(SCHOOL_X+dk.x),dz=heroPos.z-dk.z,d2=dx*dx+dz*dz;
+    if(d2<0.95*0.95&&d2>0.0001){var d=Math.sqrt(d2);
+      heroPos.x=SCHOOL_X+dk.x+dx/d*0.95;heroPos.z=dk.z+dz/d*0.95;}});
+  // darwaze ke paas = bahar, khaali desk ke paas = padhai
+  var lx=heroPos.x-SCHOOL_X;
+  if(heroPos.z>5.9&&Math.abs(lx)<2.2){
+    setShopAction('BAHAR JAO',exitSchool);setShopAction2(null);
+  }else{
+    var ddx=heroPos.x-HERO_DESK.x,ddz=heroPos.z-HERO_DESK.seatZ;
+    if(ddx*ddx+ddz*ddz<12.25){
+      setShopAction('PADHAI KARO — desk par baitho',startStudy);
+      setShopAction2(null);
+    }else{setShopAction(null);setShopAction2(null);}
+  }
+}
+window.__bettiahSchool={get inside(){return insideSchool;},
+  get door(){return {x:schoolDoor.x,z:schoolDoor.z};},
+  enter:enterSchool,exit:exitSchool,startStudy:startStudy,
+  get studying(){return !!studyState;},
+  get students(){return schoolPeople.students.length;}};
 
 // ---------- main loop ----------
 // ---------- DIN-SHAAM-RAAT (Roadmap 2: SHEHER ZINDA) ----------
@@ -3208,12 +3521,16 @@ function animate(){
     if(left)heroHeading+=2.4*dt;
     if(right)heroHeading-=2.4*dt;
     var walkSpeed=run?3.6:1.7,moving=0;
-    if(insideShop&&typeof eatState!=='undefined'&&eatState){gas=false;brake=false;}
+    if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState))){gas=false;brake=false;}
     if(gas)moving=walkSpeed; else if(brake)moving=-walkSpeed*0.55;
     if(moving!==0){
       var hx=heroPos.x+Math.sin(heroHeading)*moving*dt;
       var hz=heroPos.z+Math.cos(heroHeading)*moving*dt;
-      if(insideShop){
+      if(insideShop&&typeof insideSchool!=='undefined'&&insideSchool){
+        // classroom ke andar: deewar + teacher ki jagah (board) se aage nahi
+        heroPos.x=Math.max(72.6,Math.min(87.4,hx));
+        heroPos.z=Math.max(-4.3,Math.min(7.4,hz));
+      }else if(insideShop){
         // dukaan ke andar: deewar + counter se aage nahi
         heroPos.x=Math.max(-7.4,Math.min(7.4,hx));
         heroPos.z=Math.max(-2.15,Math.min(7.4,hz));
@@ -3227,7 +3544,7 @@ function animate(){
       walkPhase+=dt*(run?11:7.5);
     }
     var swing=moving!==0?Math.sin(walkPhase)*(run?0.85:0.55):0;
-    if(!(insideShop&&typeof eatState!=='undefined'&&eatState)){
+    if(!(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)))){
       hero.userData.legL.rotation.x=swing;hero.userData.legR.rotation.x=-swing;
       hero.userData.kneeL.rotation.x=Math.max(0,-swing)*0.75;
       hero.userData.kneeR.rotation.x=Math.max(0,swing)*0.75;
@@ -3266,6 +3583,8 @@ function animate(){
   if(heroMixer){heroMixer.update(dt);syncHeroModel();
     if(mode==='foot'&&insideShop&&eatState)
       setHeroAnim(eatState.kind==='chai'?'drink':'sit');
+    else if(mode==='foot'&&insideShop&&typeof studyState!=='undefined'&&studyState)
+      setHeroAnim('sit');
     else if(mode==='foot')
       setHeroAnim(focusSpeed>2.4?'run':(focusSpeed>0.15?'walk':'idle'));}
   cullTimer+=dt;
@@ -3333,7 +3652,7 @@ function animate(){
   camPos.x=focusX-Math.sin(viewHeading)*newBack;
   camPos.z=focusZ-Math.cos(viewHeading)*newBack;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
-  if(insideShop){camPos.x=Math.max(-7.6,Math.min(7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));}
+  if(insideShop){var _cx=(typeof insideSchool!=='undefined'&&insideSchool)?80:0;camPos.x=Math.max(_cx-7.6,Math.min(_cx+7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));}
   camera.position.copy(camPos);
   // speed par halki thartharahat + takkar ka jhatka
   camShake*=Math.exp(-dt*5.5);
@@ -3354,7 +3673,7 @@ function animate(){
     for(var li=0;li<LANDMARKS.length;li++){
       var ddx=focusX-LANDMARKS[li].x,ddz=focusZ-LANDMARKS[li].z,dd=ddx*ddx+ddz*ddz;
       if(dd<bestD){bestD=dd;best=LANDMARKS[li];}}
-    if(insideShop)placeEl.textContent='Chai Dukaan — Lal Bazar (andar)';
+    if(insideShop)placeEl.textContent=(typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)';
     else if(best)placeEl.textContent=bestD<90*90?best.name:best.name+' ki taraf ('+Math.round(Math.sqrt(bestD)*M_PER_UNIT)+' m)';
   }
   updateDayNight(dt,focusX,focusZ,focusHeading);
