@@ -44,13 +44,13 @@
   #btnMap{right:calc(70px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
   #btnFull{right:calc(8px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
   #btnPause{left:calc(8px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
-  #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:12px;font-weight:bold}
+  #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:70px;height:36px;border-radius:12px;font-size:11px;font-weight:bold}
   #banner{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:35;color:#fff;
     background:linear-gradient(180deg,rgba(230,126,34,.95),rgba(160,60,0,.95));padding:16px 34px;border-radius:20px;
     font-size:30px;font-weight:bold;text-align:center;border:3px solid #ffd54f;box-shadow:0 10px 34px rgba(0,0,0,.5);
     opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
   .overlay{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(180deg,rgba(30,16,40,.25),rgba(10,8,24,.72))}
+    background:linear-gradient(180deg,rgba(30,16,40,.55),rgba(10,8,24,.86))}
   .panel{background:rgba(12,18,30,.88);border:2px solid rgba(255,213,79,.75);border-radius:22px;
     padding:18px 26px;text-align:center;color:#fff;max-width:min(92%,560px);box-shadow:0 14px 44px rgba(0,0,0,.6)}
   .panel h1{font-size:38px;letter-spacing:1px;color:#ffd54f;text-shadow:0 3px 0 #b35400,0 6px 14px rgba(0,0,0,.6)}
@@ -2151,7 +2151,7 @@ var rainOn=false,rainPts=null,rainPos=null;
   var g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(rainPos,3));
   rainPts=new THREE.Points(g,new THREE.PointsMaterial({color:0xbcd8f5,
-    size:0.32,transparent:true,opacity:0.75,depthWrite:false}));
+    size:0.20,transparent:true,opacity:0.6,depthWrite:false}));
   rainPts.frustumCulled=false;rainPts.visible=false;scene.add(rainPts);
 })();
 function setRain(on){
@@ -2288,11 +2288,11 @@ function updateDayNight(dt,focusX,focusZ,focusHeading){
   var sunElev=Math.sin((h-6)/12*Math.PI);            // 6 baje uday, 18 ast
   var dayF=clamp01(sunElev*1.6+0.12);
   nightF=clamp01(-sunElev*2.4+0.08);
-  duskF=clamp01(1-Math.abs(sunElev)*3.2)*clamp01(1-nightF*1.4);
+  duskF=clamp01(1-Math.abs(sunElev)*1.9)*clamp01(1-nightF*1.4); // shaam jaldi orange
   // aasmaan ka rang (texture par tint) + kohra/dhundh
-  _cTmp.copy(_cNight).lerp(_cDay,dayF).lerp(_cDusk,duskF*0.55);
+  _cTmp.copy(_cNight).lerp(_cDay,dayF).lerp(_cDusk,duskF*0.78);
   skyDome.material.color.copy(_cTmp);
-  scene.fog.color.copy(_fogNight).lerp(_fogDay,dayF).lerp(_fogDusk,duskF*0.6);
+  scene.fog.color.copy(_fogNight).lerp(_fogDay,dayF).lerp(_fogDusk,duskF*0.85);
   scene.background.copy(scene.fog.color);
   // sooraj/chaand ki roshni
   sun.intensity=0.10+0.85*dayF;
@@ -2307,12 +2307,12 @@ function updateDayNight(dt,focusX,focusZ,focusHeading){
   sun.position.set(focusX+sx*170,14+Math.max(sy,0.03)*130,focusZ+55); // shaam ko neeche sooraj = lambi parchaai
   sun.target.position.set(focusX,0,focusZ);sun.target.updateMatrixWorld();
   sun.castShadow=dayF>0.06&&qualityStep<2;
-  sunDisc.scale.set(0.55,0.55,1);sunGlow.scale.set(0.7,0.7,1);
+  sunDisc.scale.set(0.5,0.5,1);sunGlow.scale.set(0.42,0.42,1);
   sunDisc.position.set(camPos.x+sx*980,Math.max(sy,-0.12)*980+40,camPos.z-420);
   sunGlow.position.copy(sunDisc.position);
   sunDisc.lookAt(camera.position);sunGlow.lookAt(camera.position);
   sunDisc.material.opacity=1;sunDisc.visible=sunElev>-0.14;
-  sunGlow.material.opacity=0.30+0.45*duskF;sunGlow.visible=sunDisc.visible;
+  sunGlow.material.opacity=0.14+0.30*duskF;sunGlow.visible=sunDisc.visible;
   sunDisc.material.color.setHex(duskF>0.35?0xffb36b:0xfffbe8);
   moonDisc.position.set(camPos.x-sx*980,Math.max(-sy,0.15)*900+120,camPos.z-420);
   moonDisc.lookAt(camera.position);
@@ -2481,6 +2481,11 @@ function animate(){
   if(cullTimer>=0.3){cullTimer=0;updateCulling(focusX,focusZ);}
   if(mode==='car')traffic.forEach(function(v){
     var dx=car.position.x-v.x,dz=car.position.z-v.z;
+    var bd2=dx*dx+dz*dz;
+    if(bd2<6.5&&bd2>0.01){var bd=Math.sqrt(bd2);
+      var pushX=v.x+dx/bd*2.6,pushZ=v.z+dz/bd*2.6;
+      if(!collide(pushX,pushZ)){car.position.x=pushX;car.position.z=pushZ;}
+      if(speed>0)speed=Math.min(speed,1.2);}
     if(dx*dx+dz*dz<8&&Math.abs(speed)>2&&bumpCd<=0){
       bumpCd=0.55;
       if(Math.abs(speed)>5&&crashCd<=0){crashCd=0.7;
