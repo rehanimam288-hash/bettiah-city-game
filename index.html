@@ -29,7 +29,7 @@
     white-space:nowrap;max-width:min(46%,540px);overflow:hidden;text-overflow:ellipsis;
     border:1px solid rgba(255,255,255,.3);box-shadow:0 2px 10px rgba(0,0,0,.3)}
   #minimap{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));
-    width:104px;height:104px;background:rgba(10,18,28,.55);border:2px solid rgba(255,255,255,.65);border-radius:12px;z-index:10}
+    width:112px;height:112px;background:rgba(10,18,28,.55);border:3px solid rgba(255,255,255,.8);border-radius:50%;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.45)}
   #bigmap{position:absolute;inset:3%;width:94%;height:94%;background:#6f9a4e;border:3px solid #fff;border-radius:14px;z-index:40;display:none}
   .btn{position:absolute;z-index:20;border-radius:50%;background:rgba(10,18,28,.45);color:#fff;font-size:24px;
     display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.6);
@@ -43,6 +43,28 @@
   #btnMode{left:calc(14px + env(safe-area-inset-left));bottom:calc(100px + env(safe-area-inset-bottom));width:92px;height:52px;border-radius:18px;background:rgba(230,126,34,.85);font-size:15px;font-weight:bold}
   #btnMap{right:calc(70px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
   #btnFull{right:calc(8px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
+  #btnPause{left:calc(8px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
+  #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:12px;font-weight:bold}
+  #banner{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:35;color:#fff;
+    background:linear-gradient(180deg,rgba(230,126,34,.95),rgba(160,60,0,.95));padding:16px 34px;border-radius:20px;
+    font-size:30px;font-weight:bold;text-align:center;border:3px solid #ffd54f;box-shadow:0 10px 34px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
+  .overlay{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(30,16,40,.25),rgba(10,8,24,.72))}
+  .panel{background:rgba(12,18,30,.88);border:2px solid rgba(255,213,79,.75);border-radius:22px;
+    padding:18px 26px;text-align:center;color:#fff;max-width:min(92%,560px);box-shadow:0 14px 44px rgba(0,0,0,.6)}
+  .panel h1{font-size:38px;letter-spacing:1px;color:#ffd54f;text-shadow:0 3px 0 #b35400,0 6px 14px rgba(0,0,0,.6)}
+  .panel h2{font-size:15px;font-weight:normal;color:#ffe9c4;margin:2px 0 10px}
+  .panel .ctl{font-size:13px;line-height:1.55;color:#dfe9f5;margin:8px 0}
+  .bigbtn{display:inline-block;margin:5px 4px;padding:13px 30px;border-radius:16px;font-size:19px;font-weight:bold;
+    background:linear-gradient(180deg,#ffb300,#e65100);color:#fff;border:2px solid #ffd54f;cursor:pointer;
+    box-shadow:0 5px 0 #8d3400;user-select:none;-webkit-user-select:none}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #8d3400}
+  .smbtn{display:inline-block;margin:4px 3px;padding:9px 16px;border-radius:12px;font-size:14px;font-weight:bold;
+    background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.55);cursor:pointer;
+    user-select:none;-webkit-user-select:none}
+  .smbtn.on{background:#2e7d32;border-color:#a5d6a7}
+  #pauseMenu{display:none}
   #place{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     color:#fff;background:rgba(10,18,28,.55);padding:5px 14px;border-radius:16px;font-size:13px;font-weight:bold;z-index:10;
     white-space:nowrap;max-width:44%;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.25)}
@@ -61,8 +83,10 @@
     /* ghumi hui screen chhoti unchaai wali hai — compact landscape size */
     #hud{font-size:11px;padding:4px 9px} #speed{font-size:17px}
     #mission{font-size:12.5px;padding:5px 12px}
-    #minimap{width:88px;height:88px}
-    #btnMap,#btnFull{top:calc(102px + env(safe-area-inset-top));height:32px}
+    #minimap{width:92px;height:92px}
+    #btnMap,#btnFull{top:calc(110px + env(safe-area-inset-top));height:32px}
+    #btnRain{top:calc(110px + env(safe-area-inset-top));height:32px;right:calc(132px + env(safe-area-inset-right))}
+    .panel h1{font-size:28px} .panel{padding:12px 16px} .bigbtn{padding:10px 22px;font-size:16px}
     #btnLeft,#btnRight,#btnBrake,#btnHorn{width:66px;height:66px}
     #btnRight{left:calc(90px + env(safe-area-inset-left))}
     #btnBrake{right:calc(90px + env(safe-area-inset-right))}
@@ -74,8 +98,10 @@
   @media (orientation:landscape) and (max-height:500px){
     #hud{font-size:11px;padding:4px 9px} #speed{font-size:17px}
     #mission{font-size:12.5px;padding:5px 12px}
-    #minimap{width:88px;height:88px}
-    #btnMap,#btnFull{top:calc(102px + env(safe-area-inset-top));height:32px}
+    #minimap{width:92px;height:92px}
+    #btnMap,#btnFull{top:calc(110px + env(safe-area-inset-top));height:32px}
+    #btnRain{top:calc(110px + env(safe-area-inset-top));height:32px;right:calc(132px + env(safe-area-inset-right))}
+    .panel h1{font-size:28px} .panel{padding:12px 16px} .bigbtn{padding:10px 22px;font-size:16px}
     #btnLeft,#btnRight,#btnBrake,#btnHorn{width:66px;height:66px}
     #btnRight{left:calc(90px + env(safe-area-inset-left))}
     #btnBrake{right:calc(90px + env(safe-area-inset-right))}
@@ -104,6 +130,36 @@
 <div class="btn" id="btnMode">UTRO<br>PAIDAL</div>
 <div class="btn" id="btnMap">MAP</div>
 <div class="btn" id="btnFull">FULL</div>
+<div class="btn" id="btnPause">II</div>
+<div class="btn" id="btnRain">BAARISH</div>
+<div id="banner"></div>
+<div class="overlay" id="startScreen"><div class="panel">
+  <h1>Bettiah City Drive</h1>
+  <h2>Asal Bettiah — Station se Lal Bazar tak, shaam ke bazaar me gaadi chalao</h2>
+  <div>
+    <span class="smbtn on" id="pickCar">GAADI</span><span class="smbtn" id="pickAuto">AUTO-WALA</span>
+    <span class="smbtn" id="pickSound">SOUND: ON</span><span class="smbtn" id="pickGfx">GRAPHICS: HIGH</span>
+  </div>
+  <div class="bigbtn" id="btnPlay">&#9654; PLAY</div>
+  <div class="ctl">RACE / BRAKE dabao &middot; &#9664; &#9654; se modo &middot; HORN se log hatenge<br>
+  Screen par ungli ghumao = camera &middot; UTRO = paidal chalo &middot; MAP = bada map<br>
+  Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me)</div>
+  <div class="ctl" id="saveInfo"></div>
+</div></div>
+<div class="overlay" id="pauseMenu"><div class="panel">
+  <h1 style="font-size:30px">Pause</h1>
+  <div class="ctl" id="pauseInfo"></div>
+  <div><span class="bigbtn" id="btnResume">&#9654; WAPAS KHELO</span></div>
+  <div>
+    <span class="smbtn" id="pmAuto">AUTO-WALA MODE</span><span class="smbtn" id="pmSound">SOUND: ON</span>
+    <span class="smbtn" id="pmGfx">GRAPHICS: HIGH</span><span class="smbtn" id="pmRain">BAARISH: BAND</span>
+  </div>
+  <div>
+    <span class="smbtn" id="pmColor">CAR KA RANG — 100 coins</span>
+    <span class="smbtn" id="pmSpeed">SPEED UPGRADE — 300 coins</span>
+  </div>
+  <div class="ctl">Din &rarr; shaam &rarr; raat apne aap badalta hai. Progress apne aap save hota hai.</div>
+</div></div>
 <div id="rotateHint">Game LANDSCAPE me hai — phone tedha karo to seedha bada dikhega</div>
 </div><!-- /stage -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -434,6 +490,7 @@ var shoulderMat=new THREE.MeshLambertMaterial({map:shoulderTex});
 var dashMat=new THREE.MeshBasicMaterial({color:0xf5f5f5});
 var dashGeo=new THREE.PlaneGeometry(0.35,3.2);
 var dashList=[];
+var edgeLineMat=new THREE.MeshBasicMaterial({color:0xf5f2e6});
 function drawRoad(r){var dx=r[2]-r[0],dz=r[3]-r[1],len=Math.sqrt(dx*dx+dz*dz),ang=Math.atan2(dx,dz);
   // kinara: sadak se chaudi mitti/bajri ki patti (asal sadak jaisi)
   var shTex=shoulderTex.clone();shTex.needsUpdate=true;shTex.repeat.set(1,Math.max(2,len/9));
@@ -447,6 +504,17 @@ function drawRoad(r){var dx=r[2]-r[0],dz=r[3]-r[1],len=Math.sqrt(dx*dx+dz*dz),an
     new THREE.MeshLambertMaterial({map:aTex}));
   m.rotation.x=-Math.PI/2;m.rotation.z=ang; // ulta mirror NAHI, asal line par
   m.position.set((r[0]+r[2])/2,0.03,(r[1]+r[3])/2);m.receiveShadow=true;scene.add(m);
+  // FOOTPATH dono taraf + kinare ki safed line (screenshot fix 1 Jan)
+  if(r[4]>=5){var px2=-dz/len,pz2=dx/len;
+    [-1,1].forEach(function(sd){
+      var fp=new THREE.Mesh(new THREE.PlaneGeometry(1.7,len),concreteMat);
+      fp.rotation.x=-Math.PI/2;fp.rotation.z=ang;
+      fp.position.set((r[0]+r[2])/2+px2*sd*(r[4]/2+1.05),0.045,(r[1]+r[3])/2+pz2*sd*(r[4]/2+1.05));
+      fp.receiveShadow=true;scene.add(fp);
+      var el=new THREE.Mesh(new THREE.PlaneGeometry(0.20,len),edgeLineMat);
+      el.rotation.x=-Math.PI/2;el.rotation.z=ang;
+      el.position.set((r[0]+r[2])/2+px2*sd*(r[4]/2-0.42),0.05,(r[1]+r[3])/2+pz2*sd*(r[4]/2-0.42));
+      scene.add(el);});}
   if(r[4]>=6){var n=Math.floor(len/11);
     for(var i=0;i<n;i++){var t=(i+0.5)/n;
       dashList.push({x:r[0]+dx*t,z:r[1]+dz*t,ang:ang});}}}
@@ -1221,7 +1289,7 @@ function makeVehicle(type,color){
   tailX.forEach(function(tx){
     var tl=new THREE.Mesh(new THREE.CircleGeometry(0.16,12),brakeMat);
     tl.position.set(tx,tailY,tailZ);tl.rotation.y=Math.PI;g.add(tl);});
-  g.userData.wheels=wheels;g.userData.brakeMat=brakeMat;g.userData.type=type;
+  g.userData.wheels=wheels;g.userData.brakeMat=brakeMat;g.userData.type=type;g.userData.paint=paint;
   g.rotation.order='YXZ';return g;
 }
 var car=makeVehicle('car',0xd32f2f);
@@ -1249,7 +1317,7 @@ var trafficRoutes=[
 var vTypes=['auto','rickshaw','bike','auto','bike','car','rickshaw','auto',
   'bike','car','bus','auto','rickshaw','bike','truck','car'];
 var vColors=[0x2e86c1,0xf39c12,0x229954,0xeeeeee,0x8e44ad,0xe67e22,0x16a085,0xc0392b];
-for(var vi=0;vi<56;vi++){
+for(var vi=0;vi<68;vi++){
   var route=trafficRoutes[vi%trafficRoutes.length];
   var veh=makeVehicle(vTypes[vi%vTypes.length],pick(vColors));scene.add(veh);
   var baseSp=route.speed*(0.7+rnd()*0.55);
@@ -1277,8 +1345,10 @@ function updateTraffic(dt){
       var ahead=odx*hx+odz*hz;
       var sameDir=(o.hx*hx+o.hz*hz)>0.3;   // saamne wali ko raasta do, roko mat
       if(sameDir&&ahead>0.5&&Math.abs(odx*hz-odz*hx)<2.6){
-        if(od2<20)target=0;
-        else target=Math.min(target,Math.max(0,o.curSpeed*0.75));}}
+        if(od2<30)target=0;
+        else target=Math.min(target,Math.max(0,o.curSpeed*0.75));}
+      // TAKKAR BAND: koi gaadi dusri ke andar na ghuse (screenshot fix)
+      if(od2<11&&ahead>0)target=0;}
     // khiladi aage ho to brake + horn
     var pdx=focusPos.x-v.x,pdz=focusPos.z-v.z,pd2=pdx*pdx+pdz*pdz;
     var pAhead=pdx*hx+pdz*hz;
@@ -1325,7 +1395,7 @@ var pedSpots=[place('Lal Bazar'),place('Meena Bazar'),place('Sagar Pokhra'),
 var pedShirts=[0xe74c3c,0x3498db,0x2ecc71,0xf1c40f,0xe67e22,0x9b59b6,0xecf0f1,0x16a085];
 var pedSarees=[0xc2185b,0xe65100,0x6a1b9a,0x00695c,0xad1457,0x283593,0xef6c00];
 var pedSkins=[0xc68863,0xa96b45,0x8d5524,0xd9a066];
-for(var pi=0;pi<84;pi++){
+for(var pi=0;pi<110;pi++){
   var spot=pedSpots[pi%pedSpots.length];
   var style=rnd();
   var opts={skin:pick(pedSkins),scale:0.94+rnd()*0.13};
@@ -1795,7 +1865,8 @@ function drawMinimap(time){
   var W=140;
   if(!mmBaseDrawn){drawMapBase(mmBase.getContext('2d'),W,W,false);mmBaseDrawn=true;}
   mm.drawImage(mmBase,0,0);
-  var m=MISSIONS[missionIdx%MISSIONS.length],mxy=mapXY(m.x,m.z,W,W);
+  var mt=(typeof curMission!=='undefined'&&curMission)?curMission.target:MISSIONS[missionIdx%MISSIONS.length];
+  var mxy=mapXY(mt.x,mt.z,W,W);
   mm.fillStyle=(Math.floor(time*2)%2)?'#ffd54f':'#ff8f00';
   mm.beginPath();mm.arc(mxy[0],mxy[1],4.4,0,7);mm.fill();
   var px=mode==='car'?car.position.x:heroPos.x,pz=mode==='car'?car.position.z:heroPos.z;
@@ -1836,6 +1907,356 @@ function updateCulling(fx,fz){
     c.obj.visible=(dx*dx+dz*dz<lim*lim);}
 }
 updateCulling(startP.x,startP.z);
+// =====================================================================
+// 1 JAN DOPAHAR — USER KE 7 HISSE: start screen, pause, baarish,
+// 5 mission type, coins save + upgrade, AUTO-WALA mode.
+// Gameplay/map/controls waisa hi — ye sirf upar ki parat hai.
+// =====================================================================
+var gameStarted=false,gamePaused=false,soundOn=true,gfxHigh=!IS_PHONE;
+var vehicleMode='car';               // 'car' | 'auto'
+var carColorIdx=0,speedLvl=0;
+var CAR_COLORS=[0xd32f2f,0x1565c0,0x2e7d32,0xf9a825,0x6a1b9a,0xeeeeee,0x111111,0xe65100];
+var CAR_COLOR_NAMES=['Laal','Neela','Hara','Peela','Baingani','Safed','Kaala','Narangi'];
+try{var qs2=new URLSearchParams(location.search);
+  if(qs2.get('autoplay'))gameStarted=true;
+  if(qs2.get('rain'))window.__rainStart=true;}catch(e){}
+// ---- save/load (coins + progress) ----
+function saveGame(){try{localStorage.setItem('bettiahSave',JSON.stringify(
+  {coins:coins,missionIdx:missionIdx,carColorIdx:carColorIdx,speedLvl:speedLvl,
+   soundOn:soundOn,gfxHigh:gfxHigh}));}catch(e){}}
+(function loadGame(){try{
+  var sv=JSON.parse(localStorage.getItem('bettiahSave')||'null');if(!sv)return;
+  coins=sv.coins||0;missionIdx=sv.missionIdx||0;
+  carColorIdx=sv.carColorIdx||0;speedLvl=sv.speedLvl||0;
+  if(sv.soundOn===false)soundOn=false;
+  if(typeof sv.gfxHigh==='boolean')gfxHigh=sv.gfxHigh;
+}catch(e){}})();
+coinsEl.textContent=coins;
+MAX_SPEED=17+speedLvl*1.6;
+if(car.userData.paint)car.userData.paint.color.setHex(CAR_COLORS[carColorIdx%CAR_COLORS.length]);
+// ---- player auto (auto-wala mode) ----
+var playerAuto=makeVehicle('auto',0x2e9e4f);
+playerAuto.visible=false;scene.add(playerAuto);
+function syncPlayerVehicle(dt){
+  if(vehicleMode==='auto'){
+    car.visible=false;playerAuto.visible=(mode==='car');
+    playerAuto.position.copy(car.position);playerAuto.rotation.copy(car.rotation);
+    playerAuto.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.34;});
+    if(playerAuto.userData.brakeMat)
+      playerAuto.userData.brakeMat.opacity=car.userData.brakeMat?car.userData.brakeMat.opacity:0.25;
+  }else{car.visible=true;playerAuto.visible=false;}
+}
+function setVehicleMode(vm){
+  vehicleMode=vm;
+  modeLabel.textContent=vm==='auto'?'AUTO-WALA mode':'GAADI mode';
+  document.getElementById('pickCar').className='smbtn'+(vm==='car'?' on':'');
+  document.getElementById('pickAuto').className='smbtn'+(vm==='auto'?' on':'');
+  startMission();
+}
+// ---- banner ----
+var bannerEl=document.getElementById('banner'),bannerT=null;
+function showBanner(txt,ms){
+  bannerEl.innerHTML=txt;bannerEl.style.opacity='1';
+  bannerEl.style.transform='translate(-50%,-50%) scale(1)';
+  clearTimeout(bannerT);
+  bannerT=setTimeout(function(){bannerEl.style.opacity='0';
+    bannerEl.style.transform='translate(-50%,-50%) scale(.9)';},ms||2600);
+}
+// ---- mission ke saathi object: sawari, parcel, coins ----
+var passenger=makePerson({shirt:0xe91e63,pants:0x263238,skin:0xc68863,cap:0xffd54f,scale:1.02});
+passenger.visible=false;scene.add(passenger);
+var parcelBox=box(0,0.55,0,0.95,0.95,0.95,0xb07a3f,scene);
+parcelBox.visible=false;
+var coinPool=[];
+for(var cpi=0;cpi<10;cpi++){
+  var cm=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.30,10,22),
+    new THREE.MeshBasicMaterial({color:0xffc400,fog:false}));
+  cm.visible=false;scene.add(cm);coinPool.push(cm);
+}
+var MISSION_SPOTS=['Lal Bazar','Station Chowk','Meena Bazar','Sagar Pokhra',
+  'Hariwatika Chowk','New Bus Stand, Hathikhana','MJK Hospital, Hospital Road',
+  'Uttarwari Pokhra, Chawani','MJK College, Hathikhana','Subhash Chowk, Sant Ghat Road'];
+function spotAt(name){var p=place(name);return{x:p.x,z:p.z,name:name.split(',')[0]};}
+function pickSpot(notName){
+  for(var t=0;t<12;t++){var n=MISSION_SPOTS[Math.floor(Math.random()*MISSION_SPOTS.length)];
+    if(n!==notName)return spotAt(n);}
+  return spotAt('Lal Bazar');
+}
+var curMission=null;
+function setMarker(t,colHex){
+  ring.position.x=t.x;ring.position.z=t.z;beam.position.x=t.x;beam.position.z=t.z;
+  ring.material.color.setHex(colHex);beam.material.color.setHex(colHex);
+}
+function startMission(){
+  passenger.visible=false;parcelBox.visible=false;
+  coinPool.forEach(function(c){c.visible=false;});
+  missionTime=0;
+  if(vehicleMode==='auto'){
+    var pk=pickSpot(null),dp=pickSpot(pk.name);
+    var d=Math.sqrt((pk.x-dp.x)*(pk.x-dp.x)+(pk.z-dp.z)*(pk.z-dp.z));
+    var fare=Math.round(60+d*M_PER_UNIT*0.06);
+    curMission={type:'fare',stage:'pickup',pickup:pk,drop:dp,target:pk,
+      fare:fare,reward:fare,timeLeft:0,label:'Sawari uthao: '+pk.name};
+    passenger.position.set(pk.x,0,pk.z);passenger.visible=true;
+    setMarker(pk,0x69f0ae);
+    return;
+  }
+  var type=missionIdx%5;
+  if(type===0){
+    var dest=missionIdx===0?spotAt('Lal Bazar'):pickSpot(null);
+    curMission={type:'go',stage:'go',target:dest,reward:200,timeLeft:0,
+      label:dest.name+' jao'};
+    setMarker(dest,0xffd54f);
+  }else if(type===1){
+    var pk1=pickSpot(null),dp1=pickSpot(pk1.name);
+    curMission={type:'passenger',stage:'pickup',pickup:pk1,drop:dp1,target:pk1,
+      reward:280,timeLeft:0,label:'Sawari uthao: '+pk1.name};
+    passenger.position.set(pk1.x,0,pk1.z);passenger.visible=true;
+    setMarker(pk1,0x69f0ae);
+  }else if(type===2){
+    var pk2=pickSpot(null),dp2=pickSpot(pk2.name);
+    curMission={type:'parcel',stage:'pickup',pickup:pk2,drop:dp2,target:pk2,
+      reward:300,timeLeft:0,label:'Parcel uthao: '+pk2.name};
+    parcelBox.position.set(pk2.x,0.55,pk2.z);parcelBox.visible=true;
+    setMarker(pk2,0x40c4ff);
+  }else if(type===3){
+    var pts=[pickSpot(null)];pts.push(pickSpot(pts[0].name));pts.push(pickSpot(pts[1].name));
+    curMission={type:'race',stage:'race',pts:pts,ptIdx:0,target:pts[0],
+      reward:450,timeLeft:210,label:'Time Race! Checkpoint 1/3: '+pts[0].name};
+    setMarker(pts[0],0xff5252);
+  }else{
+    var base=pickSpot(null),coinsArr=[];
+    for(var ci=0;ci<8;ci++){
+      var ang=ci/8*Math.PI*2;
+      coinsArr.push({x:base.x+Math.cos(ang)*(14+ci*2.2),
+                     z:base.z+Math.sin(ang)*(14+ci*2.2),got:false});}
+    curMission={type:'coins',stage:'coins',coinsArr:coinsArr,left:8,
+      target:coinsArr[0],reward:250,timeLeft:0,
+      label:'Coins collect karo ('+base.name+' ke paas) — 8 baki'};
+    coinsArr.forEach(function(c,i){
+      coinPool[i].position.set(c.x,1.3,c.z);coinPool[i].visible=true;});
+    setMarker(coinsArr[0],0xffc400);
+  }
+}
+function completeMission(reward,extra){
+  coins+=reward;coinsEl.textContent=coins;chime();
+  showBanner('Mission Complete!<br><span style="font-size:20px">+'+reward+' coins'+
+    (extra?' &middot; '+extra:'')+'</span>');
+  missionIdx++;saveGame();startMission();
+}
+function failMission(why){
+  showBanner('<span style="font-size:24px">'+why+'</span>',2200);
+  startMission();
+}
+var stopHintCd=0;
+function updateMission(dt,fx,fz,fh){
+  if(!curMission)startMission();
+  var m=curMission;missionTime+=dt;stopHintCd-=dt;
+  ring.rotation.z+=dt*1.4;
+  ring.position.y=0.6+Math.sin(elapsed*3)*0.25;
+  if(passenger.visible)passenger.rotation.y+=dt*0.8;
+  if(parcelBox.visible)parcelBox.rotation.y+=dt*1.2;
+  coinPool.forEach(function(c){if(c.visible)c.rotation.y+=dt*3;});
+  if(m.timeLeft>0){
+    m.timeLeft-=dt;
+    if(m.timeLeft<=0){failMission('Time khatm! Phir try karo');return;}
+  }
+  var dx=m.target.x-fx,dz=m.target.z-fz,dist=Math.sqrt(dx*dx+dz*dz);
+  var arrowAng=Math.atan2(dx,dz)-fh;
+  while(arrowAng>Math.PI)arrowAng-=Math.PI*2;
+  while(arrowAng<-Math.PI)arrowAng+=Math.PI*2;
+  var arrow=Math.abs(arrowAng)<0.4?'^':(arrowAng>0?'<<':'>>');
+  if(Math.abs(arrowAng)>2.6)arrow='v peeche';
+  var distM=Math.round(dist*M_PER_UNIT);
+  var timerTxt=m.timeLeft>0?' | Time '+Math.ceil(m.timeLeft)+'s':
+    ' | '+Math.floor(missionTime/60)+':'+('0'+Math.floor(missionTime%60)).slice(-2);
+  var fareTxt=(m.type==='fare')?' | Kiraya '+m.fare:'';
+  missionEl.textContent=m.label+' '+arrow+' '+
+    (distM>=1000?(distM/1000).toFixed(1)+' km':distM+' m')+timerTxt+fareTxt+' | Coins '+coins;
+  // coins mission: paas aate hi coin mile
+  if(m.type==='coins'){
+    var nearest=null,nd=1e18;
+    m.coinsArr.forEach(function(c,i){
+      if(c.got)return;
+      var cdx=c.x-fx,cdz=c.z-fz,cd=cdx*cdx+cdz*cdz;
+      if(cd<nd){nd=cd;nearest=c;}
+      if(cd<30){c.got=true;coinPool[i].visible=false;m.left--;
+        coins+=25;coinsEl.textContent=coins;chime();
+        m.label='Coins collect karo — '+m.left+' baki';}});
+    if(m.left<=0){completeMission(m.reward,'saare coins mil gaye');return;}
+    if(nearest){m.target=nearest;setMarker(nearest,0xffc400);}
+    return;
+  }
+  if(dist>=7.5)return;
+  var needStop=(m.stage==='pickup'&&(m.type==='passenger'||m.type==='fare'))||
+               (m.stage==='drop'&&(m.type==='passenger'||m.type==='fare'));
+  if(needStop&&Math.abs(speed)>2.2){
+    if(stopHintCd<=0){stopHintCd=3;showHint('Sawari ke paas gaadi ROKO');}
+    return;
+  }
+  if(m.type==='go'){completeMission(m.reward+(missionTime<150?50:0));return;}
+  if(m.type==='race'){
+    m.ptIdx++;chime();
+    if(m.ptIdx>=m.pts.length){completeMission(m.reward,'race jeet gaye!');return;}
+    m.target=m.pts[m.ptIdx];
+    m.label='Time Race! Checkpoint '+(m.ptIdx+1)+'/3: '+m.target.name;
+    setMarker(m.target,0xff5252);
+    showHint('Checkpoint mila! Agla: '+m.target.name);return;
+  }
+  if(m.stage==='pickup'){
+    m.stage='drop';m.target=m.drop;
+    passenger.visible=false;parcelBox.visible=false;
+    if(m.type==='fare'){
+      var dd=Math.sqrt((m.pickup.x-m.drop.x)*(m.pickup.x-m.drop.x)+
+                       (m.pickup.z-m.drop.z)*(m.pickup.z-m.drop.z));
+      m.timeLeft=Math.max(75,dd*M_PER_UNIT/9);
+      m.label='Sawari chhodo: '+m.drop.name;
+      showBanner('<span style="font-size:24px">Sawari baith gayi!<br>Kiraya '+m.fare+' coins — time par chhodo</span>',2200);
+    }else if(m.type==='passenger'){
+      m.label='Sawari chhodo: '+m.drop.name;
+      showHint('Sawari baith gayi — '+m.drop.name+' le jao');
+    }else{
+      m.label='Parcel pahunchao: '+m.drop.name;
+      showHint('Parcel uth gaya — '+m.drop.name+' pahunchao');
+    }
+    setMarker(m.drop,m.type==='parcel'?0x40c4ff:0x69f0ae);
+    return;
+  }
+  if(m.stage==='drop'){
+    if(m.type==='fare'){
+      var pay=m.fare+(m.timeLeft>20?30:0);
+      completeMission(pay,'kiraya mila');return;
+    }
+    completeMission(m.reward);return;
+  }
+}
+// takkar par kiraya kate (auto-wala)
+var fareCrashCd=0;
+function onPlayerCrash(strength){
+  if(vehicleMode!=='auto'||!curMission||curMission.type!=='fare')return;
+  if(curMission.stage!=='drop')return;
+  var now=performance.now();if(now-fareCrashCd<1200)return;fareCrashCd=now;
+  var cut=Math.min(25,curMission.fare);
+  curMission.fare-=cut;
+  showHint('Takkar! Kiraya '+cut+' coins kat gaya — ab '+curMission.fare);
+}
+// ---- baarish ----
+var rainOn=false,rainPts=null,rainPos=null;
+(function makeRain(){
+  var N=850;rainPos=new Float32Array(N*3);
+  for(var i=0;i<N;i++){
+    rainPos[i*3]=(Math.random()-0.5)*90;
+    rainPos[i*3+1]=Math.random()*42;
+    rainPos[i*3+2]=(Math.random()-0.5)*90;}
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(rainPos,3));
+  rainPts=new THREE.Points(g,new THREE.PointsMaterial({color:0xbcd8f5,
+    size:0.32,transparent:true,opacity:0.75,depthWrite:false}));
+  rainPts.frustumCulled=false;rainPts.visible=false;scene.add(rainPts);
+})();
+function setRain(on){
+  rainOn=on;rainPts.visible=on;
+  scene.fog.near=on?55:175;scene.fog.far=on?235:380;
+  document.getElementById('btnRain').style.background=on?'rgba(21,101,192,.9)':'';
+  document.getElementById('pmRain').textContent='BAARISH: '+(on?'CHALU':'BAND');
+  if(on)showHint('Baarish ho rahi hai — dheere chalao');
+}
+function updateRain(dt,fx,fz){
+  if(!rainOn)return;
+  rainPts.position.set(fx,0,fz);
+  for(var i=0;i<rainPos.length;i+=3){
+    rainPos[i+1]-=dt*38;rainPos[i]+=dt*3;
+    if(rainPos[i+1]<0){rainPos[i+1]=42;
+      rainPos[i]=(Math.random()-0.5)*90;rainPos[i+2]=(Math.random()-0.5)*90;}}
+  rainPts.geometry.attributes.position.needsUpdate=true;
+}
+if(window.__rainStart)setRain(true);
+// ---- sound / graphics ----
+function refreshToggles(){
+  var sTxt='SOUND: '+(soundOn?'ON':'OFF');
+  document.getElementById('pickSound').textContent=sTxt;
+  document.getElementById('pmSound').textContent=sTxt;
+  var gTxt='GRAPHICS: '+(gfxHigh?'HIGH':'LOW');
+  document.getElementById('pickGfx').textContent=gTxt;
+  document.getElementById('pmGfx').textContent=gTxt;
+}
+function setSound(on){
+  soundOn=on;refreshToggles();saveGame();
+  if(audioCtx){if(on)audioCtx.resume();else audioCtx.suspend();}
+}
+function setGfx(high){
+  gfxHigh=high;refreshToggles();saveGame();
+  renderer.setPixelRatio(high?Math.min(devicePixelRatio,IS_PHONE?1.25:1.6):1);
+  sun.castShadow=high;qualityStep=high?0:2;
+  CULL_DIST=high?365:270;if(!rainOn)scene.fog.far=high?380:300;
+  fitScreen();
+}
+// ---- start / pause wiring ----
+function tap(el,fn){
+  el.addEventListener('touchstart',function(e){e.preventDefault();fn();},{passive:false});
+  el.addEventListener('mousedown',function(e){e.preventDefault();fn();});
+}
+tap(document.getElementById('pickCar'),function(){setVehicleMode('car');});
+tap(document.getElementById('pickAuto'),function(){setVehicleMode('auto');});
+tap(document.getElementById('pickSound'),function(){setSound(!soundOn);});
+tap(document.getElementById('pickGfx'),function(){setGfx(!gfxHigh);});
+tap(document.getElementById('btnPlay'),function(){
+  gameStarted=true;gamePaused=false;
+  document.getElementById('startScreen').style.display='none';
+  initAudio();if(!soundOn&&audioCtx)audioCtx.suspend();
+  tryLandscape(true);
+  showHint(vehicleMode==='auto'?'Auto-wala mode: sawari uthao, kiraya kamao':
+    'Mission: '+curMission.label);
+});
+function openPause(){
+  if(!gameStarted)return;
+  gamePaused=true;
+  document.getElementById('pauseInfo').textContent=
+    'Coins: '+coins+' | Mission '+(missionIdx+1)+' | Car rang: '+
+    CAR_COLOR_NAMES[carColorIdx%CAR_COLORS.length]+' | Speed level: '+speedLvl+
+    ' | Mode: '+(vehicleMode==='auto'?'Auto-wala':'Gaadi');
+  document.getElementById('pmSpeed').textContent=
+    'SPEED UPGRADE Lv'+(speedLvl+1)+' — '+(300+speedLvl*200)+' coins';
+  document.getElementById('pauseMenu').style.display='flex';
+}
+function closePause(){
+  gamePaused=false;
+  document.getElementById('pauseMenu').style.display='none';
+}
+tap(document.getElementById('btnPause'),openPause);
+tap(document.getElementById('btnResume'),closePause);
+tap(document.getElementById('btnRain'),function(){setRain(!rainOn);});
+tap(document.getElementById('pmRain'),function(){setRain(!rainOn);});
+tap(document.getElementById('pmSound'),function(){setSound(!soundOn);});
+tap(document.getElementById('pmGfx'),function(){setGfx(!gfxHigh);});
+tap(document.getElementById('pmAuto'),function(){
+  setVehicleMode(vehicleMode==='auto'?'car':'auto');openPause();
+  showHint(vehicleMode==='auto'?'Auto-wala mode chalu':'Gaadi mode chalu');});
+tap(document.getElementById('pmColor'),function(){
+  if(coins<100){showHint('Rang ke liye 100 coins chahiye — abhi '+coins);return;}
+  coins-=100;coinsEl.textContent=coins;
+  carColorIdx=(carColorIdx+1)%CAR_COLORS.length;
+  if(car.userData.paint)car.userData.paint.color.setHex(CAR_COLORS[carColorIdx]);
+  saveGame();openPause();
+  showHint('Car ka rang: '+CAR_COLOR_NAMES[carColorIdx]);});
+tap(document.getElementById('pmSpeed'),function(){
+  var cost=300+speedLvl*200;
+  if(coins<cost){showHint('Speed upgrade ke liye '+cost+' coins chahiye — abhi '+coins);return;}
+  coins-=cost;coinsEl.textContent=coins;speedLvl++;
+  MAX_SPEED=17+speedLvl*1.6;saveGame();openPause();
+  showHint('Speed upgrade ho gaya — Level '+speedLvl);});
+addEventListener('keydown',function(e){
+  if(e.key==='Escape'||e.key.toLowerCase()==='p'){
+    if(gamePaused)closePause();else openPause();}});
+document.getElementById('saveInfo').textContent=
+  coins>0||missionIdx>0?('Save mila: '+coins+' coins, Mission '+(missionIdx+1)+' se aage badho'):'';
+if(gameStarted)document.getElementById('startScreen').style.display='none';
+refreshToggles();
+startMission();
+window.__bettiahGame={get coins(){return coins;},get mission(){return curMission;},
+  get started(){return gameStarted;},get paused(){return gamePaused;},
+  get vehicle(){return vehicleMode;},get rain(){return rainOn;}};
+
 // ---------- main loop ----------
 // ---------- DIN-SHAAM-RAAT (Roadmap 2: SHEHER ZINDA) ----------
 // Poora din ~10 minute me: subah ki roshni, dopahar tez dhoop, shaam
@@ -1854,9 +2275,9 @@ var headSpot=new THREE.SpotLight(0xffe2a8,0,55,0.62,0.55,1.2);
 scene.add(headSpot);scene.add(headSpot.target);
 var _cDay=new THREE.Color(0xffffff),_cDusk=new THREE.Color(0xffb27a),
     _cNight=new THREE.Color(0x27335c),_cTmp=new THREE.Color(),
-    _fogDay=new THREE.Color(0xb9d2e6),_fogDusk=new THREE.Color(0xf2b98a),
+    _fogDay=new THREE.Color(0xb9d2e6),_fogDusk=new THREE.Color(0xf59a5c),
     _fogNight=new THREE.Color(0x141c33),
-    _sunDay=new THREE.Color(0xffe9c4),_sunDusk=new THREE.Color(0xff8c42),
+    _sunDay=new THREE.Color(0xffe9c4),_sunDusk=new THREE.Color(0xff7a26),
     _moonCol=new THREE.Color(0xaFC4e8),
     _lampDay=new THREE.Color(0xd8d2b8),_lampNight=new THREE.Color(0xffdf8a),
     _cloudDay=new THREE.Color(0xffffff),_cloudNight=new THREE.Color(0x3a4666);
@@ -1883,9 +2304,10 @@ function updateDayNight(dt,focusX,focusZ,focusHeading){
   // sooraj purab se paschim, chaand uske ulta
   var sa=(h-6)/12*Math.PI;
   var sx=Math.cos(sa),sy=Math.max(sunElev,-0.25);
-  sun.position.set(focusX+sx*150,26+Math.max(sy,0.04)*150,focusZ+55);
+  sun.position.set(focusX+sx*170,14+Math.max(sy,0.03)*130,focusZ+55); // shaam ko neeche sooraj = lambi parchaai
   sun.target.position.set(focusX,0,focusZ);sun.target.updateMatrixWorld();
   sun.castShadow=dayF>0.06&&qualityStep<2;
+  sunDisc.scale.set(0.55,0.55,1);sunGlow.scale.set(0.7,0.7,1);
   sunDisc.position.set(camPos.x+sx*980,Math.max(sy,-0.12)*980+40,camPos.z-420);
   sunGlow.position.copy(sunDisc.position);
   sunDisc.lookAt(camera.position);sunGlow.lookAt(camera.position);
@@ -1927,7 +2349,16 @@ window.__bettiahPerf={fps:0,calls:0,visible:0,quality:0};
 var camPos=new THREE.Vector3(startP.x+12,4,startP.z);
 function animate(){
   requestAnimationFrame(animate);
-  var dt=Math.min(clock.getDelta(),0.05);elapsed+=dt;
+  var dt=Math.min(clock.getDelta(),0.05);
+  if(typeof gameStarted!=='undefined'&&(!gameStarted||gamePaused)){
+    // start/pause screen ke peeche sheher dikhta rahe, gaadi na chale
+    var fx0=car.position.x,fz0=car.position.z;
+    camPos.set(fx0-Math.sin(heading)*8.2,2.6,fz0-Math.cos(heading)*8.2);
+    camera.position.copy(camPos);
+    camera.lookAt(fx0+Math.sin(heading)*8,1.2,fz0+Math.cos(heading)*8);
+    updateDayNight(0,fx0,fz0,heading);
+    renderer.render(scene,camera);return;}
+  elapsed+=dt;
   frameNo++;
   if(frameNo%2===0)renderer.shadowMap.needsUpdate=true; // parchaai aadhe frame
   // auto quality: phone slow chale to khud halka ho jaye, rukawat nahi
@@ -1977,7 +2408,7 @@ function animate(){
     else{
       if(Math.abs(prevSpeed)>3&&crashCd<=0){       // takkar: jhatka + awaaz
         crashCd=0.7;camShake=Math.min(0.55,Math.abs(prevSpeed)*0.038);
-        crashSound(Math.abs(prevSpeed));}
+        crashSound(Math.abs(prevSpeed));if(typeof onPlayerCrash==='function')onPlayerCrash(Math.abs(prevSpeed));}
       if(!collide(nx,car.position.z)){car.position.x=nx;speed*=0.45;}
       else if(!collide(car.position.x,nz)){car.position.z=nz;speed*=0.45;}
       else speed=0;
@@ -2054,7 +2485,7 @@ function animate(){
       bumpCd=0.55;
       if(Math.abs(speed)>5&&crashCd<=0){crashCd=0.7;
         camShake=Math.min(0.5,Math.abs(speed)*0.035);crashSound(Math.abs(speed));}
-      speed*=0.72;}});
+      speed*=0.72;if(typeof onPlayerCrash==='function')onPlayerCrash(Math.abs(speed));}});
   // paani ki lehar (texture behta hai)
   waters.forEach(function(w,i){
     if(w.userData.tex){w.userData.tex.offset.x=elapsed*0.008*(i?1.4:1);
@@ -2064,27 +2495,16 @@ function animate(){
   cloudList.forEach(function(cl){
     cl.position.x+=cl.userData.drift*dt;
     if(cl.position.x>1500)cl.position.x=-1500;});
-  // mission
-  var m=MISSIONS[missionIdx%MISSIONS.length];
-  var mdx=m.x-focusX,mdz=m.z-focusZ,mdist=Math.sqrt(mdx*mdx+mdz*mdz);
-  missionTime+=dt;ring.rotation.z+=dt*1.4;
-  ring.position.y=0.6+Math.sin(elapsed*3)*0.25;
-  var arrowAng=Math.atan2(mdx,mdz)-focusHeading;
-  while(arrowAng>Math.PI)arrowAng-=Math.PI*2;
-  while(arrowAng<-Math.PI)arrowAng+=Math.PI*2;
-  var arrow=Math.abs(arrowAng)<0.4?'^':(arrowAng>0?'<<':'>>');
-  if(Math.abs(arrowAng)>2.6)arrow='v peeche';
-  var distM=Math.round(mdist*M_PER_UNIT);
+  // mission (5 type + auto-wala kiraya) — neeche wale system se
   hudTimer+=dt;
   if(hudTimer>=0.12){hudTimer=0;
     speedEl.textContent=displaySpeed;clockEl.textContent=clockText();
     var fx=document.getElementById('speedFx');
     if(fx)fx.style.opacity=mode==='car'?Math.min(0.85,Math.abs(speed)/MAX_SPEED*0.9):0;
-    missionEl.textContent='Mission: '+m.name+' '+arrow+' '+(distM>=1000?(distM/1000).toFixed(1)+' km':distM+' m')+'  |  Coins '+coins;
   }
-  if(mdist<7){var bonus=missionTime<150?50:0;
-    coins+=m.coins+bonus;coinsEl.textContent=coins;chime();missionIdx++;setMission();
-    showHint('Mission poora! Agla: '+MISSIONS[missionIdx%MISSIONS.length].name);}
+  updateMission(dt,focusX,focusZ,focusHeading);
+  updateRain(dt,focusX,focusZ);
+  syncPlayerVehicle(dt);
   // camera peeche + FINGER LOOK-AROUND (GTA jaisa)
   var dh=focusHeading-camHeading;
   while(dh>Math.PI)dh-=Math.PI*2;
@@ -2104,8 +2524,8 @@ function animate(){
   window.__bettiahCam.yaw=lookYaw;window.__bettiahCam.pitch=lookPitch;
   window.__bettiahCam.dragging=camDragId!==null;
   var viewHeading=camHeading+lookYaw;
-  var back=mode==='car'?8.8+focusSpeed*0.32:5.8;
-  var camH=(mode==='car'?3.3+focusSpeed*0.07:2.7)+lookPitch*back*0.55;
+  var back=mode==='car'?8.2+focusSpeed*0.30:5.8;
+  var camH=(mode==='car'?2.55+focusSpeed*0.055:2.7)+lookPitch*back*0.55;
   if(camH<0.75)camH=0.75;                    // zameen ke andar na jaye
   var tx=focusX-Math.sin(viewHeading)*back,tz=focusZ-Math.cos(viewHeading)*back;
   // ghumte waqt camera gol ghume (seedhi line me kat kar na jaye):
