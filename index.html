@@ -1275,14 +1275,16 @@ function updateTraffic(dt){
       var odx=o.x-v.x,odz=o.z-v.z,od2=odx*odx+odz*odz;
       if(od2>64)continue;
       var ahead=odx*hx+odz*hz;
-      if(ahead>0.5&&Math.abs(odx*hz-odz*hx)<2.6){
+      var sameDir=(o.hx*hx+o.hz*hz)>0.3;   // saamne wali ko raasta do, roko mat
+      if(sameDir&&ahead>0.5&&Math.abs(odx*hz-odz*hx)<2.6){
         if(od2<20)target=0;
         else target=Math.min(target,Math.max(0,o.curSpeed*0.75));}}
     // khiladi aage ho to brake + horn
     var pdx=focusPos.x-v.x,pdz=focusPos.z-v.z,pd2=pdx*pdx+pdz*pdz;
     var pAhead=pdx*hx+pdz*hz;
-    if(pd2<110&&pAhead>1&&Math.abs(pdx*hz-pdz*hx)<3.2){
-      target=pd2<30?0:Math.min(target,1.6);
+    var pLat=Math.abs(pdx*hz-pdz*hx);
+    if(pd2<110&&pAhead>1&&pLat<3.2){
+      target=(pd2<30&&pLat<1.7)?0:Math.min(target,pLat<1.7?1.6:3.2);
       if(v.hornCd<=0&&pd2<900){v.hornCd=2.5+rnd()*3;
         if(typeof distantHorn==='function')distantHorn(Math.sqrt(pd2));}}
     v.braking=target<v.curSpeed-0.4;
@@ -1778,7 +1780,7 @@ function drawBigMap(){
 }
 // ---------- driving / walking ----------
 var speed=0,MAX_SPEED=17,MAX_REV=-5;
-var steerSmooth=0,carPitch=0,camShake=0,crashCd=0,ambHornT=5;
+var steerSmooth=0,carPitch=0,camShake=0,crashCd=0,ambHornT=5,bumpCd=0;
 car.rotation.order='YXZ'; // unit/s (17 unit = 42.5 m/s tak, display km/h asal)
 var speedEl=document.getElementById('speed'),missionEl=document.getElementById('mission');
 var coinsEl=document.getElementById('coins'),placeEl=document.getElementById('place');
@@ -2030,7 +2032,7 @@ function animate(){
     if(windGain)windGain.gain.value=0;
     if(screechGain)screechGain.gain.value=0;
   }
-  focusPos.x=focusX;focusPos.z=focusZ;
+  focusPos.x=focusX;focusPos.z=focusZ;bumpCd-=dt;
   if(audioCtx&&crowdGain){
     var nearD=1e9;
     for(var bsi=0;bsi<pedSpots.length;bsi++){
@@ -2048,7 +2050,8 @@ function animate(){
   if(cullTimer>=0.3){cullTimer=0;updateCulling(focusX,focusZ);}
   if(mode==='car')traffic.forEach(function(v){
     var dx=car.position.x-v.x,dz=car.position.z-v.z;
-    if(dx*dx+dz*dz<8&&Math.abs(speed)>2){
+    if(dx*dx+dz*dz<8&&Math.abs(speed)>2&&bumpCd<=0){
+      bumpCd=0.55;
       if(Math.abs(speed)>5&&crashCd<=0){crashCd=0.7;
         camShake=Math.min(0.5,Math.abs(speed)*0.035);crashSound(Math.abs(speed));}
       speed*=0.72;}});
