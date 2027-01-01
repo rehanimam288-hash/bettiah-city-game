@@ -44,6 +44,7 @@
   #btnMap{right:calc(70px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
   #btnFull{right:calc(8px + env(safe-area-inset-right));top:calc(118px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
   #btnPause{left:calc(8px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));width:54px;height:36px;border-radius:12px;font-size:13px;font-weight:bold}
+  #btnAction{display:none;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:56px;padding:0 22px;border-radius:28px;background:rgba(230,126,34,.92);font-size:16px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:70px;height:36px;border-radius:12px;font-size:11px;font-weight:bold}
   #banner{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:35;color:#fff;
     background:linear-gradient(180deg,rgba(230,126,34,.95),rgba(160,60,0,.95));padding:16px 34px;border-radius:20px;
@@ -132,6 +133,7 @@
 <div class="btn" id="btnFull">FULL</div>
 <div class="btn" id="btnPause">II</div>
 <div class="btn" id="btnRain">BAARISH</div>
+<div class="btn" id="btnAction">ANDAR JAO</div>
 <div id="banner"></div>
 <div class="overlay" id="startScreen"><div class="panel">
   <h1>Bettiah City Drive</h1>
@@ -143,6 +145,7 @@
   <div class="bigbtn" id="btnPlay">&#9654; PLAY</div>
   <div class="ctl">RACE / BRAKE dabao &middot; &#9664; &#9654; se modo &middot; HORN se log hatenge<br>
   Screen par ungli ghumao = camera &middot; UTRO = paidal chalo &middot; MAP = bada map<br>
+  Lal Bazar paidal jaakar CHAI DUKAAN ke andar bhi ja sakte ho<br>
   Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me)</div>
   <div class="ctl" id="saveInfo"></div>
 </div></div>
@@ -1841,7 +1844,7 @@ function drawMapBase(g,W,H,labels){
 function drawBigMap(){
   var g=bigMapEl.getContext('2d'),W=bigMapEl.width,H=bigMapEl.height;
   drawMapBase(g,W,H,true);
-  var px=mode==='car'?car.position.x:heroPos.x,pz=mode==='car'?car.position.z:heroPos.z;
+  var px=mode==='car'?car.position.x:(insideShop?shopReturn.x:heroPos.x),pz=mode==='car'?car.position.z:(insideShop?shopReturn.z:heroPos.z);
   var xy=mapXY(px,pz,W,H);
   g.fillStyle='#ffeb3b';g.strokeStyle='#000';g.lineWidth=2;
   g.beginPath();g.arc(xy[0],xy[1],9,0,7);g.fill();g.stroke();
@@ -2257,6 +2260,158 @@ window.__bettiahGame={get coins(){return coins;},get mission(){return curMission
   get started(){return gameStarted;},get paused(){return gamePaused;},
   get vehicle(){return vehicleMode;},get rain(){return rainOn;}};
 
+
+// =====================================================================
+// 1 JAN — ROADMAP 4: BUILDING KE ANDAR (pehli dukaan)
+// Lal Bazar par paidal aao -> ANDAR JAO button -> chai dukaan ke andar:
+// counter, dukaan-daar, grahak, shelf par bartan/mithaas, menu board.
+// Counter par CHAI PIYO (10 coins). Darwaze se BAHAR. Andar mission
+// timer ruka rehta hai. Interior zameen ke neeche (y=-60) band kamra hai
+// taaki bahar ke sheher/map par koi asar na pade; sirf andar hone par
+// uske log animate hote hain (phone par halka).
+// Computer phase ke liye: ye hissa alag module hai — enterShop/exitShop/
+// updateShop, baaki game se sirf insideShop + SHOP_Y se juda hai.
+// =====================================================================
+var SHOP_Y=-60,insideShop=false,shopAction=null,chaiCd=0;
+var shopDoor=place('Lal Bazar');
+var shopReturn={x:0,z:0,heading:0};
+var shopGroup=new THREE.Group();shopGroup.position.set(0,SHOP_Y,0);scene.add(shopGroup);
+var shopPeople={};
+(function buildShop(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  // farsh + deewaren + chhat (Basic = andar hamesha roshan, din-raat se alag)
+  box(0,-0.15,0,17,0.3,17,basic(0x9a7b5a),shopGroup);
+  box(0,2.1,-8.2,17,4.5,0.4,basic(0xf3e2c2),shopGroup);          // peeche
+  box(0,2.1,8.2,17,4.5,0.4,basic(0xe8d3ae),shopGroup);           // darwaza wali
+  box(-8.2,2.1,0,0.4,4.5,17,basic(0xecd9b8),shopGroup);
+  box(8.2,2.1,0,0.4,4.5,17,basic(0xecd9b8),shopGroup);
+  box(0,4.5,0,17,0.35,17,basic(0x8a6a48),shopGroup);             // chhat
+  box(0,1.55,8.0,2.4,3.1,0.18,basic(0x5d4037),shopGroup);       // darwaza
+  var exitSign=bigSign('BAHAR','#1e8449',4.2);exitSign.position.set(0,3.55,7.95);
+  exitSign.rotation.y=Math.PI;shopGroup.add(exitSign);
+  // khidkiyan (neeli roshni wali) dono taraf
+  [-4.5,4.5].forEach(function(wx){
+    box(-7.95,2.6,wx,0.15,1.7,2.6,basic(0xbfe3ff),shopGroup);
+    box(7.95,2.6,wx,0.15,1.7,2.6,basic(0xbfe3ff),shopGroup);});
+  // counter + upar ketli, glass, samosa thaali
+  box(0,0.62,-3.4,11,1.24,1.5,0x7a4a21,shopGroup);
+  box(0,1.3,-3.4,11.5,0.14,1.9,0xa06a35,shopGroup);
+  var ketli=new THREE.Mesh(new THREE.SphereGeometry(0.42,12,10),mat(0xb8c4cc));
+  ketli.position.set(-3.4,1.75,-3.4);ketli.scale.y=0.85;shopGroup.add(ketli);
+  box(-3.4,2.12,-3.4,0.5,0.14,0.5,0x37474f,shopGroup);
+  for(var gi=0;gi<5;gi++)box(-1.6+gi*0.55,1.52,-3.1,0.3,0.34,0.3,0xd7f0ff,shopGroup);
+  box(2.6,1.42,-3.4,2.2,0.1,1.3,0xcfd8dc,shopGroup);
+  for(var si2=0;si2<6;si2++){var sam=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.34,4),mat(0xe8a33d));
+    sam.position.set(1.9+(si2%3)*0.65,1.62,-3.65+Math.floor(si2/3)*0.55);
+    sam.rotation.y=0.6;shopGroup.add(sam);}
+  // peeche shelf: bartan, mithaas ke dabbe, chai patti
+  for(var sh=0;sh<3;sh++){
+    box(0,1.15+sh*1.05,-7.55,13,0.14,0.9,0x8a5a2b,shopGroup);
+    for(var bi=0;bi<9;bi++)
+      box(-5.6+bi*1.4,1.55+sh*1.05,-7.55,0.85,0.66,0.7,
+        [0xc0392b,0xe67e22,0xf1c40f,0x27ae60,0x2980b9,0xe91e63][(bi+sh*2)%6],shopGroup);}
+  var menu=bigSign('CHAI 10 - SAMOSA 15','#b3541e',8.5);
+  menu.position.set(0,3.85,-7.9);shopGroup.add(menu);
+  var name=bigSign('LAL BAZAR CHAI DUKAAN','#7d3c98',9.5);
+  name.position.set(0,3.95,7.95);name.rotation.y=Math.PI;shopGroup.add(name);
+  // table + stool (grahak baithe hain)
+  [[-4.6,2.6],[4.6,2.6],[-4.6,5.6],[4.6,5.6]].forEach(function(t){
+    box(t[0],0.78,t[1],2.0,0.12,1.4,0x9a6a3a,shopGroup);
+    box(t[0],0.38,t[1],0.22,0.76,0.22,0x6d4c2f,shopGroup);
+    box(t[0]-1.45,0.42,t[1],0.62,0.84,0.62,0xc0392b,shopGroup);
+    box(t[0]+1.45,0.42,t[1],0.62,0.84,0.62,0x2471a3,shopGroup);
+    box(t[0]-0.4,0.98,t[1],0.28,0.3,0.28,0xd7f0ff,shopGroup);
+    box(t[0]+0.45,0.98,t[1]+0.2,0.28,0.3,0.28,0xffd9a0,shopGroup);});
+  // latke bulb
+  [-4,0,4].forEach(function(bx){
+    box(bx,4.05,0.5,0.07,0.7,0.07,0x333333,shopGroup);
+    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8),
+      new THREE.MeshBasicMaterial({color:0xffe9a8}));
+    bulb.position.set(bx,3.62,0.5);shopGroup.add(bulb);});
+  if(THREE.PointLight){
+    var pl=new THREE.PointLight(0xffd9a0,0.95,26);pl.position.set(0,3.4,0.5);
+    shopGroup.add(pl);}
+  // log: dukaan-daar counter peeche, 2 grahak table par, 1 chalta grahak
+  var keeper=makePerson({shirt:0xf39c12,pants:0x5d4037,kurta:true,eyes:true});
+  keeper.position.set(-1.2,0,-5.1);shopGroup.add(keeper);
+  var cust1=makePerson({shirt:0x27ae60,pants:0x34495e,saree:0xe91e63,eyes:true});
+  cust1.position.set(-6.05,0.28,2.6);cust1.rotation.y=Math.PI/2;shopGroup.add(cust1);
+  var cust2=makePerson({shirt:0x2980b9,pants:0x263238,cap:0xf1c40f,eyes:true});
+  cust2.position.set(6.05,0.28,5.6);cust2.rotation.y=-Math.PI/2;shopGroup.add(cust2);
+  var walker=makePerson({shirt:0x8e44ad,pants:0x2c3e50,backpack:true,eyes:true});
+  walker.position.set(-4,0,0.6);shopGroup.add(walker);
+  shopPeople={keeper:keeper,cust1:cust1,cust2:cust2,walker:walker,walkT:0};
+  // bahar darwaze ka chamakta ghera (Lal Bazar par, sadak ke kinare ishara)
+  var doorRing=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.14,8,28),
+    new THREE.MeshBasicMaterial({color:0xffb300}));
+  doorRing.rotation.x=-Math.PI/2;
+  doorRing.position.set(shopDoor.x,0.18,shopDoor.z);scene.add(doorRing);
+  shopPeople.doorRing=doorRing;
+})();
+function setShopAction(txt,fn){
+  var b=document.getElementById('btnAction');
+  if(!txt){b.style.display='none';shopAction=null;return;}
+  b.textContent=txt;b.style.display='flex';shopAction=fn;}
+tap(document.getElementById('btnAction'),function(){if(shopAction)shopAction();});
+function enterShop(){
+  shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
+  insideShop=true;heroPos.x=0;heroPos.z=5.4;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(0,SHOP_Y+2.5,5.4+2.4);
+  setShopAction(null);
+  showHint('Chai dukaan ke andar — counter par jao, CHAI PIYO dabao. Darwaze se BAHAR');
+}
+function exitShop(){
+  insideShop=false;heroPos.x=shopReturn.x;heroPos.z=shopReturn.z;
+  heroHeading=shopReturn.heading;camHeading=heroHeading;
+  camPos.set(heroPos.x-Math.sin(heroHeading)*5.8,2.7,
+             heroPos.z-Math.cos(heroHeading)*5.8);
+  setShopAction(null);showHint('Lal Bazar — wapas sheher me');
+}
+function buyChai(){
+  if(chaiCd>0)return;chaiCd=1.2;
+  if(coins<10){showHint('Chai ke liye 10 coins chahiye — abhi '+coins+'. Mission poora karo');return;}
+  coins-=10;coinsEl.textContent=coins;saveGame();
+  showBanner('Chai pi li!<br><span style="font-size:20px">-10 coins, bache '+coins+'</span>',1800);
+}
+function updateShop(dt,elapsed){
+  chaiCd-=dt;
+  if(shopPeople.doorRing)shopPeople.doorRing.material.color.setHex(
+    Math.floor(elapsed*2)%2?0xffb300:0xff6f00);
+  if(!gameStarted||gamePaused){setShopAction(null);return;}
+  if(!insideShop){
+    if(mode==='foot'){
+      var dx=heroPos.x-shopDoor.x,dz=heroPos.z-shopDoor.z;
+      if(dx*dx+dz*dz<64){setShopAction('CHAI DUKAAN — ANDAR JAO',enterShop);return;}
+    }
+    setShopAction(null);return;
+  }
+  // andar ke log zinda: dukaan-daar haath hilaye, grahak chai piyein, ek chale
+  var k=shopPeople.keeper;
+  k.userData.armR.rotation.x=-0.7+Math.sin(elapsed*2.6)*0.45;
+  k.userData.armL.rotation.x=Math.sin(elapsed*1.7)*0.18;
+  shopPeople.cust1.userData.armR.rotation.x=-1.15+Math.sin(elapsed*1.4)*0.5;
+  shopPeople.cust2.userData.armL.rotation.x=-1.15+Math.cos(elapsed*1.1)*0.5;
+  shopPeople.walkT+=dt*0.32;
+  var wt=shopPeople.walkT%2,wx=wt<1?-4.6+wt*9.2:4.6-(wt-1)*9.2;
+  var wk=shopPeople.walker;
+  wk.position.x=wx;wk.rotation.y=wt<1?Math.PI/2:-Math.PI/2;
+  var wsw=Math.sin(elapsed*7.5)*0.55;
+  wk.userData.legL.rotation.x=wsw;wk.userData.legR.rotation.x=-wsw;
+  wk.userData.armL.rotation.x=-wsw*0.8;wk.userData.armR.rotation.x=wsw*0.8;
+  // counter ke saamne = chai, darwaze ke paas = bahar
+  if(heroPos.z<-1.2&&Math.abs(heroPos.x)<5.6)
+    setShopAction('CHAI PIYO — 10 coins',buyChai);
+  else if(heroPos.z>5.9&&Math.abs(heroPos.x)<2.2)
+    setShopAction('BAHAR JAO',exitShop);
+  else setShopAction(null);
+}
+try{if(new URLSearchParams(location.search).get('shop')){
+  gameStarted=true;mode='foot';hero.visible=true;
+  document.getElementById('startScreen').style.display='none';
+  heroPos.x=shopDoor.x;heroPos.z=shopDoor.z;enterShop();}}catch(e){}
+window.__bettiahShop={get inside(){return insideShop;},
+  get door(){return {x:shopDoor.x,z:shopDoor.z};},enter:enterShop,exit:exitShop};
+
 // ---------- main loop ----------
 // ---------- DIN-SHAAM-RAAT (Roadmap 2: SHEHER ZINDA) ----------
 // Poora din ~10 minute me: subah ki roshni, dopahar tez dhoop, shaam
@@ -2445,17 +2600,23 @@ function animate(){
     if(moving!==0){
       var hx=heroPos.x+Math.sin(heroHeading)*moving*dt;
       var hz=heroPos.z+Math.cos(heroHeading)*moving*dt;
-      hx=Math.max(-WORLD_X/2+16,Math.min(WORLD_X/2-16,hx));
-      hz=Math.max(-WORLD_Z/2+16,Math.min(WORLD_Z/2-16,hz));
-      if(!collide(hx,hz,0.45)){heroPos.x=hx;heroPos.z=hz;}
-      else if(!collide(hx,heroPos.z,0.45))heroPos.x=hx;
-      else if(!collide(heroPos.x,hz,0.45))heroPos.z=hz;
+      if(insideShop){
+        // dukaan ke andar: deewar + counter se aage nahi
+        heroPos.x=Math.max(-7.4,Math.min(7.4,hx));
+        heroPos.z=Math.max(-2.15,Math.min(7.4,hz));
+      }else{
+        hx=Math.max(-WORLD_X/2+16,Math.min(WORLD_X/2-16,hx));
+        hz=Math.max(-WORLD_Z/2+16,Math.min(WORLD_Z/2-16,hz));
+        if(!collide(hx,hz,0.45)){heroPos.x=hx;heroPos.z=hz;}
+        else if(!collide(hx,heroPos.z,0.45))heroPos.x=hx;
+        else if(!collide(heroPos.x,hz,0.45))heroPos.z=hz;
+      }
       walkPhase+=dt*(run?11:7.5);
     }
     var swing=moving!==0?Math.sin(walkPhase)*(run?0.85:0.55):0;
     hero.userData.legL.rotation.x=swing;hero.userData.legR.rotation.x=-swing;
     hero.userData.armL.rotation.x=-swing*0.8;hero.userData.armR.rotation.x=swing*0.8;
-    hero.position.set(heroPos.x,moving!==0?Math.abs(Math.sin(walkPhase))*0.07:0,heroPos.z);
+    hero.position.set(heroPos.x,(insideShop?SHOP_Y:0)+(moving!==0?Math.abs(Math.sin(walkPhase))*0.07:0),heroPos.z);
     hero.rotation.y=heroHeading;
     displaySpeed=Math.round(Math.abs(moving)*M_PER_UNIT*3.6);
     focusX=heroPos.x;focusZ=heroPos.z;focusHeading=heroHeading;focusSpeed=Math.abs(moving);
@@ -2507,7 +2668,8 @@ function animate(){
     var fx=document.getElementById('speedFx');
     if(fx)fx.style.opacity=mode==='car'?Math.min(0.85,Math.abs(speed)/MAX_SPEED*0.9):0;
   }
-  updateMission(dt,focusX,focusZ,focusHeading);
+  if(!insideShop)updateMission(dt,focusX,focusZ,focusHeading);
+  updateShop(dt,elapsed);
   updateRain(dt,focusX,focusZ);
   syncPlayerVehicle(dt);
   // camera peeche + FINGER LOOK-AROUND (GTA jaisa)
@@ -2529,9 +2691,10 @@ function animate(){
   window.__bettiahCam.yaw=lookYaw;window.__bettiahCam.pitch=lookPitch;
   window.__bettiahCam.dragging=camDragId!==null;
   var viewHeading=camHeading+lookYaw;
-  var back=mode==='car'?8.2+focusSpeed*0.30:5.8;
+  var back=insideShop?2.4:(mode==='car'?8.2+focusSpeed*0.30:5.8);
   var camH=(mode==='car'?2.55+focusSpeed*0.055:2.7)+lookPitch*back*0.55;
-  if(camH<0.75)camH=0.75;                    // zameen ke andar na jaye
+  if(camH<0.75)camH=0.75;
+  if(insideShop)camH+=SHOP_Y;                    // zameen ke andar na jaye
   var tx=focusX-Math.sin(viewHeading)*back,tz=focusZ-Math.cos(viewHeading)*back;
   // ghumte waqt camera gol ghume (seedhi line me kat kar na jaye):
   // pehle doori/unchai smooth, phir jagah viewHeading se pakki.
@@ -2540,6 +2703,7 @@ function animate(){
   camPos.x=focusX-Math.sin(viewHeading)*newBack;
   camPos.z=focusZ-Math.cos(viewHeading)*newBack;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
+  if(insideShop){camPos.x=Math.max(-7.6,Math.min(7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));}
   camera.position.copy(camPos);
   // speed par halki thartharahat + takkar ka jhatka
   camShake*=Math.exp(-dt*5.5);
@@ -2548,6 +2712,7 @@ function animate(){
   camera.position.y+=Math.sin(elapsed*59)*vib*0.7+(Math.random()-0.5)*camShake*0.7;
   var lookY=(mode==='car'?1.2:1.5)-lookPitch*4.5;
   if(lookY<0.2)lookY=0.2;
+  if(insideShop)lookY+=SHOP_Y;
   camera.lookAt(focusX+Math.sin(viewHeading)*8,lookY,
                 focusZ+Math.cos(viewHeading)*8);
   var targetFov=baseFov+(mode==='car'?Math.min(15,focusSpeed*0.9):0);
@@ -2559,7 +2724,8 @@ function animate(){
     for(var li=0;li<LANDMARKS.length;li++){
       var ddx=focusX-LANDMARKS[li].x,ddz=focusZ-LANDMARKS[li].z,dd=ddx*ddx+ddz*ddz;
       if(dd<bestD){bestD=dd;best=LANDMARKS[li];}}
-    if(best)placeEl.textContent=bestD<90*90?best.name:best.name+' ki taraf ('+Math.round(Math.sqrt(bestD)*M_PER_UNIT)+' m)';
+    if(insideShop)placeEl.textContent='Chai Dukaan — Lal Bazar (andar)';
+    else if(best)placeEl.textContent=bestD<90*90?best.name:best.name+' ki taraf ('+Math.round(Math.sqrt(bestD)*M_PER_UNIT)+' m)';
   }
   updateDayNight(dt,focusX,focusZ,focusHeading);
   mmTimer+=dt;
