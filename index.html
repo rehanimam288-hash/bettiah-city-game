@@ -1341,12 +1341,13 @@ try{
   if(THREE.GLTFLoader){
     new THREE.GLTFLoader().load('hero.glb',function(gltf){
       var model=gltf.scene;
-      var bb=new THREE.Box3().setFromObject(model);
-      var hgt=bb.max.y-bb.min.y;
-      var sc=hgt>0?2.08/hgt:1;
+      // Mixamo GLB ki asal unchai ~3.78 unit hai (pair zameen par, munh +Z).
+      // BBox se scale mat nikalo — armature ka 0.01 scale use bigaad deta hai
+      // (pehle character aasmaan jitna bada ho gaya tha, live test me pakda).
+      var hgt=3.78,sc=2.08/hgt;
       var wrap=new THREE.Group();
       model.scale.set(sc,sc,sc);
-      model.position.y=-bb.min.y*sc;
+      model.position.y=0;
       wrap.add(model);
       model.traverse(function(o){if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
       heroModel=wrap;hero.add(wrap);
