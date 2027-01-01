@@ -16,6 +16,8 @@
   #stage{position:fixed;inset:0;overflow:hidden;background:#9fc7e8}
   #game{position:absolute;inset:0}
   #game canvas{display:block;width:100%;height:100%}
+  #speedFx{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;
+    background:radial-gradient(ellipse at center,transparent 52%,rgba(8,12,20,.55) 100%)}
   /* LANDSCAPE asal design (31 Dec raat): upar beech me mission, baye speed,
      daye minimap — teeno ki apni jagah, takraav nahi. Safe-area = notch se door. */
   #hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));
@@ -87,12 +89,13 @@
 <body>
 <div id="stage">
 <div id="game"></div>
+<div id="speedFx"></div>
 <div id="mission">Mission: Lal Bazar jao</div>
 <div id="hud"><span id="speed">0</span> km/h<br>Coins: <span id="coins">0</span><br><small id="modeLabel">GAADI mode</small><br><small id="clock">Shaam 4:36</small></div>
 <canvas id="minimap" width="140" height="140"></canvas>
 <canvas id="bigmap" width="1100" height="820"></canvas>
 <div id="place">Station Chowk</div>
-<div id="hint">Ungli ghumao = camera | Shaam hote hi thele + street light chamkegi</div>
+<div id="hint">Bazaar me bheed + horn suno | Ungli ghumao = camera | HORN button dabao, log hatenge</div>
 <div class="btn" id="btnLeft">&#9664;</div>
 <div class="btn" id="btnRight">&#9654;</div>
 <div class="btn" id="btnGas">RACE &#9650;</div>
@@ -1210,7 +1213,16 @@ function makeVehicle(type,color){
     wheel(-0.94,-1.42,0.38,0.32);wheel(0.94,-1.42,0.38,0.32);
     blobShadow(g,1.30,2.45);
   }
-  g.userData.wheels=wheels;return g;
+  // brake light (peeche laal chamak, rukne par tez)
+  var brakeMat=new THREE.MeshBasicMaterial({color:0xff2a1e,transparent:true,opacity:0.25});
+  var tailZ={car:-2.30,auto:-1.48,rickshaw:-1.45,bike:-1.08,bus:-4.52,truck:-3.78}[type]||-2.3;
+  var tailY={car:0.72,auto:0.85,rickshaw:0.9,bike:0.72,bus:1.05,truck:0.95}[type]||0.8;
+  var tailX=type==='bike'?[0]:[-0.55,0.55];
+  tailX.forEach(function(tx){
+    var tl=new THREE.Mesh(new THREE.CircleGeometry(0.16,12),brakeMat);
+    tl.position.set(tx,tailY,tailZ);tl.rotation.y=Math.PI;g.add(tl);});
+  g.userData.wheels=wheels;g.userData.brakeMat=brakeMat;g.userData.type=type;
+  g.rotation.order='YXZ';return g;
 }
 var car=makeVehicle('car',0xd32f2f);
 var startP=P(26.8030,84.5212);
@@ -1234,32 +1246,74 @@ var trafficRoutes=[
  {pts:routePts(STN_LL),speed:6},{pts:routePts(HOSP_LL),speed:5},
  {pts:routePts(SOUTH_LL),speed:5.5},{pts:routePts(UTTAR_LL),speed:4.5}
 ];
-var vTypes=['car','car','auto','auto','rickshaw','bike','bike','bus','truck','car'];
+var vTypes=['auto','rickshaw','bike','auto','bike','car','rickshaw','auto',
+  'bike','car','bus','auto','rickshaw','bike','truck','car'];
 var vColors=[0x2e86c1,0xf39c12,0x229954,0xeeeeee,0x8e44ad,0xe67e22,0x16a085,0xc0392b];
-for(var vi=0;vi<20;vi++){
+for(var vi=0;vi<56;vi++){
   var route=trafficRoutes[vi%trafficRoutes.length];
   var veh=makeVehicle(vTypes[vi%vTypes.length],pick(vColors));scene.add(veh);
+  var baseSp=route.speed*(0.7+rnd()*0.55);
   traffic.push({obj:veh,pts:route.pts,seg:Math.floor(rnd()*(route.pts.length-1)),
-    t:rnd(),dir:rnd()<0.5?1:-1,speed:route.speed*(0.75+rnd()*0.5),x:0,z:0});
+    t:rnd(),dir:rnd()<0.5?1:-1,speed:baseSp,curSpeed:baseSp*0.6,
+    hornCd:2+rnd()*9,wob:rnd()*9,x:0,z:0,hx:0,hz:1,braking:false});
 }
 function updateTraffic(dt){
-  traffic.forEach(function(v){
+  for(var i=0;i<traffic.length;i++){var v=traffic[i];
     var a=v.pts[v.seg],b=v.pts[v.seg+1];
-    if(!a||!b){v.seg=0;v.t=0;return;}
+    if(!a||!b){v.seg=0;v.t=0;continue;}
     var dx=b[0]-a[0],dz=b[1]-a[1],len=Math.sqrt(dx*dx+dz*dz);
-    v.t+=v.dir*v.speed*dt/len;
+    var hx=dx/len*v.dir,hz=dz/len*v.dir;      // chalne ki disha
+    // --- AI: kitni speed rakhni hai ---
+    var target=v.speed;
+    // chowk/bazaar ke paas dheere (asal Bettiah: bheed me gaadi rengti hai)
+    for(var si=0;si<pedSpots.length;si++){var sp=pedSpots[si];
+      var sdx=v.x-sp.x,sdz=v.z-sp.z,sd2=sdx*sdx+sdz*sdz;
+      if(sd2<15*15)target=Math.min(target,v.speed*0.32);
+      else if(sd2<30*30)target=Math.min(target,v.speed*0.55);}
+    // aage wali gaadi ke peeche rukna
+    for(var j=0;j<traffic.length;j++){if(j===i)continue;var o=traffic[j];
+      var odx=o.x-v.x,odz=o.z-v.z,od2=odx*odx+odz*odz;
+      if(od2>64)continue;
+      var ahead=odx*hx+odz*hz;
+      if(ahead>0.5&&Math.abs(odx*hz-odz*hx)<2.6){
+        if(od2<20)target=0;
+        else target=Math.min(target,Math.max(0,o.curSpeed*0.75));}}
+    // khiladi aage ho to brake + horn
+    var pdx=focusPos.x-v.x,pdz=focusPos.z-v.z,pd2=pdx*pdx+pdz*pdz;
+    var pAhead=pdx*hx+pdz*hz;
+    if(pd2<110&&pAhead>1&&Math.abs(pdx*hz-pdz*hx)<3.2){
+      target=pd2<30?0:Math.min(target,1.6);
+      if(v.hornCd<=0&&pd2<900){v.hornCd=2.5+rnd()*3;
+        if(typeof distantHorn==='function')distantHorn(Math.sqrt(pd2));}}
+    v.braking=target<v.curSpeed-0.4;
+    // speed naram badle: race dheere, brake tez
+    var dv=target-v.curSpeed;
+    v.curSpeed+=Math.max(-9*dt,Math.min(3.2*dt,dv));
+    if(v.curSpeed<0)v.curSpeed=0;
+    v.hornCd-=dt;
+    if(v.curSpeed<0.4&&target<0.4&&v.hornCd<=0&&pd2<70*70){
+      v.hornCd=4+rnd()*6;                    // jaam me horn (Bettiah style)
+      if(typeof distantHorn==='function')distantHorn(Math.sqrt(pd2));}
+    v.t+=v.dir*v.curSpeed*dt/len;
     if(v.t>1){v.t=0;v.seg+=v.dir;if(v.seg>=v.pts.length-1){v.seg=v.pts.length-2;v.dir=-1;v.t=1;}}
     if(v.t<0){v.t=1;v.seg+=v.dir;if(v.seg<0){v.seg=0;v.dir=1;v.t=0;}}
     a=v.pts[v.seg];b=v.pts[v.seg+1];dx=b[0]-a[0];dz=b[1]-a[1];len=Math.sqrt(dx*dx+dz*dz);
-    var px=-dz/len,pz=dx/len,lane=1.7*v.dir;
+    var px=-dz/len,pz=dx/len;
+    // lane me halka idhar-udhar (auto/rickshaw seedhi line me nahi chalte)
+    var lane=1.7*v.dir+Math.sin(elapsed*0.7+v.wob)*0.35;
     var x=a[0]+dx*v.t+px*lane,z=a[1]+dz*v.t+pz*lane;
-    v.obj.position.set(x,0,z);
+    var bob=(v.obj.userData.type==='auto'||v.obj.userData.type==='rickshaw')?
+      Math.abs(Math.sin(elapsed*9+v.wob))*0.03*Math.min(1,v.curSpeed/4):0;
+    v.obj.position.set(x,bob,z);
     v.obj.rotation.y=Math.atan2(dx*v.dir,dz*v.dir);
+    v.obj.rotation.x=v.braking?0.022:0;
+    if(v.obj.userData.brakeMat)
+      v.obj.userData.brakeMat.opacity=v.braking?0.95:(nightF>0.4?0.55:0.25);
     var fdx=x-focusPos.x,fdz=z-focusPos.z;
-    v.obj.visible=(fdx*fdx+fdz*fdz<380*380);
-    if(v.obj.visible)v.obj.userData.wheels.forEach(function(w){w.rotation.x+=v.speed*dt/0.36;});
-    v.x=x;v.z=z;
-  });
+    v.obj.visible=(fdx*fdx+fdz*fdz<320*320);
+    if(v.obj.visible)v.obj.userData.wheels.forEach(function(w){w.rotation.x+=v.curSpeed*dt/0.36;});
+    v.x=x;v.z=z;v.hx=hx;v.hz=hz;
+  }
 }
 // ---------- paidal log bazaar/pokhra par ----------
 var peds=[];
@@ -1269,7 +1323,7 @@ var pedSpots=[place('Lal Bazar'),place('Meena Bazar'),place('Sagar Pokhra'),
 var pedShirts=[0xe74c3c,0x3498db,0x2ecc71,0xf1c40f,0xe67e22,0x9b59b6,0xecf0f1,0x16a085];
 var pedSarees=[0xc2185b,0xe65100,0x6a1b9a,0x00695c,0xad1457,0x283593,0xef6c00];
 var pedSkins=[0xc68863,0xa96b45,0x8d5524,0xd9a066];
-for(var pi=0;pi<30;pi++){
+for(var pi=0;pi<84;pi++){
   var spot=pedSpots[pi%pedSpots.length];
   var style=rnd();
   var opts={skin:pick(pedSkins),scale:0.94+rnd()*0.13};
@@ -1289,7 +1343,7 @@ function updatePeds(dt,time){
     p.ang+=p.sp*dt*0.35;
     var x=p.cx+Math.cos(p.ang)*p.rad,z=p.cz+Math.sin(p.ang)*p.rad*0.6;
     var pdx=x-focusPos.x,pdz=z-focusPos.z;
-    p.obj.visible=(pdx*pdx+pdz*pdz<380*380);
+    p.obj.visible=(pdx*pdx+pdz*pdz<230*230);
     if(!p.obj.visible)return;
     p.obj.position.set(x,Math.abs(Math.sin(time*7+p.phase))*0.05,z);
     p.obj.rotation.y=Math.atan2(-Math.sin(p.ang),Math.cos(p.ang)*0.6);
@@ -1376,6 +1430,32 @@ function updateThelaCrowd(time){
     u.armL.rotation.x=sw;u.armR.rotation.x=-sw;}
 }
 
+// ---------- PARKED GAADIYAN (bazaar/station kinare khadi auto-bike kataar) ----------
+// Observe: Bettiah station/bazaar bahar auto/e-rickshaw ki kataar khadi rehti
+// hai, sadak kinare bike park. Sadak ke beech me NAHI — kinare check karke.
+(function(){
+  var parkSpots=['Station Chowk','Lal Bazar','Meena Bazar','Hariwatika Chowk',
+    'New Bus Stand, Hathikhana','MJK Hospital, Hospital Road'];
+  var parkTypes=['auto','rickshaw','bike','bike','auto','car'];
+  var placed=0;
+  for(var i=0;i<parkSpots.length;i++){
+    var spot=place(parkSpots[i]);
+    for(var k=0;k<9&&placed<34;k++){
+      var ang=rnd()*Math.PI*2,rad=13+rnd()*20;
+      var x=spot.x+Math.cos(ang)*rad,z=spot.z+Math.sin(ang)*rad;
+      var dr=distToRoads(x,z);
+      if(dr<2.4||dr>9)continue;               // sadak kinare hi, beech me nahi
+      var bad=false;
+      for(var ci=0;ci<colliders.length;ci++){var c=colliders[ci];
+        if(c.hw>24||c.hd>24)continue;
+        if(Math.abs(x-c.x)<c.hw+2&&Math.abs(z-c.z)<c.hd+2){bad=true;break;}}
+      if(bad)continue;
+      var pv=makeVehicle(parkTypes[Math.floor(rnd()*parkTypes.length)],pick(vColors));
+      pv.position.set(x,0,z);pv.rotation.y=rnd()*Math.PI*2;scene.add(pv);
+      addCollider(x,z,1.1,1.6);placed++;
+    }
+  }
+})();
 // ---------- mission (asal doori wale) ----------
 var MISSIONS=[
  {name:'Lal Bazar',lat:26.8016,lon:84.5043,coins:200},
@@ -1402,15 +1482,77 @@ function setMission(){var m=MISSIONS[missionIdx%MISSIONS.length];
   ring.position.x=m.x;ring.position.z=m.z;beam.position.x=m.x;beam.position.z=m.z;missionTime=0;}
 setMission();
 // ---------- sound ----------
-var audioCtx=null,engineOsc=null,engineGain=null;
+var audioCtx=null,engineOsc=null,engineOsc2=null,engineGain=null,engineFilter=null;
+var windGain=null,crowdGain=null,screechGain=null,noiseBuf=null;
 function initAudio(){if(audioCtx){if(audioCtx.resume)audioCtx.resume();return;}
   try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    // engine: do oscillator (neeche ki garaj + upar ki awaaz)
     engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';
-    var filt=audioCtx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=420;
+    engineOsc2=audioCtx.createOscillator();engineOsc2.type='square';
+    engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';
+    engineFilter.frequency.value=420;
     engineGain=audioCtx.createGain();engineGain.gain.value=0;
-    engineOsc.connect(filt);filt.connect(engineGain);engineGain.connect(audioCtx.destination);
-    engineOsc.frequency.value=55;engineOsc.start();}catch(e){}}
-function horn(){initAudio();if(!audioCtx)return;
+    var g2=audioCtx.createGain();g2.gain.value=0.35;
+    engineOsc.connect(engineFilter);engineOsc2.connect(g2);g2.connect(engineFilter);
+    engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);
+    engineOsc.frequency.value=55;engineOsc2.frequency.value=28;
+    engineOsc.start();engineOsc2.start();
+    // shor (noise) ka buffer — hawa, bazaar, tyre sab isse
+    var len=audioCtx.sampleRate*2;
+    noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+    var d=noiseBuf.getChannelData(0),last=0;
+    for(var i=0;i<len;i++){var w=Math.random()*2-1;
+      last=(last+0.02*w)/1.02;d[i]=last*3.2;}        // brown-ish shor
+    function noiseLoop(type,freq,q){
+      var src=audioCtx.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+      var f=audioCtx.createBiquadFilter();f.type=type;f.frequency.value=freq;
+      if(q)f.Q.value=q;
+      var g=audioCtx.createGain();g.gain.value=0;
+      src.connect(f);f.connect(g);g.connect(audioCtx.destination);src.start();
+      return g;}
+    windGain=noiseLoop('bandpass',700,0.6);          // tez gaadi = hawa
+    crowdGain=noiseLoop('lowpass',520);              // bazaar ki bheed ka shor
+    screechGain=noiseLoop('bandpass',1150,9);        // tyre ki cheekh
+  }catch(e){}}
+function distantHorn(dist){
+  if(!audioCtx)return;
+  var vol=Math.max(0,0.10*(1-dist/95));if(vol<0.004)return;
+  var base=330+Math.random()*220,dur=0.22+Math.random()*0.4;
+  [base,base*1.26].forEach(function(f){
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='square';o.frequency.value=f;
+    var t0=audioCtx.currentTime;
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.03);
+    g.gain.setValueAtTime(vol,t0+dur*0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t0);o.stop(t0+dur+0.05);});
+}
+function crashSound(strength){
+  if(!audioCtx||!noiseBuf)return;
+  var t0=audioCtx.currentTime;
+  var src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+  src.playbackRate.value=0.7;
+  var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+  var g=audioCtx.createGain();
+  g.gain.setValueAtTime(Math.min(0.5,0.12+strength*0.05),t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+0.35);
+  src.connect(f);f.connect(g);g.connect(audioCtx.destination);
+  src.start(t0,Math.random());src.stop(t0+0.4);
+  var o=audioCtx.createOscillator(),og=audioCtx.createGain();
+  o.type='sine';o.frequency.setValueAtTime(90,t0);
+  o.frequency.exponentialRampToValueAtTime(38,t0+0.3);
+  og.gain.setValueAtTime(0.30,t0);
+  og.gain.exponentialRampToValueAtTime(0.001,t0+0.32);
+  o.connect(og);og.connect(audioCtx.destination);o.start(t0);o.stop(t0+0.35);
+}
+function horn(){initAudio();
+  // horn sunkar paas wale paidal log kinare hat-te hain, gaadi side deti hai
+  peds.forEach(function(pd){
+    var dx=pd.cx-focusPos.x,dz=pd.cz-focusPos.z,d2=dx*dx+dz*dz;
+    if(d2<20*20&&d2>1){var dd=Math.sqrt(d2);
+      pd.cx+=dx/dd*2.2;pd.cz+=dz/dd*2.2;}});
+  if(!audioCtx)return;
   [370,440].forEach(function(f){var o=audioCtx.createOscillator(),g=audioCtx.createGain();
     o.type='square';o.frequency.value=f;
     g.gain.setValueAtTime(0.07,audioCtx.currentTime);
@@ -1635,7 +1777,9 @@ function drawBigMap(){
   g.fillStyle='#ffd54f';g.beginPath();g.arc(mxy[0],mxy[1],11,0,7);g.fill();g.stroke();
 }
 // ---------- driving / walking ----------
-var speed=0,MAX_SPEED=17,MAX_REV=-5; // unit/s (17 unit = 42.5 m/s tak, display km/h asal)
+var speed=0,MAX_SPEED=17,MAX_REV=-5;
+var steerSmooth=0,carPitch=0,camShake=0,crashCd=0,ambHornT=5;
+car.rotation.order='YXZ'; // unit/s (17 unit = 42.5 m/s tak, display km/h asal)
 var speedEl=document.getElementById('speed'),missionEl=document.getElementById('mission');
 var coinsEl=document.getElementById('coins'),placeEl=document.getElementById('place');
 function collide(nx,nz,rad){var R=rad||1.05;
@@ -1807,30 +1951,58 @@ function animate(){
   var run=touch.run||keys['shift'];
   var focusX,focusZ,focusHeading,focusSpeed;
   if(mode==='car'){
-    if(gas)speed+=9.5*dt;
-    if(brake)speed-=(speed>0.4?15:6)*dt;
-    speed-=speed*0.45*dt;
+    var prevSpeed=speed;
+    // race: shuru me tez kheench, upar jaakar dheere (gear jaisa ehsaas)
+    if(gas)speed+=10.5*(1-Math.max(0,speed)/MAX_SPEED*0.6)*dt;
+    if(brake)speed-=(speed>0.4?16:6)*dt;
+    speed-=speed*0.42*dt;
     if(!gas&&!brake&&Math.abs(speed)<0.12)speed=0;
     speed=Math.max(MAX_REV,Math.min(MAX_SPEED,speed));
-    var steer=(left?1:0)-(right?1:0);
+    var steerIn=(left?1:0)-(right?1:0);
+    steerSmooth+=(steerIn-steerSmooth)*Math.min(1,dt*9);   // steering naram
+    var steer=steerSmooth;
     if(Math.abs(speed)>0.15){
-      var turnRate=1.45*Math.min(1,Math.abs(speed)/5)*(speed<0?-1:1);
+      // tez speed par mod kam tez (gaadi fisalti nahi), dheere par pura mod
+      var turnRate=1.55*Math.min(1,Math.abs(speed)/4.5)/(1+Math.abs(speed)*0.045)*(speed<0?-1:1);
       heading+=steer*turnRate*dt;}
     car.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.36;});
     var nx=car.position.x+Math.sin(heading)*speed*dt;
     var nz=car.position.z+Math.cos(heading)*speed*dt;
     nx=Math.max(-WORLD_X/2+20,Math.min(WORLD_X/2-20,nx));
     nz=Math.max(-WORLD_Z/2+20,Math.min(WORLD_Z/2-20,nz));
+    crashCd-=dt;
     if(!collide(nx,nz)){car.position.x=nx;car.position.z=nz;}
-    else if(!collide(nx,car.position.z)){car.position.x=nx;speed*=0.55;}
-    else if(!collide(car.position.x,nz)){car.position.z=nz;speed*=0.55;}
-    else speed=0;
+    else{
+      if(Math.abs(prevSpeed)>3&&crashCd<=0){       // takkar: jhatka + awaaz
+        crashCd=0.7;camShake=Math.min(0.55,Math.abs(prevSpeed)*0.038);
+        crashSound(Math.abs(prevSpeed));}
+      if(!collide(nx,car.position.z)){car.position.x=nx;speed*=0.45;}
+      else if(!collide(car.position.x,nz)){car.position.z=nz;speed*=0.45;}
+      else speed=0;
+    }
     car.rotation.y=heading;
-    car.rotation.z=steer*Math.min(0.05,Math.abs(speed)*0.003)*(speed<0?-1:1);
+    // mod par jhukna + race par naak upar, brake par naak neeche
+    car.rotation.z=steer*Math.min(0.085,Math.abs(speed)*0.0055)*(speed<0?-1:1);
+    var pitchT=gas?-0.022:(brake&&speed>1?0.04:0);
+    carPitch+=(pitchT-carPitch)*Math.min(1,dt*6);
+    car.rotation.x=carPitch;
+    if(car.userData.brakeMat)
+      car.userData.brakeMat.opacity=brake?0.98:(nightF>0.4?0.55:0.25);
     displaySpeed=Math.round(Math.abs(speed)*M_PER_UNIT*3.6);
     focusX=car.position.x;focusZ=car.position.z;focusHeading=heading;focusSpeed=Math.abs(speed);
-    if(engineOsc){engineOsc.frequency.value=52+Math.abs(speed)*7+(gas?14:0);
-      engineGain.gain.value=0.014+Math.min(0.05,Math.abs(speed)*0.003);}
+    if(engineOsc){
+      var rpm=Math.abs(speed)/MAX_SPEED;
+      var ef=48+rpm*165+(gas?22:0);                 // speed ke saath garaj badhe
+      engineOsc.frequency.value=ef;
+      if(engineOsc2)engineOsc2.frequency.value=ef*0.5+2;
+      if(engineFilter)engineFilter.frequency.value=340+rpm*1500+(gas?300:0);
+      engineGain.gain.value=0.020+Math.min(0.055,Math.abs(speed)*0.0034);
+      if(windGain)windGain.gain.value=rpm*rpm*0.16; // hawa ka shor
+      if(screechGain){
+        var screech=(Math.abs(steerSmooth)>0.75&&Math.abs(speed)>8)||
+                    (brake&&speed>10)?0.045:0;
+        screechGain.gain.value+=(screech-screechGain.gain.value)*Math.min(1,dt*10);}
+    }
   }else{
     // paidal: ghumna + chalna/daudna, haath-pair swing
     if(left)heroHeading+=2.4*dt;
@@ -1855,14 +2027,31 @@ function animate(){
     displaySpeed=Math.round(Math.abs(moving)*M_PER_UNIT*3.6);
     focusX=heroPos.x;focusZ=heroPos.z;focusHeading=heroHeading;focusSpeed=Math.abs(moving);
     if(engineGain)engineGain.gain.value=0;
+    if(windGain)windGain.gain.value=0;
+    if(screechGain)screechGain.gain.value=0;
   }
   focusPos.x=focusX;focusPos.z=focusZ;
+  if(audioCtx&&crowdGain){
+    var nearD=1e9;
+    for(var bsi=0;bsi<pedSpots.length;bsi++){
+      var bdx=focusX-pedSpots[bsi].x,bdz=focusZ-pedSpots[bsi].z;
+      var bd=bdx*bdx+bdz*bdz;if(bd<nearD)nearD=bd;}
+    nearD=Math.sqrt(nearD);
+    var crowdT=Math.max(0,0.075*(1-nearD/130));     // bazaar paas = shor zyada
+    crowdGain.gain.value+=(crowdT-crowdGain.gain.value)*Math.min(1,dt*2);
+    ambHornT-=dt;
+    if(ambHornT<=0){ambHornT=3.5+Math.random()*6;
+      if(nearD<150)distantHorn(35+Math.random()*55);}
+  }
   updateTraffic(dt);updatePeds(dt,elapsed);updateThelaCrowd(elapsed);
   cullTimer+=dt;
   if(cullTimer>=0.3){cullTimer=0;updateCulling(focusX,focusZ);}
   if(mode==='car')traffic.forEach(function(v){
     var dx=car.position.x-v.x,dz=car.position.z-v.z;
-    if(dx*dx+dz*dz<8&&Math.abs(speed)>2)speed*=0.82;});
+    if(dx*dx+dz*dz<8&&Math.abs(speed)>2){
+      if(Math.abs(speed)>5&&crashCd<=0){crashCd=0.7;
+        camShake=Math.min(0.5,Math.abs(speed)*0.035);crashSound(Math.abs(speed));}
+      speed*=0.72;}});
   // paani ki lehar (texture behta hai)
   waters.forEach(function(w,i){
     if(w.userData.tex){w.userData.tex.offset.x=elapsed*0.008*(i?1.4:1);
@@ -1886,6 +2075,8 @@ function animate(){
   hudTimer+=dt;
   if(hudTimer>=0.12){hudTimer=0;
     speedEl.textContent=displaySpeed;clockEl.textContent=clockText();
+    var fx=document.getElementById('speedFx');
+    if(fx)fx.style.opacity=mode==='car'?Math.min(0.85,Math.abs(speed)/MAX_SPEED*0.9):0;
     missionEl.textContent='Mission: '+m.name+' '+arrow+' '+(distM>=1000?(distM/1000).toFixed(1)+' km':distM+' m')+'  |  Coins '+coins;
   }
   if(mdist<7){var bonus=missionTime<150?50:0;
@@ -1922,11 +2113,16 @@ function animate(){
   camPos.z=focusZ-Math.cos(viewHeading)*newBack;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
   camera.position.copy(camPos);
+  // speed par halki thartharahat + takkar ka jhatka
+  camShake*=Math.exp(-dt*5.5);
+  var vib=mode==='car'&&focusSpeed>9?(focusSpeed-9)*0.0035:0;
+  camera.position.x+=Math.sin(elapsed*47)*vib+(Math.random()-0.5)*camShake;
+  camera.position.y+=Math.sin(elapsed*59)*vib*0.7+(Math.random()-0.5)*camShake*0.7;
   var lookY=(mode==='car'?1.2:1.5)-lookPitch*4.5;
   if(lookY<0.2)lookY=0.2;
   camera.lookAt(focusX+Math.sin(viewHeading)*8,lookY,
                 focusZ+Math.cos(viewHeading)*8);
-  var targetFov=baseFov+(mode==='car'?Math.min(11,focusSpeed*0.65):0);
+  var targetFov=baseFov+(mode==='car'?Math.min(15,focusSpeed*0.9):0);
   if(Math.abs(camera.fov-targetFov)>0.1){
     camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   // abhi ki jagah (asal naam) — HUD ke saath hi, har frame nahi
@@ -1941,7 +2137,42 @@ function animate(){
   mmTimer+=dt;
   if(mmTimer>=0.15){mmTimer=0;drawMinimap(elapsed);}
   if(bigMapOn&&Math.floor(elapsed*2)!==Math.floor((elapsed-dt)*2))drawBigMap();
+  updateDust(dt);
   renderer.render(scene,camera);
+}
+// peeche dhool: tez gaadi ke peeche halki dhool udti hai
+var dust=null,dustPos=null,dustVel=null,dustLife=null,dustIdx=0;
+try{
+  var DUST_N=140;dustPos=new Float32Array(DUST_N*3);
+  dustVel=new Float32Array(DUST_N*3);dustLife=new Float32Array(DUST_N);
+  for(var di=0;di<DUST_N;di++)dustPos[di*3+1]=-5;
+  var dustGeo=new THREE.BufferGeometry();
+  dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dustPos,3));
+  dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xcbb98f,
+    size:0.55,transparent:true,opacity:0.38,depthWrite:false}));
+  dust.frustumCulled=false;scene.add(dust);
+}catch(e){dust=null;}
+function updateDust(dt){
+  if(!dust)return;
+  if(mode==='car'&&Math.abs(speed)>6){
+    for(var n=0;n<3;n++){var i=dustIdx;dustIdx=(dustIdx+1)%140;
+      dustPos[i*3]=car.position.x-Math.sin(heading)*2.2+(Math.random()-0.5)*1.4;
+      dustPos[i*3+1]=0.25+Math.random()*0.3;
+      dustPos[i*3+2]=car.position.z-Math.cos(heading)*2.2+(Math.random()-0.5)*1.4;
+      dustVel[i*3]=-Math.sin(heading)*1.6+(Math.random()-0.5);
+      dustVel[i*3+1]=0.7+Math.random()*0.6;
+      dustVel[i*3+2]=-Math.cos(heading)*1.6+(Math.random()-0.5);
+      dustLife[i]=1;}
+  }
+  for(var j=0;j<140;j++){
+    if(dustLife[j]<=0)continue;
+    dustLife[j]-=dt*0.9;
+    if(dustLife[j]<=0){dustPos[j*3+1]=-5;continue;}
+    dustPos[j*3]+=dustVel[j*3]*dt;
+    dustPos[j*3+1]+=dustVel[j*3+1]*dt;
+    dustPos[j*3+2]+=dustVel[j*3+2]*dt;
+  }
+  dust.geometry.attributes.position.needsUpdate=true;
 }
 animate();
 </script>
