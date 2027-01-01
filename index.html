@@ -3009,8 +3009,8 @@ function setShopAction2(txt,fn){
 tap(document.getElementById('btnAction2'),function(){if(shopAction2)shopAction2();});
 function enterShop(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
-  insideShop=true;heroPos.x=0;heroPos.z=5.4;heroHeading=Math.PI;
-  camHeading=Math.PI;camPos.set(0,SHOP_Y+3.05,5.4+4.8);
+  insideShop=true;heroPos.x=0;heroPos.z=3.4;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(0,SHOP_Y+3.05,3.4+4.8);
   setShopAction(null);setShopAction2(null);
   showHint('Chai dukaan ke andar — counter par jao, CHAI PIYO dabao. Darwaze se BAHAR');
 }
@@ -3383,8 +3383,8 @@ window.__heroBookRef=heroBook;
 function enterSchool(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;insideSchool=true;studyDone=false;
-  heroPos.x=SCHOOL_X;heroPos.z=6.6;heroHeading=Math.PI;
-  camHeading=Math.PI;camPos.set(SCHOOL_X,SHOP_Y+3.05,6.6+4.8);
+  heroPos.x=SCHOOL_X;heroPos.z=3.4;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(SCHOOL_X,SHOP_Y+3.05,3.4+4.8);
   setShopAction(null);setShopAction2(null);
   showHint('Classroom ke andar — sir padha rahe hain. Khaali desk par PADHAI KARO, darwaze se BAHAR');
 }
@@ -3696,8 +3696,8 @@ window.__heroPillRef=heroPill;
 function enterHospital(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;insideHospital=true;
-  heroPos.x=HOSP_X;heroPos.z=6.6;heroHeading=Math.PI;
-  camHeading=Math.PI;camPos.set(HOSP_X,SHOP_Y+3.05,6.6+4.8);
+  heroPos.x=HOSP_X;heroPos.z=3.4;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(HOSP_X,SHOP_Y+3.05,3.4+4.8);
   setShopAction(null);setShopAction2(null);
   showHint('Hospital ward ke andar — doctor ke paas ILAAJ KARAO, counter se DAWA LO. Darwaze se BAHAR');
 }
@@ -4228,7 +4228,7 @@ function animate(){
     // deewaar ke paas peeche jagah kam ho to camera upar uthao, taaki
     // character kata/bada na dikhe, poora shareer frame me rahe
     var _ab=Math.sqrt((camPos.x-focusX)*(camPos.x-focusX)+(camPos.z-focusZ)*(camPos.z-focusZ));
-    if(_ab<back)camPos.y+=(back-_ab)*0.62;}
+    if(_ab<back)camPos.y=Math.min(SHOP_Y+4.05,camPos.y+(back-_ab)*0.62);}
   camera.position.copy(camPos);
   // speed par halki thartharahat + takkar ka jhatka
   camShake*=Math.exp(-dt*5.5);
