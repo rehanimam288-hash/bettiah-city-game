@@ -170,6 +170,7 @@
 <div id="rotateHint">Game LANDSCAPE me hai — phone tedha karo to seedha bada dikhega</div>
 </div><!-- /stage -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 // =====================================================================
 // Bettiah City Drive — ASAL MAP (user: "sab ek jagah rakh diya hai,
@@ -1322,6 +1323,50 @@ function makeHero(){
 }
 var hero=makeHero();
 var heroPos={x:startP.x+3,z:startP.z+3},heroHeading=heading,walkPhase=0;
+// MIXAMO MAIN CHARACTER (user 1 Jan 18:04 "Haan Mixamo se lagao"):
+// Remy character + idle/walk/run/sit/drink/talk, 28MB se halka 1.5MB GLB
+// (hero.glb, game ke andar hi — raw file alag se baantna nahi, license).
+// Load na ho to apna jod-wala model hi chalega (fallback). Baith kar
+// chai/samosa khaate waqt apna model dikhta hai (baithne+khaane ka pose
+// usi me sahi hai; Mixamo par Eating animation mili hi nahi).
+var heroMixer=null,heroActions={},heroAnimCur='',heroModel=null;
+function setHeroAnim(name){
+  if(!heroMixer||heroAnimCur===name||!heroActions[name])return;
+  var prev=heroActions[heroAnimCur],next=heroActions[name];
+  next.reset();next.enabled=true;next.setEffectiveWeight(1);next.play();
+  if(prev&&prev!==next)prev.crossFadeTo(next,0.28,false);
+  heroAnimCur=name;
+}
+try{
+  if(THREE.GLTFLoader){
+    new THREE.GLTFLoader().load('hero.glb',function(gltf){
+      var model=gltf.scene;
+      var bb=new THREE.Box3().setFromObject(model);
+      var hgt=bb.max.y-bb.min.y;
+      var sc=hgt>0?2.08/hgt:1;
+      var wrap=new THREE.Group();
+      model.scale.set(sc,sc,sc);
+      model.position.y=-bb.min.y*sc;
+      wrap.add(model);
+      model.traverse(function(o){if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+      heroModel=wrap;hero.add(wrap);
+      heroMixer=new THREE.AnimationMixer(model);
+      gltf.animations.forEach(function(clip){
+        heroActions[clip.name]=heroMixer.clipAction(clip);});
+      window.__bettiahHeroModel={loaded:true,anims:Object.keys(heroActions),height:hgt};
+      setHeroAnim('idle');
+    },undefined,function(){window.__bettiahHeroModel={loaded:false};});
+  }
+}catch(e){}
+function syncHeroModel(){
+  if(!heroModel)return;
+  var eating=(typeof insideShop!=='undefined'&&insideShop&&
+    typeof eatState!=='undefined'&&eatState);
+  heroModel.visible=!eating;
+  hero.children.forEach(function(c){
+    if(c!==heroModel&&c!==window.__heroGlassRef&&c!==window.__heroSamosaRef)
+      c.visible=eating;});
+}
 
 // ---------- traffic ----------
 var traffic=[];
@@ -2403,6 +2448,7 @@ var eatState=null;                          // {kind,t,seatX,seatZ,seatH}
 var heroGlass=makeGlass(),heroSamosa=makeSamosa();
 heroGlass.visible=false;heroSamosa.visible=false;
 hero.add(heroGlass);hero.add(heroSamosa);
+window.__heroGlassRef=heroGlass;window.__heroSamosaRef=heroSamosa;
 var cust1Glass=makeGlass(),cust2Samosa=makeSamosa();
 (function buildShop(){
   function basic(c){return new THREE.MeshBasicMaterial({color:c});}
@@ -2946,6 +2992,9 @@ function animate(){
       if(nearD<150)distantHorn(35+Math.random()*55);}
   }
   updateTraffic(dt);updatePeds(dt,elapsed);updateThelaCrowd(elapsed);
+  if(heroMixer){heroMixer.update(dt);syncHeroModel();
+    if(mode==='foot'&&!(insideShop&&eatState))
+      setHeroAnim(focusSpeed>2.4?'run':(focusSpeed>0.15?'walk':'idle'));}
   cullTimer+=dt;
   if(cullTimer>=0.3){cullTimer=0;updateCulling(focusX,focusZ);}
   if(mode==='car')traffic.forEach(function(v){
