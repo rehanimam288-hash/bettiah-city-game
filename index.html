@@ -1387,7 +1387,7 @@ try{
       // Mixamo GLB ki asal unchai ~3.78 unit hai (pair zameen par, munh +Z).
       // BBox se scale mat nikalo — armature ka 0.01 scale use bigaad deta hai
       // (pehle character aasmaan jitna bada ho gaya tha, live test me pakda).
-      var hgt=3.78,sc=2.08/hgt;
+      var hgt=3.78,sc=1.82/hgt;   // hero group scale 1.07 ke saath kul ~1.95, baaki logon jitna
       var wrap=new THREE.Group();
       model.scale.set(sc,sc,sc);
       model.position.y=0;
@@ -1499,6 +1499,10 @@ function buildAccessories(model){
     var tie=accMesh(new THREE.BoxGeometry(7.5,36,2.4),0x7b1a2b);
     tie.position.set(0,-4,17.5);tie.rotation.x=0.06;spine.add(tie);A.tie=tie;
   }
+  // nishan lagao: pool clone banate waqt hero ke accessory copy na hon
+  // (warna har aadmi par hero ki laal topi/narangi bag chipka rehta tha)
+  [A.cap,A.turban,A.bun,A.beard,A.glasses,A.gamcha,A.bag,A.tie].forEach(function(x){
+    if(x)x.traverse(function(y){y.userData.isAccessory=true;});});
   return A;
 }
 function applyLook(it,opts){
@@ -1508,15 +1512,28 @@ function applyLook(it,opts){
     if(!o.isMesh)return;
     o.castShadow=true;o.frustumCulled=false;
     var nm=(o.material&&o.material.name)||'';
-    if(nm==='Hair')o.visible=(L.hairStyle==='normal'||L.hairStyle==='bun'||!L.hairStyle);
+    // baal wala hissa mesh ke naam se pehchano (material ka naam Hairmat hai)
+    if(o.name==='Hair')o.visible=(L.hairStyle==='normal'||L.hairStyle==='bun'||!L.hairStyle);
+    else if(!o.userData.isAccessory)o.visible=true;   // shareer kabhi gayab na ho
     if(nm==='Topmat'||nm==='Bottommat'||nm==='Bodymat'||nm==='Hairmat'||nm==='Shoesmat'){
-      if(!o.userData.ownMat){o.material=o.material.clone();o.userData.ownMat=true;
-        o.userData.origMap=o.material.map;}
+      // TOOTE LOG FIX (user screenshot 1 Jan 21:38, sirf haath-pair dikhe):
+      // SkeletonUtils.clone userData ko JSON se copy karta hai, isliye
+      // ownMat=true aur origMap={} (khaali object) clone me aa jata tha.
+      // Phir shirt/pant par map={} lagte hi wo hissa render hi nahi hota
+      // tha, aur material hero ke saath shared bhi tha. Isliye har model
+      // ke liye apna material pakka karo aur sirf asal texture hi lagao.
+      if(o.userData.ownMatFor!==it.model.uuid){
+        o.material=o.material.clone();
+        o.userData.ownMatFor=it.model.uuid;
+        o.userData.origMap=(o.material.map&&o.material.map.isTexture)?
+          o.material.map:null;
+      }
       if(nm==='Topmat'){o.material.color.setHex(opts.saree||opts.shirt||0xe74c3c);
-        o.material.map=(L.pattern&&pats[L.pattern])?pats[L.pattern]:o.userData.origMap;
+        o.material.map=(L.pattern&&pats[L.pattern])?pats[L.pattern]:
+          (o.userData.origMap||null);
         o.material.needsUpdate=true;}
       else if(nm==='Bottommat'){o.material.color.setHex(opts.saree||opts.pants||0x34495e);
-        o.material.map=o.userData.origMap;o.material.needsUpdate=true;}
+        o.material.map=o.userData.origMap||null;o.material.needsUpdate=true;}
       else if(nm==='Bodymat'&&opts.skin){
         o.material.color.setHex(0xffffff).lerp(new THREE.Color(opts.skin),0.58);}
       else if(nm==='Hairmat')o.material.color.setHex(L.hair||0x14100c);
@@ -1547,6 +1564,10 @@ function buildPeoplePool(gltf){
   var N=26;   // paas ke 26 log asal style me — phone par halka
   for(var i=0;i<N;i++){
     var model=THREE.SkeletonUtils.clone(gltf.scene);
+    // hero ke accessory clone me copy hue hain — hatao, har ek ke apne lagenge
+    var _junk=[];
+    model.traverse(function(o){if(o.userData&&o.userData.isAccessory)_junk.push(o);});
+    _junk.forEach(function(o){if(o.parent)o.parent.remove(o);});
     var sc=1.96/3.78;
     model.scale.set(sc,sc,sc);
     var wrap=new THREE.Group();wrap.add(model);wrap.visible=false;
@@ -1644,10 +1665,14 @@ function updatePeoplePool(dt){
     it.mixer.update(dt);
     it.person.getWorldPosition(_pv);
     it.wrap.position.copy(_pv);
-    // baithne wale stool par: model thoda neeche taaki pair zameen par lagein
+    // baithne wale bench/stool PAR baithein, andar na ghusein
+    // (user screenshot 1 Jan 21:38: bachche desk ke andar ghuse the).
+    // Sit animation me koolha khade hone ke muqable ~0.65 unit par hota
+    // hai; purana -0.42 neeche karne se koolha bench se bahut neeche
+    // chala jata tha. Ab halka upar rakho taaki shareer bench par dikhe.
     var kind=personAnimKind(it.person);
     if(kind==='sit'){var _po=it.person.userData.opts||{};
-      it.wrap.position.y-=0.42*(_po.scale||1)*((_po.look&&_po.look.hF)||1);}
+      it.wrap.position.y+=0.14*(_po.scale||1)*((_po.look&&_po.look.hF)||1);}
     it.person.getWorldQuaternion(_pq);
     _pe.setFromQuaternion(_pq,'YXZ');
     it.wrap.rotation.y=_pe.y;
@@ -2975,7 +3000,7 @@ tap(document.getElementById('btnAction2'),function(){if(shopAction2)shopAction2(
 function enterShop(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;heroPos.x=0;heroPos.z=5.4;heroHeading=Math.PI;
-  camHeading=Math.PI;camPos.set(0,SHOP_Y+2.5,5.4+2.4);
+  camHeading=Math.PI;camPos.set(0,SHOP_Y+3.05,5.4+4.8);
   setShopAction(null);setShopAction2(null);
   showHint('Chai dukaan ke andar — counter par jao, CHAI PIYO dabao. Darwaze se BAHAR');
 }
@@ -3303,7 +3328,7 @@ window.__heroBookRef=heroBook;
           look:{hairStyle:girl?'bun':'normal',beard:false,gamcha:0,pattern:0,
             tie:(si%2?0x7b1a2b:0x1a3a6b),bag:0,
             glasses:(si%4===2),shoe:0x1c1c1c}});
-        st.position.set(cx+(si%2?0.35:-0.35),0.06,rz+1.05);
+        st.position.set(cx+(si%2?0.35:-0.35),0.06,rz+1.28); // desk se peeche, bench par
         st.rotation.y=Math.PI;                                   // board ki taraf
         schoolGroup.add(st);
         st.userData.phase=si*1.37;
@@ -3343,7 +3368,7 @@ function enterSchool(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;insideSchool=true;studyDone=false;
   heroPos.x=SCHOOL_X;heroPos.z=6.6;heroHeading=Math.PI;
-  camHeading=Math.PI;camPos.set(SCHOOL_X,SHOP_Y+2.5,6.6+2.4);
+  camHeading=Math.PI;camPos.set(SCHOOL_X,SHOP_Y+3.05,6.6+4.8);
   setShopAction(null);setShopAction2(null);
   showHint('Classroom ke andar — sir padha rahe hain. Khaali desk par PADHAI KARO, darwaze se BAHAR');
 }
@@ -3361,7 +3386,7 @@ function exitSchool(){
   showHint(dm<=23?'K.R. High School — gaadi paas hai, GAADI CHADHO dabao':
     'K.R. High School — apni gaadi '+dm+' m door hai, peele nishan ki taraf jao');
 }
-var HERO_DESK={x:SCHOOL_X+4.2,z:4.7,seatZ:5.75};
+var HERO_DESK={x:SCHOOL_X+4.2,z:4.7,seatZ:5.98};
 function startStudy(){
   if(studyState)return;
   studyState={t:0,fromX:heroPos.x,fromZ:heroPos.z,pages:0};
@@ -3817,8 +3842,10 @@ function animate(){
   window.__bettiahCam.yaw=lookYaw;window.__bettiahCam.pitch=lookPitch;
   window.__bettiahCam.dragging=camDragId!==null;
   var viewHeading=camHeading+lookYaw;
-  var back=insideShop?2.4:(mode==='car'?8.2+focusSpeed*0.30:5.8);
-  var camH=(mode==='car'?2.55+focusSpeed*0.055:2.7)+lookPitch*back*0.55;
+  // andar camera sahi doori par (user screenshot 1 Jan 21:38: chai
+  // dukaan me character bahut bada, camera bahut paas tha — pehle 2.4)
+  var back=insideShop?4.8:(mode==='car'?8.2+focusSpeed*0.30:5.8);
+  var camH=(insideShop?3.05:(mode==='car'?2.55+focusSpeed*0.055:2.7))+lookPitch*back*0.55;
   if(camH<0.75)camH=0.75;
   if(insideShop)camH+=SHOP_Y;                    // zameen ke andar na jaye
   var tx=focusX-Math.sin(viewHeading)*back,tz=focusZ-Math.cos(viewHeading)*back;
@@ -3829,7 +3856,11 @@ function animate(){
   camPos.x=focusX-Math.sin(viewHeading)*newBack;
   camPos.z=focusZ-Math.cos(viewHeading)*newBack;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
-  if(insideShop){var _cx=(typeof insideSchool!=='undefined'&&insideSchool)?80:0;camPos.x=Math.max(_cx-7.6,Math.min(_cx+7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));}
+  if(insideShop){var _cx=(typeof insideSchool!=='undefined'&&insideSchool)?80:0;camPos.x=Math.max(_cx-7.6,Math.min(_cx+7.6,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));
+    // deewaar ke paas peeche jagah kam ho to camera upar uthao, taaki
+    // character kata/bada na dikhe, poora shareer frame me rahe
+    var _ab=Math.sqrt((camPos.x-focusX)*(camPos.x-focusX)+(camPos.z-focusZ)*(camPos.z-focusZ));
+    if(_ab<back)camPos.y+=(back-_ab)*0.62;}
   camera.position.copy(camPos);
   // speed par halki thartharahat + takkar ka jhatka
   camShake*=Math.exp(-dt*5.5);
@@ -3839,8 +3870,11 @@ function animate(){
   var lookY=(mode==='car'?1.2:1.5)-lookPitch*4.5;
   if(lookY<0.2)lookY=0.2;
   if(insideShop)lookY+=SHOP_Y;
-  camera.lookAt(focusX+Math.sin(viewHeading)*8,lookY,
-                focusZ+Math.cos(viewHeading)*8);
+  // andar nazar character ke paas rakho, 8 unit aage nahi — warna
+  // character screen ke kinare par bada/kata hua dikhta hai
+  var lookAhead=insideShop?1.6:8;
+  camera.lookAt(focusX+Math.sin(viewHeading)*lookAhead,lookY,
+                focusZ+Math.cos(viewHeading)*lookAhead);
   var targetFov=baseFov+(mode==='car'?Math.min(15,focusSpeed*0.9):0);
   if(Math.abs(camera.fov-targetFov)>0.1){
     camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
