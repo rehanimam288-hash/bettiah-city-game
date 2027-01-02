@@ -213,11 +213,12 @@
     <div class="helpText">
       Gaadi: ◀ ▶ arrow se steering, ungli ghumao = camera dekho.<br>
       Paidal: ungli daye-baye ghumao = character usi taraf ghumega. UTRO = paidal chalo, MAP = bada map.<br>
-      Lal Bazar CHAI DUKAAN, school, hospital, station ke alawa 12 ghar bhi khulte hain — family ghar, dukaan, gun store, loot ghar. Chamakte ghere wale darwaze par ANDAR JAO.<br>
+      Map ki HAR building/ghar khulta hai — kisi bhi ghar/dukaan ke darwaze ke paas paidal jao, ANDAR JAO dabao. Andar pura furnished milega: family ghar, dukaan, gun store, loot ghar, office — har ek alag.<br>
       Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
       Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
       🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
       🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit), zone chhota hoga, 24 bot se lado, aakhri zinda = WINNER!<br>
+      🚆 Bettiah Station bada hai — ticket counter se manzil chuno (Narkatiaganj/Muzaffarpur/Patna), train me chadho, khidki wali seat se safar karo, dusre station utro, wapas Bettiah ki train bhi milegi.<br>
       Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me).
     </div>
   </details>
@@ -243,6 +244,16 @@
   <div><span class="bigbtn" id="btnBribe" style="background:#b7790e">💰 PAISA LO — 350 coins</span></div>
   <div><span class="bigbtn" id="btnArrest" style="background:#1a3a6b">⛓ HATHKADI — Check Post le jao</span></div>
   <div class="ctl">Paisa = zyada coins, chor chhoot jayega. Hathkadi = 150 abhi + 250 Check Post par, case band.</div>
+</div></div>
+<div class="overlay" id="ticketChoice" style="display:none"><div class="panel">
+  <h1 style="font-size:30px">🎫 Ticket Ghar</h1>
+  <div class="ctl" id="ticketChoiceText">Kahan jana hai? Manzil chuno, phir train me chadhna.</div>
+  <div><span class="bigbtn destPick" data-dest="Narkatiaganj" style="background:#2e7d32">Narkatiaganj</span>
+  <span class="bigbtn destPick" data-dest="Muzaffarpur" style="background:#1565c0">Muzaffarpur</span></div>
+  <div><span class="bigbtn destPick" data-dest="Patna" style="background:#b03a2e">Patna Junction</span>
+  <span class="bigbtn destPick" data-dest="Bettiah" style="background:#6a1b9a">Bettiah (wapsi)</span></div>
+  <div><span class="smbtn" id="ticketCancel">ABHI NAHI</span></div>
+  <div class="ctl">Ticket lene ke baad platform par train ke darwaze ke paas jao — TRAIN ME CHADHO button aayega.</div>
 </div></div>
 <div id="dropAlt">🪂 Unchai: 0 m</div>
 <div class="overlay" id="battleLobby" style="display:none"><div class="panel">
@@ -864,6 +875,15 @@ function mandir(x,z,name){
   addCollider(x,z,4.4,4.4);
 }
 // ---------- badi imaaraten ----------
+// SAB GHAR KHULENGE (2 Jan user: "pura map ka ghar khulna chahiye aur
+// pura furnished hona chahiye"): har building yaha register hoti hai —
+// mohalla ghar, named building, bazaar dukaan, gaon ghar, ghani kataar
+// wali har building. Interior darwaza khulne par banta hai (procedural,
+// seed se har ghar alag), sirf khula ghar render hota hai = phone smooth.
+var enterableBuildings=[];
+function registerBuilding(x,z,w,d,rot,name,kind){
+  enterableBuildings.push({x:x,z:z,w:w||7,d:d||7,rot:rot||0,
+    name:name||null,kind:kind||null,state:null});}
 function buildingAt(x,z,w,d,h,rotY){
   var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY||0;scene.add(g);
   var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),pick(facadeMats));
@@ -873,7 +893,12 @@ function buildingAt(x,z,w,d,h,rotY){
   if(rnd()<0.45){var tank=new THREE.Mesh(new THREE.CylinderGeometry(0.95,0.95,1.25,12),mat(0x1a1a1a));
     tank.position.set(w*0.26,h+1.1,0);tank.castShadow=true;g.add(tank);} // kaali paani tanki
   else if(rnd()<0.5)box(-w*0.24,h+0.85,0,1.9,1.1,1.9,concreteMat,g);
+  box(0,1.25,d/2+0.08,1.5,2.5,0.16,0x4a2f1d,g);            // darwaza
+  box(0.55,1.25,d/2+0.2,0.13,0.13,0.13,0xffd54f,g);        // kundi
+  box(-w*0.28,h*0.62,d/2+0.08,1.3,1.4,0.14,0x2c5f7c,g);    // khidki
+  box(w*0.28,h*0.62,d/2+0.08,1.3,1.4,0.14,0x2c5f7c,g);
   addCollider(x,z,w/2+0.3,d/2+0.3);
+  registerBuilding(x,z,w,d,rotY||0,null,'family');
   return g;
 }
 function namedBuilding(lat,lon,w,h,d,name,bg,rotY,offX,offZ){
@@ -886,13 +911,35 @@ function namedBuilding(lat,lon,w,h,d,name,bg,rotY,offX,offZ){
   var sg=bigSign(name,bg,Math.min(w+4,24));sg.position.set(0,h-1.3,d/2+0.15);g.add(sg);
   box(0,1.4,d/2+0.1,w*0.5,2.8,0.25,0x2b2b2b,g);
   addCollider(x,z,w/2+0.4,d/2+0.4);
+  registerBuilding(x,z,w,d,rotY||0,name,
+    /HOTEL|SWEETS|MARKET|CENTRE|HONDA/.test(name)?'dukaan':'office');
   return g;
 }
 // Station + train + patri
 (function(){var p=place('Bettiah Station');var g=new THREE.Group();g.position.set(p.x,0,p.z);scene.add(g);
-  box(0,4,-13,54,8,11,pick(facadeMats),g);box(0,8.4,-13,56,0.9,13,0x8d3b2f,g);
-  var sg=bigSign('BETTIAH STATION','#b03a2e',30);sg.position.set(0,6.2,-7.3);g.add(sg);
-  box(0,0.35,-3,62,0.7,7,concreteMat,g);
+  // BADA STATION (user: station itna chhota kyun hai) — lambi building,
+  // waiting hall + ticket ghar ke hisse, lamba platform, foot overbridge,
+  // Platform 2 dusri taraf. Asal jagah wahi, sirf aakar bada.
+  box(0,4.5,-14,118,9,12,pick(facadeMats),g);box(0,9.4,-14,122,0.9,14,0x8d3b2f,g);
+  box(-42,3.4,-14,30,6.8,13,0xf3e2c7,g);box(42,3.4,-14,30,6.8,13,0xe8dcc4,g);
+  var sg=bigSign('BETTIAH JUNCTION','#b03a2e',44);sg.position.set(0,7.2,-7.85);g.add(sg);
+  var sgW=bigSign('WAITING HALL','#1565c0',22);sgW.position.set(-42,5.6,-7.35);g.add(sgW);
+  var sgT=bigSign('TICKET GHAR','#1a5276',22);sgT.position.set(42,5.6,-7.35);g.add(sgT);
+  for(var wi=-54;wi<=54;wi+=6){box(wi,2.6,-7.9,3.4,3.2,0.18,0x2c5f7c,g);
+    box(wi,6.4,-7.9,3.0,1.6,0.18,0x9fd4f5,g);}
+  box(0,0.35,-3,150,0.7,8,concreteMat,g);                 // Platform 1 lamba
+  box(0,5.6,-3,150,0.35,9,0x8d3b2f,g);                    // platform shed
+  for(var pi=-72;pi<=72;pi+=12)box(pi,2.8,-6.2,0.5,5.6,0.5,0x607d8b,g);
+  box(0,0.35,-17,150,0.7,7,concreteMat,g);                // Platform 2
+  box(0,5.2,-17,120,0.3,7.5,0x546e7a,g);
+  for(var pj=-60;pj<=60;pj+=15)box(pj,2.6,-19.5,0.45,5.2,0.45,0x607d8b,g);
+  var sg2=bigSign('PLATFORM 2','#37474f',20);sg2.position.set(-30,4.2,-13.4);g.add(sg2);
+  // foot overbridge: seedhi + pul + jaali
+  box(34,6.4,-10,3.2,0.4,22,0x78909c,g);
+  box(32.6,7.3,-10,0.18,1.5,22,0x455a64,g);box(35.4,7.3,-10,0.18,1.5,22,0x455a64,g);
+  for(var st2=0;st2<8;st2++){box(34,0.5+st2*0.75,3.5-st2*0.9,3.0,0.35,1.0,0x90a4ae,g);
+    box(34,0.5+st2*0.75,-23.5+st2*0.9,3.0,0.35,1.0,0x90a4ae,g);}
+  var sgB=bigSign('FOOT OVERBRIDGE','#37474f',18);sgB.position.set(34,8.6,-10);g.add(sgB);
   [-1.05,1.05].forEach(function(off){box(0,0.14,4+off,260,0.16,0.28,0x666666,g);});
   for(var i=-128;i<130;i+=3.4)box(i,0.07,4,0.55,0.1,3.4,0x6e4a2f,g);
   var cols=[0x2e5fa3,0x2e5fa3,0xc0392b,0x2e5fa3,0x2e5fa3,0x2e5fa3];
@@ -900,8 +947,8 @@ function namedBuilding(lat,lon,w,h,d,name,bg,rotY,offX,offZ){
     box(cx,2.1,4,16,3.4,3.4,cols[c],g);box(cx,4.05,4,16,0.5,3.6,0xeeeeee,g);
     box(cx,0.95,4,15.6,0.5,3.5,0xf39c12,g);box(cx,0.42,4,14.6,0.62,3.1,0x222222,g);
     for(var wn=0;wn<6;wn++)box(cx-6+wn*2.4,2.7,5.75,1.4,1.1,0.1,0x1a2a3a,g);}
-  board(p.x-58,p.z+28,'BETTIAH STATION','#b03a2e',24,7,0);
-  addCollider(p.x,p.z-13,28,6.5);addCollider(p.x,p.z+4,70,3.2);
+  board(p.x-88,p.z+28,'BETTIAH JUNCTION','#b03a2e',30,7,0);
+  addCollider(p.x,p.z-14,61,7);addCollider(p.x,p.z+4,78,3.2);addCollider(p.x,p.z-17,76,4);
 })();
 // New Bus Stand + busein
 (function(){var p=place('New Bus Stand, Hathikhana');var g=new THREE.Group();g.position.set(p.x+24,0,p.z);scene.add(g);
@@ -1065,7 +1112,9 @@ function shopRowLL(pts,stepUnits){
         box(0,body.geometry.parameters.height+0.25,0,9.5,0.5,8.2,pick(roofMats),g);
         var sg=bigSign(sh[0],sh[1],11);sg.position.set(0,body.geometry.parameters.height-1.1,3.85);g.add(sg);
         var awn=box(0,2.9,4.6,8,0.15,2,0xe67e22,g);awn.rotation.x=0.22;
+        box(0,1.25,3.82,1.6,2.5,0.16,0x4a2f1d,g);
         addCollider(sx,sz,5.2,5.2);
+        registerBuilding(sx,sz,9,7.5,g.rotation.y,sh[0],'dukaan');
       });
     }
   }
@@ -1192,7 +1241,9 @@ function villageEdge(lat,lon,name){
     m.position.set(hx,h/2,hz);m.castShadow=true;m.receiveShadow=true;scene.add(m);
     var roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.78,2.6,4),pick(roofMats));
     roof.position.set(hx,h+1.3,hz);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);
-    addCollider(hx,hz,w/2+0.4,d/2+0.4);}
+    box(hx,1.15,hz+d/2+0.08,1.4,2.3,0.16,0x4a2f1d);
+    addCollider(hx,hz,w/2+0.4,d/2+0.4);
+    registerBuilding(hx,hz,w,d,0,null,'family');}
   LANDMARKS.push({name:name,x:p.x,z:p.z});
 }
 villageEdge(26.8240,84.4980,'CHANPATIA TARAF');
@@ -1245,7 +1296,7 @@ var denseList=[],denseStats={front:0,second:0,candidates:0,drawCalls:0};
       sagar=place('Sagar Pokhra'),uttar=place('Uttarwari Pokhra, Chawani'),
       stad=place('Maharaja Stadium, Bada Ramana'),kohda=place('Kohda Nadi, K.R. School paas');
   function excluded(x,z){
-    if(Math.abs(x-stn.x)<66&&z>stn.z-24&&z<stn.z+16)return true;      // station + patri
+    if(Math.abs(x-stn.x)<96&&z>stn.z-30&&z<stn.z+16)return true;      // station + patri
     var dh=Math.sqrt((x-hari.x)*(x-hari.x)+(z-hari.z)*(z-hari.z));
     if(dh<17)return true;                                            // Hariwatika gol chowk
     var es=((x-sagar.x)/62)*((x-sagar.x)/62)+((z-sagar.z)/46)*((z-sagar.z)/46);
@@ -1305,7 +1356,7 @@ var denseList=[],denseStats={front:0,second:0,candidates:0,drawCalls:0};
       sign:(!secondRow&&drnd()<(score>0.6?0.8:0.45))?
         Math.floor(drnd()*shopNames.length):-1,
       awning:(!secondRow&&drnd()<0.62)?dpick(awningCols):0,
-      door:secondRow?0:dpick(doorCols),
+      door:dpick(doorCols),
       balcony:drnd()<0.42,tank:drnd()<0.38};
     denseList.push(item);
     var key=gridKey(x,z);(grid[key]=grid[key]||[]).push(item);
@@ -1420,6 +1471,9 @@ var denseList=[],denseStats={front:0,second:0,candidates:0,drawCalls:0};
         it.z-Math.sin(it.rot)*it.w*0.28);
       dm.rotation.y=it.rot;dm.scale.set(1,1,1);},true,false);
   window.__denseBuildings=denseStats;
+  denseList.forEach(function(it){
+    registerBuilding(it.x,it.z,it.w,it.d,it.rot,
+      it.sign>=0?shopNames[it.sign][0]:null,null);});
 })();
 // kheton me ped + sadak kinare ped (phailaav dikhe)
 for(var tr=0;tr<330;tr++){
@@ -4892,6 +4946,14 @@ function updateShop(dt,elapsed){
       if(typeof gharDoorNear==='function'){var _gd2=gharDoorNear();
         if(_gd2){setShopAction(GHAR_META[_gd2.type].label+' — '+_gd2.name+' ANDAR JAO',
           (function(dd){return function(){enterGhar(dd);};})(_gd2));return;}}
+      if(typeof procBuildingNear==='function'){var _pb=procBuildingNear();
+        if(_pb){if(procRing){procRing.visible=true;
+            procRing.position.set(_pb.front.x,0.18,_pb.front.z);
+            procRing.material.color.setHex(GHAR_META[_pb.type].ring);}
+          setShopAction(GHAR_META[_pb.type].label+' — '+_pb.doorName+' ANDAR JAO',
+            (function(bb){return function(){enterProcBuilding(bb);};})(_pb));
+          return;}
+        if(procRing)procRing.visible=false;}
     }
     setShopAction(null);setShopAction2(null);return;
   }
@@ -6443,7 +6505,7 @@ window.__heroTicketRef=heroTicket;
   box(10.5,2.5,8.02,3.6,1.9,0.16,basic(0x22384a),stationGroup);   // khidki
   for(var bar=0;bar<5;bar++)
     box(9.3+bar*0.6,2.5,7.92,0.07,1.9,0.07,0x9aa5ad,stationGroup);
-  var tickSign=bigSign('TICKET — 20 coins','#1a5276',6);
+  var tickSign=bigSign('TICKET GHAR','#1a5276',6);
   tickSign.position.set(10.5,3.85,7.95);tickSign.rotation.y=Math.PI;
   stationGroup.add(tickSign);
   var clerk=person({shirt:0x5dade2,pants:0x263238,eyes:true,skin:0xc68863,
@@ -6739,12 +6801,14 @@ function enterStation(){
   heroPos.x=STN_X;heroPos.z=3.4;heroHeading=Math.PI;
   camHeading=Math.PI;camPos.set(STN_X,SHOP_Y+3.05,3.4+4.8);
   setShopAction(null);setShopAction2(null);
-  showHint(trainPhase==='khadi'?
-    'Platform ke andar — train khadi hai. Ticket khidki se TICKET LO, thele se CHAI PIYO':
-    'Platform ke andar — train aa rahi hai, patri se door khade raho. TICKET LO / CHAI PIYO');
+  updateStationSigns();
+  showHint(trainJourney.city+' Station — bada platform hai. Ticket counter se manzil ka TICKET LO, phir train me chadho. Waiting hall paschim taraf hai');
 }
 function exitStation(){
   if(!insideStation)return;
+  if(trainJourney.city!=='Bettiah'){
+    showHint('Ye '+trainJourney.city+' hai bro — bahar Bettiah nahi hai. Counter se Bettiah wapsi ki ticket lo, train se wapas chalo');
+    return;}
   insideShop=false;insideStation=false;shopExitCd=3;
   stationState=null;heroTicket.visible=false;heroGlass.visible=false;
   heroPos.x=shopReturn.x;heroPos.z=shopReturn.z;
@@ -6770,7 +6834,7 @@ function startStationAction(kind,cost){
   showHint(kind==='ticket'?'Ticket khidki par ticket le raha hai...':
     'Thele ki chai pi raha hai...');
 }
-function buyTicket(){startStationAction('ticket',20);}
+function buyTicket(){openTicketChoice();}
 function buyPlatformChai(){startStationAction('chai',10);}
 function updateStationAction(dt,elapsed){
   if(!stationState)return false;
@@ -6818,8 +6882,12 @@ function updateStationAction(dt,elapsed){
   }else{
     stationState=null;heroTicket.visible=false;heroGlass.visible=false;
     playSfx('success',0.6);
+    if(e.kind==='ticket'){trainJourney.ticket=trainJourney.pendingDest||'Patna';
+      trainJourney.pendingDest=null;heroTicket.visible=true;
+      if(stationPeople.detail&&stationPeople.detail.board)
+        stationPeople.detail.board.last='';}
     showBanner((e.kind==='ticket'?
-      'Ticket mil gaya!<br><span style="font-size:20px">Patna Express 19:40 — Platform 1, coins bache '+coins+'</span>':
+      'Ticket mil gaya — '+trainJourney.ticket+'!<br><span style="font-size:20px">Platform 1 par train ke darwaze ke paas jao, TRAIN ME CHADHO dabao. Coins bache '+coins+'</span>':
       'Chai pi li!<br><span style="font-size:20px">coins bache '+coins+'</span>'),2000);
   }
   return true;
@@ -6841,6 +6909,7 @@ function trainSeeti(long){
 }
 function updateStation(dt,elapsed){
   if(stationCd>0)stationCd-=dt;
+  if(updateJourney(dt,elapsed))return;
   if(stationPeople.detail){var _td=stationPeople.detail;
     _td.fans.forEach(function(fn){fn.rotation.y+=dt*9;});
     _td.pigeons.forEach(function(pg){
@@ -6856,8 +6925,8 @@ function updateStation(dt,elapsed){
       bg2.fillStyle='#10181f';bg2.fillRect(0,0,384,104);
       bg2.textAlign='center';
       bg2.fillStyle='#ffd54f';bg2.font='bold 34px Arial';
-      bg2.fillText(trainPhase==='khadi'?'PATNA EXP — PLATFORM 1':
-        trainPhase==='nikalti'?'PATNA EXP CHAL PADI':
+      bg2.fillText(trainPhase==='khadi'?((trainJourney.ticket||'PATNA').toUpperCase()+' EXP — PLATFORM 1'):
+        trainPhase==='nikalti'?((trainJourney.ticket||'PATNA').toUpperCase()+' EXP CHAL PADI'):
         trainPhase==='khaali'?'AGLI TRAIN JALDI AAYEGI':
         'TRAIN AA RAHI HAI',192,46);
       bg2.fillStyle='#9fd4f5';bg2.font='bold 24px Arial';
@@ -6875,17 +6944,17 @@ function updateStation(dt,elapsed){
     if(trainT>26){trainPhase='nikalti';trainT=0;trainSeeti(true);
       showHint('Train chal padi!');}
   }else if(trainPhase==='nikalti'){
-    var nk=Math.min(1,trainT/8);trainX=44*nk*nk;          // dheere tez hoti hai
+    var nk=Math.min(1,trainT/9);trainX=112*nk*nk;          // dheere tez hoti hai
     if(nk>=1){trainPhase='khaali';trainT=0;
       if(stationPeople.annSign)stationPeople.annSign.visible=false;
       if(stationPeople.annSign2)stationPeople.annSign2.visible=true;}
   }else if(trainPhase==='khaali'){
-    trainX=60;
+    trainX=140;
     if(trainT>10){trainPhase='aati';trainT=0;trainSeeti(false);chime();
       showHint('Ghoshna: train platform 1 par aa rahi hai');}
   }else if(trainPhase==='aati'){
     var ak=Math.min(1,trainT/9);
-    trainX=-44*(1-ak)*(1-ak);                             // dheere rukti hai
+    trainX=-112*(1-ak)*(1-ak);                             // dheere rukti hai
     if(ak>=1){trainPhase='khadi';trainT=0;trainWarned=false;trainX=0;
       if(stationPeople.annSign)stationPeople.annSign.visible=true;
       if(stationPeople.annSign2)stationPeople.annSign2.visible=false;
@@ -6928,7 +6997,7 @@ function updateStation(dt,elapsed){
   var ku=stationPeople.kulie,kuu=ku.userData;
   stationPeople.kulieT+=dt*0.055;
   var kt=stationPeople.kulieT%2;
-  var kx=kt<1?-8+kt*16:8-(kt-1)*16;
+  var kx=kt<1?-30+kt*60:30-(kt-1)*60;
   var kdx=STN_X+kx-heroPos.x,kdz=2.6-heroPos.z;
   if(!stationState&&kdx*kdx+kdz*kdz<1.69)stationPeople.kulieT-=dt*0.055;
   else{ku.position.x=kx;ku.rotation.y=kt<1?Math.PI/2:-Math.PI/2;}
@@ -7049,11 +7118,29 @@ function updateStation(dt,elapsed){
   // darwaza = bahar; ticket counter = ticket; chai thela = chai
   var lx=heroPos.x-STN_X;
   if(heroPos.z>5.9&&Math.abs(lx)<2.2){
-    setShopAction('BAHAR JAO',exitStation);setShopAction2(null);
-  }else if(lx>8.2&&heroPos.z>3.4){
-    setShopAction('TICKET LO — 20 coins',buyTicket);setShopAction2(null);
-  }else if(lx<-8.2&&heroPos.z>3.4){
+    setShopAction(trainJourney.city==='Bettiah'?'BAHAR JAO':
+      'BAHAR? YE '+trainJourney.city.toUpperCase()+' HAI',exitStation);
+    setShopAction2(null);
+  }else if(lx>6.5&&lx<15.5&&heroPos.z>3.2){
+    setShopAction(trainJourney.ticket?
+      '🎫 TICKET HAI — '+trainJourney.ticket+' • train darwaze par jao':
+      '🎫 TICKET LO — manzil chuno',buyTicket);
+    setShopAction2(null);
+  }else if(lx<-6.5&&lx>-15.5&&heroPos.z>3.2){
     setShopAction('CHAI PIYO — 10 coins',buyPlatformChai);setShopAction2(null);
+  }else if(heroPos.z<0.6&&trainPhase==='khadi'){
+    if(trainJourney.ticket){
+      setShopAction('🚆 TRAIN ME CHADHO — '+trainJourney.ticket,boardTrain);
+      setShopAction2(null);
+    }else{
+      setShopAction('🎫 PEHLE TICKET LO — counter poorab taraf',buyTicket);
+      setShopAction2(null);}
+  }else if(lx<-24&&lx>-43&&heroPos.z>1.2){
+    setShopAction('WAITING HALL — BAITHO',function(){
+      heroPos.x=STN_X-33.5;heroPos.z=5.55;heroHeading=Math.PI;
+      trainJourney.sitting=7;
+      showHint('Waiting hall me baithe ho — TV par train khabar chal rahi hai');});
+    setShopAction2(null);
   }else{setShopAction(null);setShopAction2(null);}
 }
 window.__bettiahStation={get inside(){return insideStation;},
@@ -7069,6 +7156,475 @@ try{if(new URLSearchParams(location.search).get('station')){
   gameStarted=true;mode='foot';hero.visible=true;
   document.getElementById('startScreen').style.display='none';
   heroPos.x=stationDoor.x;heroPos.z=stationDoor.z;enterStation();}}catch(e){}
+
+
+
+// =====================================================================
+// 2 JAN — BADA STATION + TRAIN SAFAR (user: "station itna chhota kyun
+// hai, ticket le raha hai to train me chadhna chahiye na, aur kahan
+// jana hai kidhar train se safar")
+// Platform 29 -> 92 unit lamba (7 dabbe), waiting hall, ticket ghar,
+// khana stall, foot overbridge, Platform 2. Ticket par manzil chuno
+// (Narkatiaganj/Muzaffarpur/Patna/Bettiah wapsi) -> train me chadho ->
+// khidki wali seat -> safar, beech ke station, chai wala, TTE ->
+// dusre station utro -> wapas Bettiah ki train bhi wahi se milegi.
+// =====================================================================
+var TRAIN_ROUTES={
+ 'Bettiah|Narkatiaganj':{price:40,dur:38,stops:['Chanpatia','Bagaha Road']},
+ 'Bettiah|Muzaffarpur':{price:80,dur:58,stops:['Sagauli','Motihari','Chakia']},
+ 'Bettiah|Patna':{price:120,dur:78,stops:['Sagauli','Motihari','Muzaffarpur','Samastipur','Hajipur']},
+ 'Muzaffarpur|Patna':{price:60,dur:45,stops:['Samastipur','Hajipur']},
+ 'Narkatiaganj|Muzaffarpur':{price:100,dur:65,stops:['Chanpatia','Bettiah','Sagauli','Motihari']},
+ 'Narkatiaganj|Patna':{price:140,dur:85,stops:['Bettiah','Sagauli','Motihari','Muzaffarpur','Hajipur']}
+};
+function trainRoute(a,b){
+  if(a===b)return null;
+  return TRAIN_ROUTES[a+'|'+b]||TRAIN_ROUTES[b+'|'+a]||{price:80,dur:60,stops:[]};
+}
+var trainJourney={city:'Bettiah',ticket:null,pendingDest:null,from:null,dest:null,
+  inCoach:false,boarding:null,t:0,dur:60,stops:[],stopIdx:0,arrived:false,
+  chaiT:0,sitting:0,coachX:1600,scenery:[],fans:[],tte:null,chaiWala:null,
+  passStation:null,passSign:null};
+(function bigStation(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  var G=stationGroup;
+  // purani side deewaren / tunnel munh door hatao (platform lamba hua)
+  G.children.slice().forEach(function(m){
+    if(!m.geometry||!m.geometry.parameters)return;
+    var gp=m.geometry.parameters;
+    if(Math.abs(Math.abs(m.position.x)-14.2)<0.01&&Math.abs(m.position.z-2.8)<0.01)
+      m.position.x=m.position.x<0?-45.2:45.2;
+    if(Math.abs(Math.abs(m.position.x)-19.5)<0.01&&Math.abs(m.position.z+5.4)<0.01)
+      m.position.x=m.position.x<0?-58:58;
+    if(Math.abs(Math.abs(m.position.x)-14.0)<0.01&&gp.height<1.4)
+      m.position.x=m.position.x<0?-44.9:44.9;
+  });
+  // lamba platform + patri + shed + deewaren (92 unit = 230 m)
+  box(0,-0.17,1,92,0.3,15,basic(0xb8b0a0),G);
+  box(0,0.015,-2.9,91,0.05,0.45,basic(0xf7c948),G);
+  box(0,-0.13,-5.6,92,0.24,5.6,0x4a4a4a,G);
+  box(0,0.08,-4.5,91.6,0.12,0.16,0x9aa5ad,G);
+  box(0,0.08,-6.3,91.6,0.12,0.16,0x9aa5ad,G);
+  for(var sl=-45;sl<46;sl+=1.6)box(sl,0.03,-5.4,0.5,0.08,2.6,0x6e4a2f,G);
+  box(0,2.1,8.28,92,4.5,0.35,basic(0xe8dcc4),G);
+  box(0,2.1,-8.48,92,4.5,0.35,basic(0x5a6a7a),G);
+  box(0,4.68,2.6,92,0.3,12.4,basic(0x8d3b2f),G);
+  for(var wx=-42;wx<=42;wx+=7){               // building khidki/darwaze
+    box(wx,2.7,8.05,3.6,2.0,0.14,basic(0x9fd4f5),G);
+    box(wx,1.35,8.05,1.5,2.7,0.14,0x5d4037,G);}
+  [-38.5,-27.5,-16.5,16.5,27.5,38.5].forEach(function(px){
+    box(px,2.25,-1.0,0.42,4.5,0.42,0x607d8b,G);
+    box(px,0.25,-1.0,0.8,0.5,0.8,0x455a64,G);
+    stationPeople.pillars.push(px);
+    box(px,4.4,2.2,2.6,0.12,0.4,basic(0xffffff),G);});
+  // sheher ka bada board (manzil ke hisaab se badalta hai)
+  var cityCv=document.createElement('canvas');cityCv.width=768;cityCv.height=112;
+  var cityTex=new THREE.CanvasTexture(cityCv);
+  var citySign=new THREE.Mesh(new THREE.PlaneGeometry(19,2.77),
+    new THREE.MeshBasicMaterial({map:cityTex}));
+  citySign.position.set(0,3.95,7.9);citySign.rotation.y=Math.PI;G.add(citySign);
+  trainJourney.cityCv=cityCv;trainJourney.cityTex=cityTex;
+  // ---- WAITING HALL (paschim hissa, sheeshe wali deewaar, khula darwaza) ----
+  box(-40.5,1.5,1.6,3,3,0.18,basic(0x9fd4f5),G);
+  box(-26.5,1.5,1.6,3,3,0.18,basic(0x9fd4f5),G);
+  box(-33.5,3.25,1.6,17,0.5,0.2,0x1565c0,G);
+  var whSign=bigSign('WAITING HALL','#1565c0',9);
+  whSign.position.set(-33.5,3.25,1.45);whSign.rotation.y=Math.PI;G.add(whSign);
+  box(-33.5,0.03,4.7,16.5,0.06,6.2,0x8e6b4a,G);          // hall farsh
+  for(var ch=0;ch<8;ch++){var chx=-39.5+ch*1.75;
+    box(chx,0.55,5.6,1.35,0.14,1.1,0x2471a3,G);
+    box(chx,1.05,6.12,1.35,0.9,0.12,0x1a5276,G);
+    box(chx,0.28,5.6,0.14,0.56,0.9,0x455a64,G);}
+  box(-33.5,2.5,7.95,4.6,2.0,0.14,basic(0x1c262e),G);    // TV
+  box(-33.5,2.5,7.86,4.2,1.7,0.06,basic(0x2e9e4f),G);
+  var tvSign=bigSign('TRAIN KHABAR','#1a5276',4.0);
+  tvSign.position.set(-33.5,2.5,7.8);tvSign.rotation.y=Math.PI;G.add(tvSign);
+  // ---- TICKET GHAR hissa (poorab) + KHANA stall ----
+  var tgSign=bigSign('TICKET GHAR','#1a5276',10);
+  tgSign.position.set(21,3.9,7.9);tgSign.rotation.y=Math.PI;G.add(tgSign);
+  box(21,0.62,6.7,9,1.24,1.4,0x37474f,G);
+  box(21,1.3,6.7,9.4,0.14,1.7,0x546e7a,G);
+  for(var tw=0;tw<3;tw++)box(18.2+tw*2.8,2.5,8.02,2.0,1.9,0.14,basic(0x22384a),G);
+  box(31,0.78,6.3,5.2,1.15,1.6,0x7a4a21,G);
+  box(31,1.42,6.3,5.6,0.14,1.9,0xa06a35,G);
+  box(31,2.75,6.3,6.0,0.14,2.5,0x2e7d32,G);
+  var khSign=bigSign('KHANA — SAMOSA','#2e7d32',6.4);
+  khSign.position.set(31,2.2,5.35);khSign.rotation.y=Math.PI;G.add(khSign);
+  for(var sm=0;sm<8;sm++)box(29.2+sm*0.52,1.62,5.95,0.4,0.24,0.4,0xe8a33d,G);
+  // ---- foot overbridge + Platform 2 (patri ke paar) ----
+  box(34,4.9,-9.5,3.0,0.35,15,0x78909c,G);
+  box(32.6,5.8,-9.5,0.16,1.4,15,0x455a64,G);
+  box(35.4,5.8,-9.5,0.16,1.4,15,0x455a64,G);
+  for(var fb=0;fb<7;fb++)box(34,0.4+fb*0.68,-1.2-fb*0.55,2.8,0.3,0.8,0x90a4ae,G);
+  var fbSign=bigSign('FOOT OVERBRIDGE','#37474f',8);
+  fbSign.position.set(34,6.9,-4);G.add(fbSign);
+  box(0,-0.17,-16.5,92,0.3,7,basic(0xa89c88),G);
+  box(0,0.015,-13.4,91,0.05,0.45,basic(0xf7c948),G);
+  box(0,4.35,-17.5,80,0.28,7,0x546e7a,G);
+  for(var p2=-36;p2<=36;p2+=12)box(p2,2.15,-19.6,0.42,4.3,0.42,0x607d8b,G);
+  var p2Sign=bigSign('PLATFORM 2','#37474f',9);
+  p2Sign.position.set(-18,3.6,-13.2);G.add(p2Sign);
+  // ---- bench + log poore platform par ----
+  function bench2(bx,bz){
+    box(bx,0.52,bz,4.4,0.16,1.0,0xa06a35,G);
+    box(bx,1.08,bz+0.52,4.4,0.85,0.14,0x8a5a2b,G);
+    box(bx-1.9,0.26,bz,0.18,0.52,0.9,0x6d4c2f,G);
+    box(bx+1.9,0.26,bz,0.18,0.52,0.9,0x6d4c2f,G);}
+  bench2(-20,4.8);bench2(20,4.8);bench2(-20,-16.8);bench2(14,-16.8);
+  function person2(o,x,z,rotY,sit){
+    var p=makePerson(o);p.position.set(x,sit?0.06:0,z);p.rotation.y=rotY;
+    G.add(p);stationPeople.all.push(p);
+    if(sit)poseSit(p.userData);
+    return p;}
+  var looks=[{shirt:0xe67e22,pants:0x34495e},{shirt:0x2980b9,pants:0x263238},
+    {shirt:0x27ae60,pants:0x5d4037},{shirt:0x8e44ad,pants:0x2c3e50},
+    {shirt:0xc0392b,pants:0x34495e},{shirt:0xf1c40f,pants:0x263238}];
+  // waiting hall me baithe yatri
+  [-38.2,-34.7,-31.2,-27.7].forEach(function(x,i){
+    person2(Object.assign({eyes:true,skin:[0xa96b45,0xc68863,0xd9a066,0x8a5a3b][i],
+      look:{hairStyle:i===2?'bun':'normal',beard:i===0,gamcha:0,bag:0,pattern:i,shoe:0x263238}},
+      looks[i%6]),x,5.55,Math.PI,true);
+    box(x+0.85,0.42,5.2,0.8,0.84,0.4,[0x7d3c98,0x1565c0,0xc0392b,0x27ae60][i],G);});
+  // platform par khade/baithe samooh
+  [[-21.2,4.72,1],[-18.8,4.72,1],[19.0,4.72,1],[21.4,4.72,1]].forEach(function(q,i){
+    person2(Object.assign({eyes:true,skin:0xc68863,
+      look:{hairStyle:'normal',beard:i%2===0,gamcha:0,bag:0,pattern:i,shoe:0x263238}},
+      looks[(i+2)%6]),q[0],q[1],Math.PI,!!q[2]);});
+  [[-24,0.6],[-23,0.2],[24,0.8],[25.2,0.3],[38,2.5],[-38,0.4]].forEach(function(q,i){
+    person2(Object.assign({eyes:true,skin:[0xa96b45,0xd9a066][i%2],
+      look:{hairStyle:i===3?'bun':'normal',beard:i%2===0,gamcha:i===1?0xf7c948:0,
+        bag:i===4?0xe67e22:0,pattern:i%4,shoe:0x263238}},
+      looks[i%6]),q[0],q[1],Math.PI,false);
+    box(q[0]+0.8,0.42,q[1]+0.3,0.85,0.84,0.42,looks[(i+3)%6].shirt,G);});
+  // Platform 2 par intezaar karte log
+  [[-21,-16.7,1],[-18.8,-16.7,1],[13,-16.7,1],[16,-15.6,0],[-8,-15.4,0]].forEach(function(q,i){
+    person2(Object.assign({eyes:true,skin:0xa96b45,
+      look:{hairStyle:'normal',beard:false,gamcha:0,bag:0,pattern:i%3,shoe:0x263238}},
+      looks[(i+1)%6]),q[0],q[1],0,!!q[2]);});
+  // ticket ghar ki line + khana stall wala
+  [18.2,21,23.8].forEach(function(x,i){
+    person2(Object.assign({eyes:true,skin:0xc68863,
+      look:{hairStyle:'normal',beard:i===1,gamcha:0,bag:0,pattern:i,shoe:0x263238}},
+      looks[(i+4)%6]),x,5.0,0,false);});
+  person2({shirt:0xffffff,pants:0x5d4037,kurta:true,eyes:true,skin:0x8a5a3b,
+    look:{hairStyle:'normal',beard:true,gamcha:0xffffff,bag:0,pattern:0,shoe:0x5d4037}},
+    31,7.35,Math.PI,false);
+  // ---- TRAIN lambi: 4 dabbe aur (kul 7 dabbe) ----
+  var train=stationPeople.train;
+  if(train){
+    train.children.slice().forEach(function(m){
+      if(m.position.x===14.3||m.position.x===14.45)m.position.x=33.7;
+      if(m.position.x===-14.3)m.position.x=-33.7;});
+    [-28.8,-19.2,19.2,28.8].forEach(function(cx,ci){
+      var col=ci%2?0xc0392b:0x2e5fa3;
+      box(cx,2.05,-5.4,9.2,3.1,3.2,col,train);
+      box(cx,3.85,-5.4,9.4,0.5,3.5,0xeeeeee,train);
+      box(cx,1.15,-3.78,9.2,0.55,0.06,0xf39c12,train);
+      box(cx,0.62,-3.82,9.2,0.35,0.06,0x263238,train);
+      for(var wn=0;wn<6;wn++)
+        box(cx-3.4+wn*1.36,2.6,-3.77,1.0,0.95,0.07,basic(0xcfeaff),train);
+      [-3.6,3.6].forEach(function(dx){
+        box(cx+dx,1.78,-3.76,1.15,2.55,0.08,0x263238,train);
+        box(cx+dx,2.55,-3.72,0.8,0.8,0.06,basic(0xcfeaff),train);
+        box(cx+dx,0.32,-3.55,1.2,0.22,0.55,0x78909c,train);});
+      box(cx-3,0.35,-5.4,2.2,0.7,2.6,0x222222,train);
+      box(cx+3,0.35,-5.4,2.2,0.7,2.6,0x222222,train);
+      var dest=bigSign('BETTIAH — PATNA','#f7c948',4.6);
+      dest.position.set(cx,3.32,-3.74);train.add(dest);
+      var cn=bigSign('S'+(ci+4),'#263238',1.15);
+      cn.position.set(cx-4.05,2.62,-3.74);train.add(cn);});
+    [-24,-14.4,14.4,24].forEach(function(jx){
+      box(jx,1.7,-5.4,0.5,2.2,2.2,0x37474f,train);});
+  }
+  updateStationSigns();
+})();
+function updateStationSigns(){
+  var cv=trainJourney.cityCv;if(!cv)return;
+  var g=cv.getContext('2d');
+  g.fillStyle='#b03a2e';g.fillRect(0,0,768,112);
+  g.strokeStyle='#fff';g.lineWidth=7;g.strokeRect(6,6,756,100);
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  var name=trainJourney.city.toUpperCase()+
+    (trainJourney.city==='Patna'?' JUNCTION':' STATION');
+  g.font='bold '+(name.length>16?46:58)+'px Arial';
+  g.fillText(name,384,60);
+  trainJourney.cityTex.needsUpdate=true;
+  if(stationPeople.detail&&stationPeople.detail.board)
+    stationPeople.detail.board.last='';
+}
+// ---- train ke andar ka dabba (seat, yatri, khidki, nazara) ----
+(function buildCoach(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  var G=new THREE.Group();G.position.set(trainJourney.coachX,SHOP_Y,0);
+  G.visible=false;scene.add(G);trainJourney.coachGroup=G;
+  box(0,-0.15,0,38,0.3,7,basic(0x8d7a5f),G);                 // farsh
+  box(0,0.02,0,38,0.05,1.7,0x7d2e2e,G);                      // aisle dari
+  box(0,3.75,0,38,0.3,7.2,basic(0xe8dcc4),G);                // chhat
+  [-3.35,3.35].forEach(function(wz){
+    box(0,0.55,wz,38,1.1,0.22,basic(0x2e5fa3),G);            // neeche deewaar
+    box(0,3.35,wz,38,0.7,0.22,basic(0x2e5fa3),G);            // upar deewaar
+    for(var px=-18;px<=18;px+=3.6)
+      box(px,2.05,wz,0.55,1.6,0.22,basic(0x24497c),G);       // khidki khambhe
+    var glass=new THREE.Mesh(new THREE.PlaneGeometry(37,1.55),
+      new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,opacity:0.16,
+        side:THREE.DoubleSide}));
+    glass.position.set(0,2.05,wz);G.add(glass);});
+  [-19,19].forEach(function(ex){
+    box(ex,1.85,0,0.3,3.7,7,basic(0x24497c),G);
+    box(ex,1.7,0,0.36,2.6,1.3,0x263238,G);});                // dabbe ka darwaza
+  var coachSign=bigSign('SLEEPER  S1','#1a5276',7);
+  coachSign.position.set(0,3.3,3.15);coachSign.rotation.y=Math.PI;G.add(coachSign);
+  // seat kataar dono taraf + upar berth + samaan
+  var seatCols=[0x1565c0,0x2e7d32,0x6a1b9a,0xb3541e];
+  for(var r=0;r<9;r++){var rx=-15.5+r*3.9;
+    [-2.35,2.35].forEach(function(sz,si){
+      box(rx,0.55,sz,3.3,0.28,1.55,seatCols[(r+si)%4],G);
+      box(rx,1.15,sz+(si?0.78:-0.78),3.3,1.15,0.22,seatCols[(r+si)%4],G);
+      box(rx,2.75,sz,3.3,0.18,1.5,0x546e7a,G);               // upar berth
+      if((r+si)%2===0)box(rx-0.7,3.08,sz,1.4,0.5,0.8,
+        seatCols[(r+si+1)%4],G);                            // berth par samaan
+      box(rx+1.1,0.95,sz,0.7,0.7,0.5,0x8d5a2b,G);});}        // bag
+  // pankhe + tube light
+  [-12,-4,4,12].forEach(function(fx){
+    box(fx,3.5,0,0.11,0.4,0.11,0x546e7a,G);
+    var fan=new THREE.Group();fan.position.set(fx,3.28,0);G.add(fan);
+    for(var fb=0;fb<3;fb++){var bl=box(0.8,0,0,1.6,0.05,0.4,0xd8dde2,fan);
+      bl.position.set(Math.cos(fb*2.094)*0.8,0,Math.sin(fb*2.094)*0.8);
+      bl.rotation.y=-fb*2.094;}
+    trainJourney.fans.push(fan);
+    box(fx+2,3.55,0,2.4,0.1,0.35,basic(0xffffff),G);});
+  // baithe yatri (khidki ki taraf munh, kuch so rahe, kuch phone)
+  var paxSpots=[[-11.6,2.3,0],[-7.7,-2.3,Math.PI],[-3.8,2.3,0],[1.8,-2.3,Math.PI],
+    [5.7,2.3,0],[9.6,-2.3,Math.PI],[13.5,2.3,0],[-15.5,-2.3,Math.PI]];
+  paxSpots.forEach(function(q,i){
+    var p=makePerson({shirt:[0xe67e22,0x2980b9,0x27ae60,0xe91e63][i%4],
+      pants:0x34495e,eyes:true,skin:[0xa96b45,0xc68863,0xd9a066][i%3],
+      look:{hairStyle:i===3?'bun':'normal',beard:i%3===0,gamcha:0,bag:0,
+        pattern:i%4,shoe:0x263238}});
+    p.position.set(q[0],0.35,q[1]);p.rotation.y=q[2];G.add(p);
+    poseSit(p.userData);
+    if(i%3===1){p.userData.head.rotation.x=0.5;}             // so raha hai
+    if(i%3===2){p.userData.armR.rotation.x=-0.85;
+      p.userData.elbowR.rotation.x=-1.15;
+      p.userData.armL.rotation.x=-0.85;p.userData.elbowL.rotation.x=-1.15;}
+    trainJourney.scenery.push({pax:p,ph:i*1.7});});
+  // TTE + chai wala (aisle me chalte hain)
+  var tte=makePerson({shirt:0x263238,pants:0x263238,eyes:true,skin:0xc68863,
+    look:{hairStyle:'cap',acc:0x263238,beard:false,gamcha:0,bag:0,pattern:1,
+      glasses:true,shoe:0x1c1c1c}});
+  tte.position.set(14,0,0);tte.rotation.y=-Math.PI/2;G.add(tte);
+  box(0.3,1.05,0.45,0.5,0.35,0.06,0xf5f0e0,tte);            // chart
+  trainJourney.tte=tte;
+  var cw=makePerson({shirt:0xf39c12,pants:0x5d4037,kurta:true,eyes:true,skin:0x8a5a3b,
+    look:{hairStyle:'normal',beard:true,gamcha:0xffffff,bag:0,pattern:0,shoe:0x5d4037}});
+  cw.position.set(-14,0,0);cw.rotation.y=Math.PI/2;G.add(cw);
+  var ketli=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,10),mat(0xb8c4cc));
+  ketli.position.set(0.45,0.95,0.3);ketli.scale.y=0.85;cw.add(ketli);
+  trainJourney.chaiWala=cw;
+  // ---- khidki ke bahar ka nazara: khet, ped, khambhe, ghar, nadi ----
+  [-1,1].forEach(function(side){
+    var field=new THREE.Mesh(new THREE.PlaneGeometry(160,55),
+      basic(side<0?0x7fa653:0x8fae4e));
+    field.rotation.x=-Math.PI/2;field.position.set(0,-0.35,side*31);G.add(field);
+    box(0,-0.28,side*5.2,160,0.18,3.4,0x4a4a4a,G);          // patri ballast
+  });
+  function sceneryItem(kind,side,x){
+    var g=new THREE.Group();g.position.set(x,0,side*(8+Math.random()*16));G.add(g);
+    if(kind===0){box(0,1.1,0,0.35,2.2,0.35,0x6e4a2f,g);       // ped
+      var cr=new THREE.Mesh(new THREE.SphereGeometry(1.7,10,8),mat(0x2e7d32));
+      cr.position.y=3.1;g.add(cr);}
+    else if(kind===1){box(0,2.6,0,0.22,5.2,0.22,0x546e7a,g); // bijli khambha
+      box(0,4.9,0,1.8,0.16,0.16,0x37474f,g);g.position.z=side*7.2;}
+    else if(kind===2){box(0,1.4,0,3.6,2.8,3,0xf3e2c7,g);     // ghar
+      box(0,3.1,0,4.0,0.5,3.4,0xa93226,g);
+      box(0,1.5,-side*1.55,0.9,1.8,0.1,0x5d4037,g);}
+    else{box(0,0.5,0,5,1.0,3.4,0x9a8a5f,g);                 // kheton ka dher
+      box(0,1.25,0,3.6,0.6,2.6,0xb8a05f,g);}
+    trainJourney.scenery.push({g:g,side:side,par:Math.abs(g.position.z)<9?1.25:0.8});
+    return g;}
+  for(var si2=0;si2<44;si2++)
+    sceneryItem(si2%4,si2%2?1:-1,-58+si2*2.7);
+  // beech station ka platform (safar me aata hai)
+  var ps=new THREE.Group();ps.position.set(90,0,10.5);G.add(ps);
+  box(0,0.25,0,34,0.5,5,basic(0xb8b0a0),ps);
+  box(0,3.6,2.2,26,0.3,5,0x8d3b2f,ps);
+  for(var pp=-12;pp<=12;pp+=6)box(pp,1.9,3.8,0.4,3.8,0.4,0x607d8b,ps);
+  var psCv=document.createElement('canvas');psCv.width=640;psCv.height=112;
+  var psTex=new THREE.CanvasTexture(psCv);
+  var psSign=new THREE.Mesh(new THREE.PlaneGeometry(15,2.62),
+    new THREE.MeshBasicMaterial({map:psTex}));
+  psSign.position.set(0,2.9,0.2);psSign.rotation.y=Math.PI;ps.add(psSign);
+  trainJourney.passStation=ps;trainJourney.passCv=psCv;trainJourney.passTex=psTex;
+})();
+function openTicketChoice(){
+  if(trainJourney.ticket){
+    showHint('Ticket hai — '+trainJourney.ticket+' ki train ke darwaze par jao, TRAIN ME CHADHO dabao');
+    return;}
+  var ov=document.getElementById('ticketChoice');
+  document.getElementById('ticketChoiceText').textContent=
+    trainJourney.city+' se kahan jana hai? Manzil chuno:';
+  document.querySelectorAll('.destPick').forEach(function(el){
+    var d=el.getAttribute('data-dest'),r=trainRoute(trainJourney.city,d);
+    el.style.display=r?'':'none';
+    el.innerHTML=(d==='Patna'?'Patna Junction':d)+(d==='Bettiah'?' (wapsi)':'')+
+      (r?'<br><small style="font-size:13px">'+r.price+' coins</small>':'');});
+  ov.style.display='flex';
+  setShopAction(null);setShopAction2(null);
+}
+document.querySelectorAll('.destPick').forEach(function(el){
+  tap(el,function(){
+    var d=el.getAttribute('data-dest');
+    document.getElementById('ticketChoice').style.display='none';
+    var r=trainRoute(trainJourney.city,d);
+    if(!r){showHint('Yahi station hai bro — dusri manzil chuno');return;}
+    trainJourney.pendingDest=d;
+    startStationAction('ticket',r.price);
+    if(!stationState)trainJourney.pendingDest=null;   // coins kam the
+  });});
+tap(document.getElementById('ticketCancel'),function(){
+  document.getElementById('ticketChoice').style.display='none';
+  showHint('Ticket nahi liya — manzil chunna ho to counter par TICKET LO dabao');});
+function boardTrain(){
+  if(!trainJourney.ticket){openTicketChoice();return;}
+  if(trainPhase!=='khadi'){showHint('Train abhi nahi khadi — aane do, phir chadhna');return;}
+  trainJourney.boarding={t:0,fromX:heroPos.x,fromZ:heroPos.z};
+  heroTicket.visible=false;
+  setShopAction(null);setShopAction2(null);
+  showHint(trainJourney.ticket+' ki train me chadh raha hai...');
+}
+function alightTrain(){
+  if(!trainJourney.inCoach||!trainJourney.arrived)return;
+  trainJourney.inCoach=false;trainJourney.arrived=false;
+  trainJourney.city=trainJourney.dest;trainJourney.ticket=null;
+  trainJourney.coachGroup.visible=false;
+  heroGlass.visible=false;
+  heroPos.x=STN_X+3.6;heroPos.z=0.6;heroHeading=0;camHeading=0;
+  trainPhase='khadi';trainT=0;trainX=0;trainWarned=false;
+  if(stationPeople.train){stationPeople.train.position.x=0;
+    stationPeople.train.visible=true;}
+  updateStationSigns();chime();trainSeeti(false);
+  showBanner(trainJourney.city+' aa gaya!<br><span style="font-size:20px">'+
+    (trainJourney.city==='Bettiah'?'Apna Bettiah — darwaze se bahar niklo':
+     'Platform par utar gaye — wapas Bettiah ki ticket counter se milegi')+'</span>',3000);
+  setShopAction(null);setShopAction2(null);
+}
+function coachChai(){
+  if(trainJourney.chaiT>0)return;
+  if(coins<10){showHint('Chai ke liye 10 coins chahiye — abhi '+coins);return;}
+  coins-=10;coinsEl.textContent=coins;saveGame();playSfx('coin',0.7);
+  trainJourney.chaiT=4.5;
+  showHint('Chai wala chai de gaya — khidki dekhte hue piyo');
+}
+function updateJourney(dt,elapsed){
+  var J=trainJourney;
+  if(J.sitting>0){J.sitting-=dt;poseSit(hero.userData);
+    hero.userData.armL.rotation.x=-0.5;hero.userData.armR.rotation.x=-0.5;
+    hero.userData.elbowL.rotation.x=-0.7;hero.userData.elbowR.rotation.x=-0.7;
+    if(J.sitting<=0)showHint('Waiting hall me aaram ho gaya — train ka time dekho');
+    setShopAction('UTHO',function(){J.sitting=0;showHint('Uth gaye');});
+    setShopAction2(null);return true;}
+  if(J.boarding){
+    var b=J.boarding;b.t+=dt;
+    var doorX=STN_X+3.6;
+    if(b.t<1.1){var k=b.t/1.1;k=k*k*(3-2*k);
+      heroPos.x=b.fromX+(doorX-b.fromX)*k;
+      heroPos.z=b.fromZ+(-2.1-b.fromZ)*k;heroHeading=Math.PI;
+      hero.position.set(heroPos.x,SHOP_Y,heroPos.z);hero.rotation.y=heroHeading;
+      var sw=Math.sin(elapsed*8)*0.5;
+      hero.userData.legL.rotation.x=sw;hero.userData.legR.rotation.x=-sw;
+      hero.userData.kneeL.rotation.x=Math.max(0,-sw)*0.7;
+      hero.userData.kneeR.rotation.x=Math.max(0,sw)*0.7;
+    }else if(b.t<1.9){var k2=(b.t-1.1)/0.8;
+      heroPos.x=doorX;heroPos.z=-2.1-k2*1.3;heroHeading=Math.PI;
+      hero.position.set(heroPos.x,SHOP_Y+k2*0.55,heroPos.z);
+      hero.rotation.y=heroHeading;
+      hero.userData.legL.rotation.x=-0.7;hero.userData.legR.rotation.x=0.3;
+      hero.userData.armR.rotation.x=-1.6;                 // handle pakda
+    }else{
+      J.boarding=null;J.inCoach=true;J.t=0;J.tteChecked=false;J.stopIdx=0;J.arrived=false;
+      J.from=J.city;J.dest=J.ticket;
+      var r=trainRoute(J.from,J.dest);
+      J.dur=r?r.dur:60;J.stops=r?r.stops:[];
+      J.coachGroup.visible=true;
+      heroPos.x=J.coachX-2.0;heroPos.z=2.05;heroHeading=0;camHeading=0;
+      camPos.set(heroPos.x,SHOP_Y+2.6,heroPos.z-3.1);
+      trainSeeti(true);chime();
+      showBanner(J.dest+' ki train chal padi!<br><span style="font-size:20px">'+
+        J.from+' se '+J.dest+' — khidki wali seat mil gayi</span>',3200);
+    }
+    setShopAction(null);setShopAction2(null);return true;
+  }
+  if(!J.inCoach)return false;
+  J.t+=dt;
+  var frac=Math.min(1,J.t/J.dur);
+  var speed=J.arrived?0:Math.min(1,J.t/6)*Math.min(1,(J.dur-J.t)/7+0.15);
+  if(frac>=1&&!J.arrived){J.arrived=true;speed=0;trainSeeti(true);chime();
+    showBanner(J.dest+' station aa gaya!<br><span style="font-size:20px">TRAIN SE UTRO dabao</span>',4000);}
+  // beech ke station ki ghoshna + platform khidki se dikhe
+  if(J.stopIdx<J.stops.length){
+    var stopFrac=(J.stopIdx+1)/(J.stops.length+1);
+    if(frac>=stopFrac-0.045&&J.passStation.position.x>70){
+      var g=J.passCv.getContext('2d');
+      g.fillStyle='#f7c948';g.fillRect(0,0,640,112);
+      g.strokeStyle='#333';g.lineWidth=7;g.strokeRect(6,6,628,100);
+      g.fillStyle='#222';g.textAlign='center';g.textBaseline='middle';
+      g.font='bold 54px Arial';g.fillText(J.stops[J.stopIdx].toUpperCase(),320,60);
+      J.passTex.needsUpdate=true;J.passStation.position.x=52;}
+    if(frac>=stopFrac){
+      showHint('🚉 '+J.stops[J.stopIdx]+' station nikal raha hai — '+
+        J.dest+' ki taraf badh rahe hain');
+      chime();J.stopIdx++;}}
+  if(J.passStation.position.x<70){
+    J.passStation.position.x-=speed*dt*16;
+    if(J.passStation.position.x<-60)J.passStation.position.x=90;}
+  // nazara peeche bhaage
+  J.scenery.forEach(function(it){
+    if(it.pax){it.pax.position.y=0.35+Math.sin(elapsed*7+it.ph)*0.02*speed;return;}
+    it.g.position.x-=speed*dt*17*it.par;
+    if(it.g.position.x<-60){it.g.position.x=60;
+      it.g.position.z=it.side*(Math.abs(it.g.position.z)<9?7.2:8+Math.random()*16);}});
+  J.fans.forEach(function(f){f.rotation.y+=dt*10;});
+  // TTE ticket check + chai wala chakkar
+  var tteX=J.t<5?14:(J.t<10?14-(J.t-5)*3.4:(J.t<14?-3:(J.t<20?-3-(J.t-14)*2.4:-17.5)));
+  J.tte.position.x=J.coachX*0+tteX;
+  J.tte.rotation.y=J.t<14?-Math.PI/2:-Math.PI/2;
+  var tsw=Math.sin(elapsed*7.4)*0.5*(J.t<5||(J.t>10&&J.t<14)||J.t>20?0:1);
+  J.tte.userData.legL.rotation.x=tsw;J.tte.userData.legR.rotation.x=-tsw;
+  if(J.t>9.6&&J.t<10&&!J.tteChecked){J.tteChecked=true;
+    showHint('🎫 TTE: Ticket dikhao... haan, '+J.dest+' ka hai, theek hai. Seat par aaram karo');}
+  var cwCycle=(J.t%26)/26,cwX=-15+cwCycle*30;
+  J.chaiWala.position.x=cwX;J.chaiWala.rotation.y=Math.PI/2;
+  var csw=Math.sin(elapsed*7.8)*0.5;
+  J.chaiWala.userData.legL.rotation.x=csw;J.chaiWala.userData.legR.rotation.x=-csw;
+  J.chaiWala.userData.armR.rotation.x=-0.9;J.chaiWala.userData.elbowR.rotation.x=-0.5;
+  // hero seat par baitha, khidki dekhta hai; chai piye to glass munh tak
+  heroPos.x=J.coachX-2.0;heroPos.z=2.05;heroHeading=0;
+  hero.position.set(heroPos.x,SHOP_Y+0.35+Math.sin(elapsed*7)*0.02*speed,heroPos.z);
+  hero.rotation.y=0;poseSit(hero.userData);
+  if(J.chaiT>0){J.chaiT-=dt;
+    var sip=Math.pow(Math.max(0,Math.sin((4.5-J.chaiT)*1.9)),1.5);
+    poseEat(hero.userData,sip,1);
+    heroGlass.visible=true;
+    heroGlass.position.set(0.30-sip*0.20,1.02+sip*0.58,0.72-sip*0.40);
+    heroGlass.rotation.x=sip*0.35;
+    if(J.chaiT<=0)heroGlass.visible=false;
+  }else{
+    hero.userData.armR.rotation.x=-0.45;hero.userData.elbowR.rotation.x=-0.9;
+    hero.userData.armL.rotation.x=-0.45;hero.userData.elbowL.rotation.x=-0.9;
+    hero.userData.head.rotation.x=0.05+Math.sin(elapsed*0.5)*0.06;}
+  var bache=Math.max(0,Math.ceil(J.dur-J.t));
+  if(J.arrived){setShopAction('🚉 TRAIN SE UTRO — '+J.dest,alightTrain);
+    setShopAction2(null);}
+  else{setShopAction('🚆 '+J.from+' → '+J.dest+' • '+bache+' sec bache',
+      function(){showHint('Safar chal raha hai — khidki se nazara dekho, '+
+        J.dest+' aane par TRAIN SE UTRO aayega');});
+    setShopAction2(J.chaiT>0?null:'☕ CHAI PIYO — 10 coins',
+      J.chaiT>0?null:coachChai);}
+  return true;
+}
+window.__bettiahTrain={get journey(){return trainJourney;},
+  route:trainRoute,board:boardTrain,alight:alightTrain,
+  openTicket:openTicketChoice,update:updateJourney};
 
 
 // =====================================================================
@@ -7101,7 +7657,8 @@ var GHAR_META={
  family:{label:'🏠 FAMILY GHAR',col:'#6a1b9a',ring:0xba68c8},
  dukaan:{label:'🛒 DUKAAN',col:'#b3541e',ring:0xffb300},
  gun:{label:'🔫 GUN STORE',col:'#263238',ring:0xff5252},
- loot:{label:'🎒 LOOT GHAR',col:'#2e7d32',ring:0x69f0ae}
+ loot:{label:'🎒 LOOT GHAR',col:'#2e7d32',ring:0x69f0ae},
+ office:{label:'🏢 OFFICE',col:'#1565c0',ring:0x64b5f6}
 };
 function gharBasic(c){return new THREE.MeshBasicMaterial({color:c});}
 function gharPerson(parent,door,kind,x,z,rotY,o){
@@ -7110,15 +7667,16 @@ function gharPerson(parent,door,kind,x,z,rotY,o){
   parent.add(p);door.people.push(p);return p;
 }
 function buildGharInterior(door){
-  var idx=door.idx,type=door.type,cx=320+idx*80;
+  var idx=door.idx,type=door.type,cx=door.cxFixed||(320+idx*80);
   door.cx=cx;door.people=[];door.anim={};
   var G=new THREE.Group();G.position.set(cx,SHOP_Y,0);G.visible=false;scene.add(G);
   door.group=G;
   var palettes={
     family:[0xf3e5f5,0xfff3e0,0xe8f5e9],dukaan:[0xfff8e1,0xe0f2f1,0xfce4ec],
-    gun:[0xeceff1,0xefebe9,0xe8eaf6],loot:[0xd7ccc8,0xcfd8dc,0xdcedc8]};
+    gun:[0xeceff1,0xefebe9,0xe8eaf6],loot:[0xd7ccc8,0xcfd8dc,0xdcedc8],
+    office:[0xe3f2fd,0xf1f8e9,0xfff3e0]};
   var wall=palettes[type][idx%3];
-  var floorCols={family:0xc9a06c,dukaan:0xb8c4c4,gun:0x8d9aa5,loot:0x9a8a76};
+  var floorCols={family:0xc9a06c,dukaan:0xb8c4c4,gun:0x8d9aa5,loot:0x9a8a76,office:0xa8b8c4};
   // kamra shell: farsh, deewaren, chhat, darwaza (z+), khidkiyan
   box(0,-0.15,0,17,0.3,17,gharBasic(floorCols[type]),G);
   box(0,2.1,-8.2,17,4.5,0.4,gharBasic(wall),G);
@@ -7255,6 +7813,53 @@ function buildGharInterior(door){
       {shirt:0x263238,pants:0x111111,skin:0xb07a4f,cap:0x111111,eyes:true});
     gharPerson(G,door,'idle',mir*4.8,-1.5,Math.PI*0.9,
       {shirt:0x2e7d32,pants:0x263238,skin:0xc68863,cap:0x1b5e20,backpack:true,eyes:true});
+  }else if(type==='office'){
+    // desk kataar: mez, monitor, keyboard, kursi, file
+    [[-4.6,-3.4],[0,-3.4],[4.6,-3.4],[-4.6,0.6],[4.6,0.6]].forEach(function(dp,di){
+      box(dp[0],0.78,dp[1],3.0,0.13,1.5,0x8a6a48,G);
+      [[-1.3,-0.55],[1.3,-0.55],[-1.3,0.55],[1.3,0.55]].forEach(function(lg){
+        box(dp[0]+lg[0],0.38,dp[1]+lg[1],0.14,0.76,0.14,0x5d4037,G);});
+      box(dp[0],1.35,dp[1]-0.42,1.35,0.85,0.1,0x111111,G);        // monitor
+      var scr=box(dp[0],1.35,dp[1]-0.36,1.2,0.72,0.05,
+        gharBasic([0x90caf9,0xa5d6a7,0xffe082][di%3]),G);
+      if(di===0)door.anim.tv=scr;
+      box(dp[0],0.88,dp[1]+0.18,1.05,0.07,0.38,0x263238,G);       // keyboard
+      box(dp[0]+0.95,0.92,dp[1]+0.1,0.55,0.14,0.7,
+        [0xd32f2f,0x1565c0,0xf9a825][di%3],G);                    // file
+      box(dp[0],0.32,dp[1]+1.15,1.0,0.6,0.95,0x37474f,G);         // kursi
+      box(dp[0],0.95,dp[1]+1.55,1.0,0.85,0.16,0x455a64,G);});
+    // boss mez + naam plate, peeche almirah file wali
+    box(0,0.82,-6.4,4.4,0.16,1.8,0x5d4037,G);
+    box(-1.9,0.4,-6.4,0.18,0.8,1.6,0x4e342e,G);
+    box(1.9,0.4,-6.4,0.18,0.8,1.6,0x4e342e,G);
+    box(0,1.02,-5.85,1.6,0.28,0.1,0xffd54f,G);
+    [-6.9,6.9].forEach(function(sx){
+      box(sx,1.7,-5.5,1.4,3.4,4.6,0x546e7a,G);
+      for(var sh3=0;sh3<4;sh3++)for(var fb=0;fb<4;fb++)
+        box(sx+(sx<0?0.75:-0.75),0.75+sh3*0.8,-7.1+fb*1.05,0.1,0.62,0.7,
+          [0xd32f2f,0x1565c0,0x2e7d32,0xf9a825][(fb+sh3)%4],G);});
+    // whiteboard + chart, printer, water cooler, waiting sofa
+    box(mir*-5.2,2.5,-7.9,4.6,2.2,0.12,gharBasic(0xffffff),G);
+    box(mir*-6.2,2.5,-7.82,1.1,1.5,0.05,gharBasic(0x90caf9),G);
+    box(mir*-4.4,2.35,-7.82,1.5,0.18,0.05,gharBasic(0xd32f2f),G);
+    box(mir*-4.4,2.75,-7.82,1.1,0.18,0.05,gharBasic(0x2e7d32),G);
+    box(mir*6.7,0.65,3.4,1.7,1.3,1.5,0xeceff1,G);                 // printer
+    box(mir*6.7,1.42,3.4,1.2,0.22,1.0,0xffffff,G);
+    var wc=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.85,12),
+      gharBasic(0x81d4fa));wc.position.set(mir*-6.9,1.55,4.6);G.add(wc);
+    box(mir*-6.9,0.55,4.6,0.95,1.1,0.95,0xeceff1,G);
+    box(mir*-4.4,0.55,6.3,3.6,0.7,1.3,0x1565c0,G);                // waiting sofa
+    box(mir*-4.4,1.1,6.9,3.6,1.0,0.3,0x1976d2,G);
+    var boss=gharPerson(G,door,'sit',0,-7.35,0,
+      {shirt:0x263238,pants:0x111111,skin:0xb07a4f,eyes:true});
+    boss.position.y=0.36;
+    box(0,0.3,-7.5,1.1,0.6,0.9,0x37474f,G);
+    var w1=gharPerson(G,door,'sit',-4.6,-2.25,Math.PI,
+      {shirt:0x00838f,pants:0x263238,skin:0xc68863,eyes:true});w1.position.y=0.34;
+    var w2=gharPerson(G,door,'sit',4.6,-2.25,Math.PI,
+      {shirt:0xc2185b,saree:0xe91e63,skin:0xc68863,eyes:true});w2.position.y=0.34;
+    gharPerson(G,door,'talk',mir*2.2,3.4,Math.PI*0.8,
+      {shirt:0xef6c00,pants:0x37474f,skin:0xb07a4f,cap:0xffffff,eyes:true});
   }else{ // loot ghar — purana khaali ghar, dabbon me loot
     box(mir*-5.6,0.45,-4.8,3.2,0.55,4.8,0x78909c,G);            // purana bistar
     box(mir*-5.6,0.82,-6.6,2.0,0.24,0.9,0xeceff1,G);
@@ -7293,6 +7898,90 @@ function buildGharInterior(door){
     var tail=box(0,0.55,-0.55,0.09,0.09,0.6,0xef6c00,cat);tail.rotation.x=-0.7;
     door.anim.cat=cat;door.anim.catT=idx*2.3;
   }
+  gharFurnish(door,G,mir,door.seed||idx+7);
+}
+// PURA FURNISHED (har type): seed se rang/jagah badalta hai, har ghar alag.
+// Deewar kinare sajawat taaki beech raasta khula rahe.
+function gharFurnish(door,G,mir,seed){
+  var st=seed*2654435761>>>0;
+  function sr(){st|=0;st=st+0x6D2B79F5|0;var t=Math.imul(st^st>>>15,1|st);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+  function sp(a){return a[Math.floor(sr()*a.length)];}
+  var accent=sp([0x6a1b9a,0x1565c0,0x2e7d32,0xc2185b,0xef6c00,0x00838f]);
+  // khidki parde
+  [-6.15,-3.85,3.85,6.15].forEach(function(px){
+    box(px,2.75,-7.82,0.85,2.5,0.1,accent,G);});
+  box(0,4.08,-7.82,13.5,0.12,0.12,0x8a6a48,G);
+  // deewar ghadi + calendar + photo frame
+  var clk=new THREE.Mesh(new THREE.CircleGeometry(0.62,20),
+    gharBasic(0xffffff));clk.position.set(mir*3.2,3.3,-7.93);G.add(clk);
+  box(mir*3.2,3.48,-7.9,0.07,0.42,0.04,0x111111,G);
+  var hr=box(mir*3.32,3.3,-7.9,0.34,0.07,0.04,0x111111,G);hr.rotation.z=-0.6;
+  box(mir*-3.2,2.9,-7.92,1.15,1.6,0.07,gharBasic(0xfff8e1),G);
+  box(mir*-3.2,3.45,-7.88,1.15,0.42,0.04,0xd32f2f,G);
+  [-1.8,0,1.8].forEach(function(fz,fi){
+    box(-7.93,2.85,fz,0.09,1.25,1.55,0x5d4037,G);
+    box(-7.87,2.85,fz,0.05,1.05,1.35,
+      gharBasic([0xffcc80,0xa5d6a7,0x90caf9][(fi+seed)%3]),G);});
+  // kitaab almirah (shelf + rang-birangi kitaaben)
+  var bx=mir*7.35;
+  box(bx,1.65,0.8,0.95,3.3,3.4,0x6d4c2f,G);
+  for(var sh=0;sh<4;sh++){box(bx-mir*0.52,0.55+sh*0.78,0.8,0.08,0.07,3.1,0x8a6a48,G);
+    for(var bk=0;bk<6;bk++)box(bx-mir*0.5,0.85+sh*0.78,-0.45+bk*0.5,
+      0.1,0.55,0.34,sp([0xd32f2f,0x1565c0,0x2e7d32,0xf9a825,0x6a1b9a,0xef6c00]),G);}
+  // fridge + cooler + washing machine (type ke hisaab se)
+  if(door.type!=='dukaan'){
+    box(mir*-7.1,1.3,6.2,1.7,2.6,1.5,sp([0xb0bec5,0x90caf9,0xeceff1]),G);
+    box(mir*-7.1,1.95,5.42,1.45,0.08,0.06,0x37474f,G);
+    box(mir*-6.45,1.55,5.42,0.1,0.8,0.08,0x37474f,G);}
+  box(mir*7.0,0.85,6.3,1.6,1.7,1.3,0x4db6ac,G);                  // cooler
+  box(mir*7.0,1.05,5.62,1.25,0.95,0.08,0x263238,G);
+  if(door.type==='family'||door.type==='loot'){
+    box(mir*-7.15,0.62,3.6,1.55,1.24,1.45,0xeceff1,G);           // washing machine
+    var drum=new THREE.Mesh(new THREE.CircleGeometry(0.42,18),
+      gharBasic(0x37474f));drum.position.set(mir*-7.15,0.68,2.86);
+    drum.rotation.y=Math.PI;G.add(drum);
+    // pooja shelf + diya, matka, gas cylinder
+    box(mir*7.5,2.5,4.9,0.7,0.12,1.7,0x8a6a48,G);
+    box(mir*7.55,2.95,4.9,0.5,0.8,1.1,gharBasic(0xffe082),G);
+    box(mir*7.2,2.66,4.45,0.22,0.14,0.22,gharBasic(0xff9800),G);
+    var matka=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,10),
+      mat(0xb3541e));matka.position.set(mir*-6.9,0.5,-6.9);G.add(matka);
+    var cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,1.15,12),
+      mat(0xc0392b));cyl.position.set(mir*6.9,0.58,-6.9);G.add(cyl);}
+  // study mez + kursi + lamp + kitaaben
+  if(door.type==='family'||door.type==='office'){
+    box(mir*-7.0,0.78,-1.6,1.5,0.13,2.8,0x8a6a48,G);
+    box(mir*-7.0,0.95,-2.4,0.7,0.22,0.9,0x1565c0,G);
+    box(mir*-7.0,1.12,-2.4,0.6,0.14,0.8,0xd32f2f,G);
+    box(mir*-6.0,0.32,-1.6,0.95,0.6,0.95,accent,G);
+    box(mir*-7.25,1.35,-0.6,0.14,0.95,0.14,0x37474f,G);
+    var shade=new THREE.Mesh(new THREE.ConeGeometry(0.42,0.5,12),
+      gharBasic(0xffecb3));shade.position.set(mir*-7.25,1.95,-0.6);G.add(shade);}
+  // joota rack + chappal, paudha gamle, suitcase, sheesha
+  box(-6.9,0.32,7.35,2.6,0.12,0.85,0x6d4c2f,G);
+  box(-6.9,0.72,7.35,2.6,0.12,0.85,0x6d4c2f,G);
+  [-7.7,-6.9,-6.1].forEach(function(sx,si){
+    box(sx,0.48,7.3,0.55,0.2,0.8,[0x263238,0x795548,0xd32f2f][si],G);});
+  [[6.9,7.3],[-6.9,-7.2]].forEach(function(pp){
+    var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.34,0.62,10),
+      mat(0xb3541e));pot.position.set(pp[0],0.31,pp[1]);G.add(pot);
+    var leaf=new THREE.Mesh(new THREE.SphereGeometry(0.62,10,8),
+      mat(0x2e7d32));leaf.position.set(pp[0],1.05,pp[1]);leaf.scale.y=1.25;G.add(leaf);});
+  box(5.6,0.42,7.35,1.5,0.84,0.55,accent,G);                     // suitcase
+  box(5.6,0.95,7.35,0.7,0.14,0.14,0x37474f,G);
+  box(7.93,2.2,-3.6,0.09,2.2,1.25,0x5d4037,G);                   // sheesha frame
+  box(7.87,2.2,-3.6,0.05,2.0,1.05,gharBasic(0xcfeaff),G);
+  // chhat light gumbad + doosra pankha kone me
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(0.55,14,8,0,Math.PI*2,0,Math.PI/2),
+    gharBasic(0xfff9c4));dome.rotation.x=Math.PI;dome.position.set(0,4.32,-4);G.add(dome);
+  // bathroom darwaza nishan + balti-mug kone me
+  box(-7.93,1.55,5.9,0.1,3.1,1.7,0x00838f,G);
+  var bs=bigSign('BATHROOM','#00838f',2.6);bs.position.set(-7.85,3.35,5.9);
+  bs.rotation.y=Math.PI/2;G.add(bs);
+  var balti=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.32,0.55,12),
+    mat(0x42a5f5));balti.position.set(-7.2,0.28,4.6);G.add(balti);
+  box(-6.55,0.16,4.6,0.3,0.3,0.3,0xef5350,G);
 }
 function buildGharDoors(){
   GHAR_DEFS.forEach(function(def,idx){
@@ -7332,6 +8021,84 @@ function gharDoorNear(){
     if(d2<bd){bd=d2;best=d;}});
   return best;
 }
+// ---------- HAR BUILDING KHULEGI (procedural interior) ----------
+var procGrid={},procRing=null,procDoorObj=null;
+function procSeed(b,i){
+  var h=(Math.round(b.x*13.7)*374761393+Math.round(b.z*17.3)*668265263+
+    i*2246822519)>>>0;h^=h>>>13;h=Math.imul(h,1274126177);h^=h>>>16;
+  return h>>>0;}
+function procFront(b){
+  var fx=Math.sin(b.rot),fz=Math.cos(b.rot);
+  return{x:b.x+fx*(b.d/2+1.5),z:b.z+fz*(b.d/2+1.5)};}
+function procArea(b){
+  var best='Bettiah',bd=1e18;
+  MOHALLAS.forEach(function(m){var c=P(m[1],m[2]);
+    var dx=b.x-c.x,dz=b.z-c.z,d2=dx*dx+dz*dz;
+    if(d2<bd){bd=d2;best=m[0];}});
+  return procTitle(best);}
+function procTypeName(b,seed){
+  var r=seed%100;
+  if(b.kind)return b.kind;
+  if(b.name)return r<4?'gun':(r<80?'dukaan':'family'); // board wali dukaan, kuchh ke upar parivaar
+  if(r<52)return'family';if(r<67)return'loot';
+  if(r<83)return'office';return'dukaan';}
+var FAMILY_NAMES=['Sharma','Verma','Gupta','Singh','Kumar','Das','Prasad',
+  'Chaudhary','Mishra','Yadav','Sah','Thakur','Pandey','Rai','Devi'];
+var OFFICE_NAMES=['Bettiah Seva Kendra','Jan Seva Office','Nagar Kaam Office',
+  'Computer Seva','Aadhaar Seva Kendra','Bima Office','Yatra Booking Office',
+  'Property Office','Coaching Office','Transport Office'];
+var DUKAAN_NAMES=['Kirana Dukaan','General Store','Chai-Nashta','Mobile Dukaan',
+  'Kapda Dukaan','Mithaas Bhandar','Cycle Dukaan','Medical Dukaan',
+  'Sattu Bhandar','Paan Dukaan','Salon','Electronics Dukaan'];
+function procTitle(t){return t.toLowerCase().replace(/(^|\s|\/)([a-z])/g,
+  function(m,a,c){return a+c.toUpperCase();}).replace(/\bK\.r\./g,'K.R.')
+  .replace(/\bMjk\b/g,'MJK');}
+function procName(b,type,seed,area){
+  if(b.name&&b.kind)return procTitle(b.name);
+  if(type==='family')return FAMILY_NAMES[seed%FAMILY_NAMES.length]+
+    ' Parivaar ka Ghar, '+area;
+  if(type==='office')return OFFICE_NAMES[seed%OFFICE_NAMES.length]+', '+area;
+  if(type==='gun')return area+' Gun Store';
+  if(type==='loot')return (seed%2?'Purana Ghar — Loot, ':'Band Ghar — Loot, ')+area;
+  if(b.name)return procTitle(b.name)+' Dukaan, '+area;
+  return DUKAAN_NAMES[seed%DUKAAN_NAMES.length]+', '+area;}
+(function buildProcGrid(){
+  enterableBuildings.forEach(function(b,i){
+    b.seed=procSeed(b,i);b.front=procFront(b);
+    b.type=procTypeName(b,b.seed);b.area=procArea(b);
+    b.doorName=procName(b,b.type,b.seed,b.area);
+    var k=Math.floor(b.front.x/24)+','+Math.floor(b.front.z/24);
+    (procGrid[k]=procGrid[k]||[]).push(b);});
+  procRing=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.14,8,28),
+    new THREE.MeshBasicMaterial({color:0xffd54f,fog:false}));
+  procRing.rotation.x=-Math.PI/2;procRing.visible=false;scene.add(procRing);
+})();
+function procBuildingNear(){
+  var gx=Math.floor(heroPos.x/24),gz=Math.floor(heroPos.z/24);
+  var best=null,bd=81; // 9 unit ke andar darwaza
+  for(var ax=gx-1;ax<=gx+1;ax++)for(var az=gz-1;az<=gz+1;az++){
+    var cell=procGrid[ax+','+az];if(!cell)continue;
+    for(var i=0;i<cell.length;i++){var b=cell[i];
+      var dx=heroPos.x-b.front.x,dz=heroPos.z-b.front.z,d2=dx*dx+dz*dz;
+      if(d2<bd){bd=d2;best=b;}}}
+  return best;}
+function enterProcBuilding(b){
+  // purana procedural interior hatao — sirf khula ghar render hota hai
+  if(procDoorObj&&procDoorObj.group){
+    procDoorObj.group.traverse(function(o){
+      if(o.material&&o.material.isMeshBasicMaterial)o.material.dispose();});
+    scene.remove(procDoorObj.group);}
+  var st=b.state||{};
+  var door={idx:b.seed%997,seed:b.seed,type:b.type,area:b.area,
+    name:b.doorName,x:b.front.x,z:b.front.z,ringZ:b.front.z,
+    cxFixed:2400,procBuilding:b,takenAt:st.takenAt||0,
+    gunTaken:st.gunTaken,helmTaken:st.helmTaken,
+    lootReset:st.lootReset||0,officeAt:st.officeAt||0};
+  buildGharInterior(door);
+  procDoorObj=door;
+  if(procRing)procRing.visible=false;
+  enterGhar(door);
+}
 function enterGhar(door){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;insideGhar=door;door.group.visible=true;
@@ -7350,12 +8117,16 @@ function enterGhar(door){
     dukaan:'🛒 '+door.name+' — counter par SAAMAN LO. Darwaze se BAHAR',
     gun:vehicleMode==='battle'?'🔫 '+door.name+' — counter se BANDUK LOOT lo! Darwaze se BAHAR':
       '🔫 '+door.name+' — banduk 300 coins, goli 50. Darwaze se BAHAR',
-    loot:'🎒 '+door.name+' — chamakte dabbon me loot hai, paas jao! Darwaze se BAHAR'};
+    loot:'🎒 '+door.name+' — chamakte dabbon me loot hai, paas jao! Darwaze se BAHAR',
+    office:'🏢 '+door.name+' — desk par kaam chal raha hai. Darwaze se BAHAR'};
   showHint(hint[door.type]);
 }
 function exitGhar(){
   if(!insideGhar)return;
   var door=insideGhar;door.group.visible=false;insideGhar=null;
+  if(door.procBuilding){door.procBuilding.state={takenAt:door.takenAt,
+    gunTaken:door.gunTaken,helmTaken:door.helmTaken,
+    lootReset:door.lootReset,officeAt:door.officeAt};}
   insideShop=false;shopExitCd=3;
   heroPos.x=shopReturn.x;heroPos.z=shopReturn.z;
   heroHeading=shopReturn.heading;camHeading=heroHeading;
@@ -7371,7 +8142,13 @@ function gharPay(cost,what){
 }
 function gharAction1(){
   var d=insideGhar;if(!d||gharCd>0)return;gharCd=1.2;
-  if(d.type==='family'){
+  if(d.type==='office'){
+    if(elapsed-(d.officeAt||-999)<90){
+      showHint('Kaam ho gaya hai — thodi der baad phir aana');return;}
+    d.officeAt=elapsed;coins+=30;coinsEl.textContent=coins;saveGame();
+    playSfx('coin',0.7);
+    showBanner('💼 Office ka kaam kiya!<br><span style="font-size:20px">+30 coins</span>',2200);
+  }else if(d.type==='family'){
     if(!gharPay(15,'Khana'))return;
     if(battle.on)battle.hp=Math.min(100,battle.hp+30);
     showBanner('🍛 Parivaar ke saath khana khaya!'+
@@ -7396,7 +8173,11 @@ function gharAction1(){
 }
 function gharAction2(){
   var d=insideGhar;if(!d||gharCd>0)return;gharCd=1.2;
-  if(d.type==='family'){
+  if(d.type==='office'){
+    if(!gharPay(10,'Chai'))return;
+    if(battle.on)battle.hp=Math.min(100,battle.hp+15);
+    showBanner('☕ Office ki chai pi li!',1800);
+  }else if(d.type==='family'){
     playSfx('success',0.6);
     showBanner('📺 Parivaar ke saath TV dekha<br><span style="font-size:20px">Papa: "Bettiah me sab theek hai!"</span>',2400);
   }else if(d.type==='dukaan'){
@@ -7489,6 +8270,9 @@ function updateGhar(dt,elapsed){
     setShopAction2('📺 TV DEKHO',gharAction2);
   }else if(d.type==='family'&&heroPos.z<-1.2){
     setShopAction('📺 TV DEKHO',gharAction2);setShopAction2(null);
+  }else if(d.type==='office'&&heroPos.z<1.8){
+    setShopAction('💼 KAAM KARO — 30 coins',gharAction1);
+    setShopAction2('☕ CHAI PIYO — 10 coins',gharAction2);
   }else if(d.type==='dukaan'&&heroPos.z<-2.6){
     setShopAction('🛒 SAAMAN LO — 25 coins',gharAction1);
     setShopAction2('☕ CHAI PIYO — 10 coins',gharAction2);
@@ -7503,6 +8287,16 @@ function updateGhar(dt,elapsed){
   }else{setShopAction(null);setShopAction2(null);}
 }
 window.__bettiahGhar={get inside(){return insideGhar?insideGhar.name:null;},
+  get totalBuildings(){return enterableBuildings.length+12;},
+  get procBuildings(){return enterableBuildings.length;},
+  get typeCounts(){var c={};enterableBuildings.forEach(function(b){
+    c[b.type]=(c[b.type]||0)+1;});return c;},
+  procEnter:function(i){var b=enterableBuildings[i||0];
+    heroPos.x=b.front.x;heroPos.z=b.front.z;mode='foot';hero.visible=true;
+    enterProcBuilding(b);},
+  procInfo:function(i){var b=enterableBuildings[i||0];
+    return{type:b.type,name:b.doorName,area:b.area,x:b.x,z:b.z,
+      front:b.front};},
   get doors(){return gharDoors.map(function(d){return{type:d.type,name:d.name,
     area:d.area,x:d.x,z:d.z};});},
   enter:function(i){var d=gharDoors[i||0];heroPos.x=d.x;heroPos.z=d.ringZ;
@@ -7721,7 +8515,7 @@ function animate(){
       showHint('🏊 Paani me tair rahe ho — dheere chalega, kinare ki taraf jao');
     window.__heroWasSwimming=swimming;
     var walkSpeed=swimming?(run?1.9:1.05):(run?3.6:1.7),moving=0;
-    if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||(typeof stationState!=='undefined'&&stationState))){gas=false;brake=false;}
+    if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||((typeof stationState!=='undefined'&&stationState)||(typeof trainJourney!=='undefined'&&(trainJourney.inCoach||trainJourney.boarding||trainJourney.sitting>0))))){gas=false;brake=false;}
     if(gas)moving=walkSpeed; else if(brake)moving=-walkSpeed*0.55;
     if(moving!==0){
       var hx=heroPos.x+Math.sin(heroHeading)*moving*dt;
@@ -7731,7 +8525,7 @@ function animate(){
         heroPos.z=Math.max(-4.3,Math.min(7.4,hz));
       }else if(insideShop&&typeof insideStation!=='undefined'&&insideStation){
         // platform ke andar: kinare (peeli line) se aage train ki taraf nahi
-        heroPos.x=Math.max(227.4,Math.min(252.6,hx));
+        heroPos.x=(typeof trainJourney!=='undefined'&&trainJourney.inCoach)?heroPos.x:Math.max(STN_X-42,Math.min(STN_X+42,hx));
         heroPos.z=Math.max(-2.6,Math.min(7.4,hz));
       }else if(insideShop&&typeof insideHospital!=='undefined'&&insideHospital){
         heroPos.x=Math.max(152.6,Math.min(167.4,hx));
@@ -7754,7 +8548,7 @@ function animate(){
       walkPhase+=dt*(swimming?5.2:(run?11:7.5));
     }
     var swing=moving!==0?Math.sin(walkPhase)*(run?0.85:0.55):0;
-    if(!(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||(typeof stationState!=='undefined'&&stationState)))){
+    if(!(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||((typeof stationState!=='undefined'&&stationState)||(typeof trainJourney!=='undefined'&&(trainJourney.inCoach||trainJourney.boarding||trainJourney.sitting>0)))))){
       hero.userData.legL.rotation.x=swing;hero.userData.legR.rotation.x=-swing;
       hero.userData.kneeL.rotation.x=Math.max(0,-swing)*0.75;
       hero.userData.kneeR.rotation.x=Math.max(0,swing)*0.75;
@@ -7814,6 +8608,8 @@ function animate(){
     else if(mode==='foot'&&insideShop&&typeof studyState!=='undefined'&&studyState)
       setHeroAnim('sit');
     else if(mode==='foot'&&insideShop&&typeof treatState!=='undefined'&&treatState)
+      setHeroAnim('sit');
+    else if(mode==='foot'&&insideShop&&typeof trainJourney!=='undefined'&&trainJourney.inCoach)
       setHeroAnim('sit');
     else if(mode==='foot'&&insideShop&&typeof stationState!=='undefined'&&stationState)
       setHeroAnim(stationState.kind==='chai'?'drink':'talk');
@@ -7887,7 +8683,7 @@ function animate(){
   var viewHeading=camHeading+lookYaw;
   // andar camera sahi doori par (user screenshot 1 Jan 21:38: chai
   // dukaan me character bahut bada, camera bahut paas tha — pehle 2.4)
-  var back=insideShop?4.8:(mode==='car'?
+  var back=insideShop?((typeof trainJourney!=='undefined'&&trainJourney.inCoach)?3.1:4.8):(mode==='car'?
     ((currentStolen&&(currentStolen.type==='bus'||currentStolen.type==='truck'))?11.5:8.2)+focusSpeed*0.30:5.8);
   var camH=(insideShop?3.05:(mode==='car'?2.55+focusSpeed*0.055:2.7))+lookPitch*back*0.55+((typeof battle!=='undefined'&&battle.falling)?battle.dropY:0);
   if(camH<0.75)camH=0.75;
@@ -7902,8 +8698,8 @@ function animate(){
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
   if(insideShop){var _stn=typeof insideStation!=='undefined'&&insideStation;
     var _cx=(typeof insideGhar!=='undefined'&&insideGhar)?insideGhar.cx:
-      (_stn?240:((typeof insideHospital!=='undefined'&&insideHospital)?160:((typeof insideSchool!=='undefined'&&insideSchool)?80:0)));
-    var _cw=_stn?12.6:7.6;
+      (_stn?((typeof trainJourney!=='undefined'&&trainJourney.inCoach)?trainJourney.coachX:240):((typeof insideHospital!=='undefined'&&insideHospital)?160:((typeof insideSchool!=='undefined'&&insideSchool)?80:0)));
+    var _cw=_stn?((typeof trainJourney!=='undefined'&&trainJourney.inCoach)?19:44):7.6;
     camPos.x=Math.max(_cx-_cw,Math.min(_cx+_cw,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));
     // deewaar ke paas peeche jagah kam ho to camera upar uthao, taaki
     // character kata/bada na dikhe, poora shareer frame me rahe
@@ -7932,7 +8728,7 @@ function animate(){
     for(var li=0;li<LANDMARKS.length;li++){
       var ddx=focusX-LANDMARKS[li].x,ddz=focusZ-LANDMARKS[li].z,dd=ddx*ddx+ddz*ddz;
       if(dd<bestD){bestD=dd;best=LANDMARKS[li];}}
-    if(insideShop)placeEl.textContent=(typeof insideGhar!=='undefined'&&insideGhar)?(insideGhar.name+' — '+insideGhar.area+' (andar)'):((typeof insideStation!=='undefined'&&insideStation)?'Bettiah Station — Platform (andar)':((typeof insideHospital!=='undefined'&&insideHospital)?'MJK Hospital — Ward (andar)':((typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)')));
+    if(insideShop)placeEl.textContent=(typeof insideGhar!=='undefined'&&insideGhar)?(insideGhar.name+' — '+insideGhar.area+' (andar)'):((typeof insideStation!=='undefined'&&insideStation)?((typeof trainJourney!=='undefined'&&trainJourney.inCoach)?('Train safar — '+trainJourney.from+' se '+trainJourney.dest):(((typeof trainJourney!=='undefined'?trainJourney.city:'Bettiah'))+' Station — Platform (andar)')):((typeof insideHospital!=='undefined'&&insideHospital)?'MJK Hospital — Ward (andar)':((typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)')));
     else if(best)placeEl.textContent=bestD<90*90?best.name:best.name+' ki taraf ('+Math.round(Math.sqrt(bestD)*M_PER_UNIT)+' m)';
   }
   updateDayNight(dt,focusX,focusZ,focusHeading);
