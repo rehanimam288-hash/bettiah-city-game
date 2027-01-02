@@ -71,6 +71,9 @@
   #scopeOverlay:before{content:'';position:absolute;left:50%;top:12%;width:1.5px;height:76%;background:rgba(0,0,0,.75);transform:translateX(-50%)}
   #scopeOverlay:after{content:'';position:absolute;top:50%;left:22%;height:1.5px;width:56%;background:rgba(0,0,0,.75);transform:translateY(-50%)}
   #btnFire{display:none;flex-direction:column;gap:0;right:calc(178px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:74px;height:74px;background:rgba(183,28,28,.85);font-size:15px;font-weight:bold;line-height:1.1;border-color:#ffcdd2}
+  /* P5 BANDUK: RELOAD (FIRE ke baye) + MODE AUTO/SEMI (bayi taraf upar) */
+  #btnReload{display:none;flex-direction:column;right:calc(262px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));width:62px;height:62px;background:rgba(230,126,34,.85);font-size:12px;font-weight:bold;line-height:1.1;border-color:#ffe0b2}
+  #btnFireMode{display:none;left:calc(76px + env(safe-area-inset-left));bottom:calc(238px + env(safe-area-inset-bottom));width:104px;height:38px;border-radius:19px;background:rgba(10,18,28,.6);font-size:12px;font-weight:bold}
   /* BATTLE HUD (2 Jan screenshot fix): chhota, ek line, FIRE se door —
      pehle 46% chauda tha, health bar FIRE/Health text se takra raha tha */
   #battleHud{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));z-index:21;width:min(34%,300px);color:#fff;text-align:center;font-size:12px;font-weight:bold;text-shadow:1px 1px 3px #000;background:rgba(10,18,28,.55);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:5px 10px 7px;pointer-events:none}
@@ -225,6 +228,8 @@
 <div class="btn" id="btnCrouch"><span>⬇</span><span>BAITHO</span></div>
 <div class="btn" id="btnPeekL">◀<br>JHAANKO</div>
 <div class="btn" id="btnPeekR">JHAANKO<br>▶</div>
+<div class="btn" id="btnReload"><span>🔄</span><span>RELOAD</span></div>
+<div class="btn" id="btnFireMode">MODE: AUTO</div>
 <div id="scopeOverlay"></div>
 <div id="crosshair"><i class="chT"></i><i class="chB"></i><i class="chL"></i><i class="chR"></i><i class="chD"></i></div>
 <div id="hitmarker">✕</div>
@@ -256,7 +261,7 @@
       Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
       Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
       🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
-      🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit/⚡energy drink), upar compass, 🎯AIM dabao = 2x phir 4x scope (crosshair laal = nishana pakka), KUDO/BAITHO/JHAANKO se cover lo, boost se health+daud, minimap par neela zone, 24 bot se lado, aakhri zinda = WINNER!<br>
+      🏆 BATTLE: loot uthao — 5 banduk type milti hain (Pistol/SMG/Rifle/Shotgun/Sniper, har ek ka damage, magazine aur recoil alag; air drop me Sniper!). HUD me banduk + magazine/reserve goli dikhti hai (jaise Rifle 24/60), magazine khatm ho to apne aap reload, ya 🔄RELOAD button dabao. Rifle/SMG me MODE button se AUTO (FIRE dabaye rakho = lagatar goli) / SEMI (ek dabao = ek goli) badlo. Lagatar goli par crosshair phailta hai — ruk-ruk kar chalao to nishana pakka. Upar compass, 🎯AIM dabao = 2x phir 4x scope (crosshair laal = nishana pakka), KUDO/BAITHO/JHAANKO se cover lo, boost se health+daud, minimap par neela zone, 24 bot se lado, aakhri zinda = WINNER!<br>
       🚆 Bettiah Station bada hai — ticket counter se manzil chuno (Narkatiaganj/Muzaffarpur/Patna), train me chadho, khidki wali seat se safar karo, dusre station utro, wapas Bettiah ki train bhi milegi.<br>
       Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me).
     </div>
@@ -3264,7 +3269,9 @@ addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;initAudio(
   if(typeof battle!=='undefined'&&battle.on){
     if(e.key===' ')battleJump();
     if(e.key.toLowerCase()==='c')toggleCrouch();
-    if(e.key.toLowerCase()==='v')toggleScope();}
+    if(e.key.toLowerCase()==='v')toggleScope();
+    if(e.key.toLowerCase()==='r')startReload(true);
+    if(e.key.toLowerCase()==='b')toggleFireMode();}
   if(e.key.toLowerCase()==='m')toggleBigMap();});
 addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 addEventListener('pointerdown',initAudio);
@@ -3725,7 +3732,8 @@ window.__bettiahPoliceMode={get stage(){return policeStage;},
 var battle={on:false,hp:100,kills:0,alive:25,zoneR:320,zoneX:0,zoneZ:0,
   zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
   dropT:45,drop:null,over:false,falling:false,dropY:0,dropPlace:'Lal Bazar',lobbyToken:0,
-  scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0};
+  scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0,
+  weapon:null,mag:0,reserve:0,reloading:0,reloadTotal:0,fireMode:'auto',fireHeld:false,recoilHold:0};
 var battleBots=[],battleLoot=[],battleShots=[];
 // parachute canopy (hero ke upar, sirf girte waqt dikhta hai)
 var chuteMesh=new THREE.Group();
@@ -3749,19 +3757,95 @@ zoneWall.visible=false;zoneWall.position.y=13;scene.add(zoneWall);
 var zoneRing=new THREE.Mesh(new THREE.TorusGeometry(1,0.012,6,64),
   new THREE.MeshBasicMaterial({color:0x82b1ff,fog:false}));
 zoneRing.rotation.x=Math.PI/2;zoneRing.visible=false;zoneRing.position.y=0.5;scene.add(zoneRing);
+// P5 BANDUK TYPE: har banduk ka apna damage/range/cone/fire-rate/magazine/
+// reload/recoil. Rifle purani wali balanced hai (3 goli = kill, scope bonus
+// P6 wala: 2x +4 dmg, 4x +12 dmg aur range dugni tak).
+var WEAPONS={
+ pistol:{k:'pistol',name:'Pistol',dmg:22,range:55,cone:0.55,cd:0.32,mag:12,reload:1.1,recoil:0.38,kick:0.012,pellets:1,auto:false,reserve:24,col:0x37474f,barrel:0.55},
+ smg:{k:'smg',name:'SMG',dmg:16,range:60,cone:0.75,cd:0.09,mag:32,reload:1.8,recoil:0.20,kick:0.007,pellets:1,auto:true,reserve:64,col:0x00838f,barrel:0.95},
+ rifle:{k:'rifle',name:'Rifle',dmg:34,range:70,cone:0.65,cd:0.28,mag:30,reload:2.0,recoil:0.55,kick:0.020,pellets:1,auto:true,reserve:60,col:0x263238,barrel:1.3},
+ shotgun:{k:'shotgun',name:'Shotgun',dmg:11,range:38,cone:0.85,cd:0.95,mag:6,reload:2.6,recoil:1.15,kick:0.045,pellets:6,auto:false,reserve:18,col:0x6d4c41,barrel:1.15},
+ sniper:{k:'sniper',name:'Sniper',dmg:90,range:120,cone:0.32,cd:1.4,mag:5,reload:3.0,recoil:1.30,kick:0.050,pellets:1,auto:false,reserve:15,col:0x1a237e,barrel:1.8}};
+var WEAPON_ORDER=['pistol','smg','rifle','shotgun','sniper'];
+function curWeapon(){return battle.weapon?WEAPONS[battle.weapon]:null;}
+function syncAmmo(){battle.ammo=(battle.mag||0)+(battle.reserve||0);}
+function addReserve(n){battle.reserve=(battle.reserve||0)+n;syncAmmo();}
+var _weaponBtnTxt='';
+function updateWeaponButtons(){
+  var w=curWeapon(),pct=battle.reloadTotal>0?
+    Math.max(0,Math.min(100,Math.round((1-(battle.reloading||0)/battle.reloadTotal)*100))):0;
+  var rt=battle.reloading>0?('🔄|'+pct+'%'):'🔄|RELOAD';
+  var mt=!w?'MODE: —':(w.auto?('MODE: '+(battle.fireMode||'auto').toUpperCase()):(w.name+' SEMI'));
+  var key=rt+'#'+mt;if(key===_weaponBtnTxt)return;_weaponBtnTxt=key;
+  var rb=document.getElementById('btnReload');
+  if(rb)rb.innerHTML='<span>'+rt.split('|')[0]+'</span><span>'+rt.split('|')[1]+'</span>';
+  var mb=document.getElementById('btnFireMode');if(mb)mb.textContent=mt;}
+// banduk uthana/badlana: nayi banduk bhari magazine ke saath, purani magazine
+// ki goli reserve me wapas. Wahi banduk dobara mile to sirf goli badhti hai.
+function giveWeapon(k,bonus){
+  var w=WEAPONS[k]||WEAPONS.rifle;k=w.k;
+  var extra=(bonus===undefined?w.reserve:bonus);
+  if(battle.gun&&battle.weapon===k){
+    battle.reserve=(battle.reserve||0)+extra+(battle.mag||0);battle.mag=w.mag;
+    battle.reloading=0;battle.reloadTotal=0;syncAmmo();updateWeaponButtons();battleHudUpdate();
+    return '🔫 '+w.name+' ki goli mili — magazine bhara, reserve ab '+battle.reserve;}
+  var old=(battle.gun&&battle.weapon)?WEAPONS[battle.weapon]:null;
+  if(old)battle.reserve=(battle.reserve||0)+(battle.mag||0);
+  battle.gun=true;battle.weapon=k;battle.mag=w.mag;
+  battle.reserve=(battle.reserve||0)+extra;
+  battle.reloading=0;battle.reloadTotal=0;
+  battle.fireCd=Math.min(battle.fireCd||0,0.15);
+  battle.fireMode=w.auto?'auto':'semi';
+  syncAmmo();updateWeaponButtons();battleHudUpdate();updateGunGuide();
+  return old?('🔫 '+old.name+' chhod kar '+w.name+' uthayi — magazine '+w.mag+' goli, reserve '+battle.reserve)
+            :('🔫 '+w.name+' mili — magazine '+w.mag+' goli, reserve '+battle.reserve+'. FIRE dabao, 🔄RELOAD se magazine bharo');}
+function startReload(manual){
+  if(!battle.on||battle.over||battle.falling)return false;
+  if(!battle.gun){if(manual)showHint('Pehle banduk uthao, phir RELOAD dabao');return false;}
+  var w=curWeapon();
+  if(battle.reloading>0){if(manual)showHint('🔄 Reload ho raha hai — thoda ruko');return false;}
+  if(battle.mag>=w.mag){if(manual)showHint(w.name+' ki magazine pehle se bhari hai ('+battle.mag+'/'+battle.reserve+')');return false;}
+  if((battle.reserve||0)<=0){if(manual)showHint('Reserve goli nahi hai — ammo loot dhundo!');return false;}
+  battle.reloading=w.reload;battle.reloadTotal=w.reload;
+  showHint('🔄 '+w.name+' reload ho rahi hai… '+w.reload.toFixed(1)+'s — is time goli nahi chalegi');
+  playSfx('pop',0.3);battleHudUpdate();updateWeaponButtons();return true;}
+function toggleFireMode(){
+  if(!battle.on||battle.over||battle.falling)return;
+  if(!battle.gun){showHint('Pehle banduk uthao, phir MODE badlo');return;}
+  var w=curWeapon();
+  if(!w.auto){showHint(w.name+' hamesha SEMI hai — ek dabao, ek goli');return;}
+  battle.fireMode=(battle.fireMode==='auto')?'semi':'auto';
+  showHint(battle.fireMode==='auto'
+    ?'🔫 '+w.name+' AUTO — FIRE dabaye rakho, lagatar goli chalegi (recoil badhega)'
+    :'🔫 '+w.name+' SEMI — ek dabao, ek goli, nishana pakka');
+  playSfx('pop',0.25);updateWeaponButtons();battleHudUpdate();}
+// shotgun ke pellet: paas zyada pellet lagte hain, door/nishana hata to kam
+function shotgunPelletsHit(dist,diff,cone){
+  var base=dist<=12?6:(dist<=20?5:(dist<=28?3:(dist<=40?2:1)));
+  var off=cone>0?Math.min(1,Math.abs(diff)/cone):0;
+  return Math.max(1,Math.min(6,Math.round(base*(1-off*0.45))));}
 var LOOT_TYPES=[
- {k:'gun',label:'🔫 Banduk +30 goli',col:0x263238},
+ {k:'gun',weapon:'rifle',label:'🔫 Rifle (30 goli magazine)',col:0x263238},
+ {k:'gun',weapon:'pistol',label:'🔫 Pistol (12 goli magazine)',col:0x37474f},
+ {k:'gun',weapon:'smg',label:'🔫 SMG (32 goli magazine)',col:0x00838f},
+ {k:'gun',weapon:'shotgun',label:'🔫 Shotgun (6 goli magazine)',col:0x6d4c41},
+ {k:'gun',weapon:'sniper',label:'🔫 Sniper (5 goli magazine)',col:0x1a237e},
  {k:'helmet',label:'⛑ Helmet (kam chot)',col:0x2e7d32},
  {k:'bag',label:'🎒 Bag +20 goli',col:0xe65100},
  {k:'medkit',label:'➕ Medkit +50 health',col:0xffffff},
  {k:'ammo',label:'🧨 Goli +20',col:0xf9a825},
  {k:'energy',label:'⚡ Energy drink +40 boost',col:0x00acc1}];
+// loot ka vajan: banduk kabhi-kabhi, dawai/goli zyada — har dabba banduk nahi
+var LOOT_POOL=[0,1,2,3,4,5,5,5,6,6,7,7,7,7,8,8,8,8,9,9,9];
 function makeLootMesh(t){
   var g=new THREE.Group();
   box(0,0.35,0,1.1,0.7,1.1,t.col,g);
   box(0,0.78,0,1.2,0.16,1.2,0xffd54f,g);
   if(t.k==='medkit'){box(0,0.9,0,0.7,0.12,0.22,0xd32f2f,g);box(0,0.9,0,0.22,0.12,0.7,0xd32f2f,g);}
-  if(t.k==='gun')box(0,0.95,0,0.16,0.16,1.3,0x111111,g);
+  if(t.k==='gun'){var _w=WEAPONS[t.weapon]||WEAPONS.rifle;
+    box(0,0.95,0,t.weapon==='shotgun'?0.24:0.15,0.16,_w.barrel,0x111111,g);
+    if(t.weapon==='sniper')box(0,1.12,0,0.12,0.14,0.5,0x263238,g);
+    if(t.weapon==='smg'||t.weapon==='rifle')box(0,0.72,0.15,0.13,0.34,0.16,0x111111,g);}
   if(t.k==='energy'){box(0,0.95,0,0.34,0.55,0.34,0xe0f7fa,g);box(0,1.28,0,0.36,0.12,0.36,0xffd54f,g);}
   var beam2=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,9,8,1,true),
     new THREE.MeshBasicMaterial({color:0xffd54f,transparent:true,opacity:0.20,depthWrite:false,fog:false}));
@@ -3795,7 +3879,7 @@ function updateGunGuide(){
   if(!show)return;
   var dx=loot.x-heroPos.x,dz=loot.z-heroPos.z;
   var dist=Math.sqrt(dx*dx+dz*dz);
-  el.textContent='🔫 Banduk yaha hai '+gunArrow(Math.atan2(dx,dz)-heroHeading)+
+  el.textContent='🔫 '+(loot.weapon?WEAPONS[loot.weapon].name:'Banduk')+' yaha hai '+gunArrow(Math.atan2(dx,dz)-heroHeading)+
     ' '+Math.max(1,Math.round(dist*M_PER_UNIT))+' m — teer ki taraf chalo';
 }
 // COMPASS: heading -> bearing (0=N uttar, 90=E purab). Patti 3 copy, beech wali par ghumti hai.
@@ -3821,12 +3905,16 @@ function updateCompass(){
 }
 // P2+P6: AIM scope (0=hip,1=2x ADS,2=4x scope), crouch, jump, peek
 function aimParams(){
-  var range=[70,95,140][battle.scope||0],cone=[0.65,0.38,0.22][battle.scope||0],
-      dmg=[34,38,46][battle.scope||0];
+  // banduk ke base par P6 scope bonus: 2x range x1.36 +4 dmg, 4x range x2 +12 dmg
+  var w=curWeapon()||WEAPONS.rifle,sc=battle.scope||0;
+  var range=Math.min(215,Math.round(w.range*[1,95/70,2][sc]));
+  var cone=w.cone*[1,0.38/0.65,0.22/0.65][sc];
+  var bonus=[0,4,12][sc];
   if(battle.crouch)cone*=0.7;
   if((typeof focusSpeed!=='undefined'?focusSpeed:0)>0.4)cone*=1.35;
   if((battle.jumpY||0)>0.05)cone*=1.6;
-  return {range:range,cone:cone,dmg:dmg};}
+  return {range:range,cone:cone,dmg:w.dmg+bonus,pelletDmg:w.dmg,scopeBonus:bonus,
+    pellets:w.pellets,weapon:w.k,spread:(battle.recoil||0)};}
 function resetAim(){
   battle.scope=0;battle.crouch=false;battle.peek=0;battle.jumpY=0;battle.jumpV=0;
   ['scopeOverlay','crosshair','hitmarker'].forEach(function(id){
@@ -3834,9 +3922,10 @@ function resetAim(){
   var bs=document.getElementById('btnScope');if(bs)bs.className='btn';
   var bc=document.getElementById('btnCrouch');if(bc)bc.className='btn';}
 function setBattleControls(show){
-  ['btnScope','btnJump','btnCrouch','btnPeekL','btnPeekR'].forEach(function(id){
+  ['btnScope','btnJump','btnCrouch','btnPeekL','btnPeekR','btnReload','btnFireMode'].forEach(function(id){
     var e=document.getElementById(id);if(e)e.style.display=show?'flex':'none';});
-  if(!show)resetAim();}
+  if(show)updateWeaponButtons();
+  if(!show){resetAim();battle.fireHeld=false;}}
 function toggleScope(){
   if(!battle.on||battle.over||battle.falling)return;
   if(!battle.gun){showHint('Pehle banduk uthao, phir 🎯 AIM dabao!');return;}
@@ -3886,9 +3975,16 @@ function updateAimHud(){
   battle.aimHot=hot;}
 function battleHudUpdate(){
   var el=document.getElementById('battleInfo');
-  if(el)el.textContent='🏆 Zinda '+battle.alive+' · Kills '+battle.kills+
-    ' · '+(battle.gun?'🔫 '+battle.ammo+' goli':'🔫 Banduk dhundo')+
+  syncAmmo();
+  var _w=curWeapon();
+  var _gunTxt=!battle.gun?'🔫 Banduk dhundo'
+    :'🔫 '+_w.name+' '+battle.mag+'/'+battle.reserve+
+     (_w.auto?' '+String(battle.fireMode||'auto').toUpperCase():'')+
+     (battle.reloading>0?' 🔄'+Math.max(0,Math.min(100,Math.round((1-battle.reloading/(battle.reloadTotal||1))*100)))+'%':'');
+  battle.hudText='🏆 Zinda '+battle.alive+' · Kills '+battle.kills+' · '+_gunTxt+
     (battle.helmet?' ⛑':'')+(battle.bag?' 🎒':'')+((battle.boost||0)>0?' ⚡'+Math.ceil(battle.boost):'')+' · ❤ '+Math.max(0,Math.ceil(battle.hp));
+  if(el)el.textContent=battle.hudText;
+  updateWeaponButtons();
   var bst=document.getElementById('battleBoost');
   if(bst)bst.style.width=Math.max(0,Math.min(100,battle.boost||0))+'%';
   var hp=document.getElementById('battleHp');
@@ -3897,7 +3993,7 @@ function battleHudUpdate(){
       battle.hp>25?'linear-gradient(90deg,#e65100,#ffb300)':'#d32f2f';}
 }
 function endBattleCleanup(){
-  battle.on=false;
+  battle.on=false;battle.fireHeld=false;battle.reloading=0;battle.reloadTotal=0;
   battleBots.forEach(function(b){b.obj.visible=false;});
   battleLoot.forEach(function(l){l.obj.visible=false;});
   battleShots.forEach(function(sh){sh.obj.visible=false;});
@@ -3934,7 +4030,8 @@ function startBattleMatch(dropPlace){
   battle={on:true,hp:100,kills:0,alive:25,zoneR:320,zoneX:c.x,zoneZ:c.z,
     zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
     dropT:45,drop:null,over:false,falling:true,dropY:58,dropPlace:dropPlace,lobbyToken:battle.lobbyToken||0,
-    scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0};
+    scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0,
+  weapon:null,mag:0,reserve:0,reloading:0,reloadTotal:0,fireMode:'auto',fireHeld:false,recoilHold:0};
   // parachute se chuni jagah par utarna; gaadi Lal Bazar paas khadi rahegi
   var dp=place(dropPlace);
   mode='foot';hero.visible=true;speed=0;
@@ -3983,11 +4080,12 @@ function startBattleMatch(dropPlace){
   var spots=['Lal Bazar','Meena Bazar','Station Chowk','Sagar Pokhra','Hariwatika Chowk',
     'New Bus Stand, Hathikhana','MJK Hospital, Hospital Road','Subhash Chowk, Sant Ghat Road'];
   for(var j=0;j<26;j++){
-    var t=j===0?LOOT_TYPES[0]:LOOT_TYPES[Math.floor(Math.random()*LOOT_TYPES.length)];
+    // pehla loot hamesha Rifle (spawn ke saamne pakki), baaki weighted pool se
+    var t=j===0?LOOT_TYPES[0]:LOOT_TYPES[LOOT_POOL[Math.floor(Math.random()*LOOT_POOL.length)]];
     var loot=battleLoot[j];
-    if(!loot||loot.k!==t.k){
+    if(!loot||loot.k!==t.k||loot.weapon!==t.weapon){
       if(loot)scene.remove(loot.obj);
-      loot={obj:makeLootMesh(t),k:t.k,label:t.label,x:0,z:0,taken:false};
+      loot={obj:makeLootMesh(t),k:t.k,weapon:t.weapon||null,label:t.label,x:0,z:0,taken:false};
       scene.add(loot.obj);battleLoot[j]=loot;
     }
     var sp=place(spots[j%spots.length]);
@@ -4003,7 +4101,7 @@ function startBattleMatch(dropPlace){
   setMarker({x:c.x,z:c.z},0x2979ff);
   battleHudUpdate();
   showBanner('🪂 '+dropPlace.toUpperCase()+' UTAR RAHE HO!<br><span style="font-size:20px">Ungli ghumao = disha badlo, AAGE = tez utro</span>',2800);
-  showHint('Parachute khula hai — zameen par banduk loot paas milegi');
+  showHint('Parachute khula hai — zameen par Rifle loot paas milegi');
 }
 function battleDamage(dmg,fromBot){
   if(!battle.on||battle.over)return;
@@ -4030,20 +4128,33 @@ function fireShot(){
   if(typeof insideShop!=='undefined'&&insideShop){showHint('Andar goli nahi chalegi — bahar jaakar FIRE dabao!');return;}
   if(inWater(heroPos.x,heroPos.z)){showHint('🏊 Paani me banduk nahi chalegi — kinare par jao!');return;}
   if(!battle.gun){showHint('Pehle peele teer wali banduk uthao!');updateGunGuide();return;}
-  if(battle.ammo<=0){showHint('Goli khatm — ammo loot dhundo!');return;}
+  var w=curWeapon();
+  if(battle.reloading>0){showHint('🔄 Reload ho raha hai — goli thodi der me chalegi');return;}
+  if(battle.mag<=0){
+    if((battle.reserve||0)>0)startReload(true);
+    else showHint('Goli bilkul khatm — ammo loot dhundo!');
+    return;}
   if(battle.fireCd>0)return;
-  battle.fireCd=battle.scope===2?0.55:0.28;battle.ammo--;battleHudUpdate();
-  battle.recoil=1;if(typeof lookPitchT!=='undefined')lookPitchT+=battle.scope===2?0.012:0.02;
-  playSfx('pop',0.5);
+  // fire rate banduk ke hisaab se; 4x scope par dheere (bolt jaisa), SEMI bhi dheere
+  var cd=w.cd;
+  if(battle.scope===2)cd=Math.max(cd*1.5,0.55);
+  else if(battle.scope===1)cd*=1.15;
+  if(w.auto&&battle.fireMode!=='auto')cd=Math.max(cd,w.k==='smg'?0.22:0.42);
+  battle.fireCd=cd;battle.mag--;syncAmmo();battleHudUpdate();
+  // recoil: lagatar fire par badhta hai (crosshair phailta hai), camera halka
+  // upar jhatka; rukne par updateBattle me sikudta hai
+  battle.recoil=Math.min(2.4,(battle.recoil||0)+w.recoil);battle.recoilHold=0.35;
+  if(typeof lookPitchT!=='undefined')lookPitchT+=w.kick*(battle.scope===2?0.6:1);
+  playSfx('pop',w.k==='shotgun'||w.k==='sniper'?0.7:0.5);
   // sabse paas wala bot jo saamne ho (aim assist phone ke liye)
-  var ap=aimParams();var best=null,bd=ap.range*ap.range;
+  var ap=aimParams();var best=null,bd=ap.range*ap.range,bestDiff=0;
   battleBots.forEach(function(b){
     if(!b.alive)return;
     var dx=b.x-heroPos.x,dz=b.z-heroPos.z,d2=dx*dx+dz*dz;
     if(d2>bd)return;
     var ang=Math.atan2(dx,dz),diff=Math.abs(ang-heroHeading);
     while(diff>Math.PI)diff=Math.abs(diff-Math.PI*2);
-    if(diff<ap.cone){best=b;bd=d2;}
+    if(diff<ap.cone){best=b;bd=d2;bestDiff=diff;}
   });
   // goli ki lakeer
   var sh=battleShots.filter(function(x){return !x.obj.visible;})[0];
@@ -4060,9 +4171,26 @@ function fireShot(){
   sh.obj.rotation.set(Math.PI/2,0,0);
   sh.obj.rotation.y=Math.atan2(tx-heroPos.x,tz-heroPos.z);
   sh.obj.visible=true;sh.t=0.09;
+  // shotgun: faili hui 2 aur lakeerein (pellet dikhein)
+  if(w.pellets>1)for(var pi3=-1;pi3<=1;pi3+=2){
+    var sh2=battleShots.filter(function(x){return !x.obj.visible;})[0];
+    if(!sh2){var m2=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1,5),
+        new THREE.MeshBasicMaterial({color:0xffd54f,fog:false}));
+      m2.visible=false;scene.add(m2);sh2={obj:m2,t:0};battleShots.push(sh2);}
+    var pa=heroHeading+pi3*0.07;
+    var px2=heroPos.x+Math.sin(pa)*Math.max(6,len*0.8),pz2=heroPos.z+Math.cos(pa)*Math.max(6,len*0.8);
+    sh2.obj.scale.y=Math.max(1,len*0.8);
+    sh2.obj.position.set((heroPos.x+px2)/2,1.45,(heroPos.z+pz2)/2);
+    sh2.obj.rotation.set(Math.PI/2,0,0);sh2.obj.rotation.y=pa;
+    sh2.obj.visible=true;sh2.t=0.09;}
   if(best){
-    best.hp-=ap.dmg;showHitmarker(best.hp<=0);
-    showHint(best.hp>0?'Lagi! Bot health '+Math.max(0,best.hp):'Bot gira! Kills '+(battle.kills+1));
+    var totalDmg=ap.dmg,pelletsHit=1;
+    if(w.pellets>1){ // shotgun: pellet ginti doori/nishane se, scope bonus ek baar
+      pelletsHit=shotgunPelletsHit(Math.sqrt(bd),bestDiff,ap.cone);
+      totalDmg=pelletsHit*ap.pelletDmg+ap.scopeBonus;}
+    battle.lastDmg=totalDmg;battle.lastPellets=pelletsHit;
+    best.hp-=totalDmg;showHitmarker(best.hp<=0);
+    showHint(best.hp>0?('Lagi! -'+totalDmg+(w.pellets>1?' ('+pelletsHit+' pellet)':'')+', Bot health '+Math.max(0,best.hp)):'Bot gira! Kills '+(battle.kills+1));
     if(best.hp<=0&&best.alive){
       best.alive=false;battle.kills++;battle.alive--;
       best.obj.rotation.z=Math.PI/2;best.obj.position.y=0.35;
@@ -4072,6 +4200,7 @@ function fireShot(){
     }
     battleHudUpdate();
   }
+  if(battle.mag<=0&&(battle.reserve||0)>0&&!battle.over)startReload(false);
 }
 function spawnAirDrop(){
   var ang=Math.random()*Math.PI*2,rad=Math.random()*battle.zoneR*0.55;
@@ -4087,13 +4216,33 @@ function spawnAirDrop(){
   }else{battle.drop.x=x;battle.drop.z=z;battle.drop.y=55;
     battle.drop.landed=false;battle.drop.taken=false;}
   battle.drop.obj.visible=true;
-  showBanner('🪂 AIR DROP!<br><span style="font-size:20px">Neela dabba gir raha hai — banduk + medkit</span>',2600);
+  showBanner('🪂 AIR DROP!<br><span style="font-size:20px">Neela dabba gir raha hai — Sniper + medkit</span>',2600);
   setMarker({x:x,z:z},0x2979ff);
 }
 function updateBattle(dt,fx,fz){
   if(!battle.on)return;
   battle.fireCd-=dt;
-  battle.recoil=Math.max(0,(battle.recoil||0)-dt*5);
+  // recoil: goli ke turant baad 0.35s ruka rehta hai (lagatar fire par badhta
+  // jaye), phir tez sikudta hai — ruk-ruk kar chalane se nishana wapas pakka
+  if((battle.recoilHold||0)>0)battle.recoilHold-=dt;
+  else battle.recoil=Math.max(0,(battle.recoil||0)-dt*5);
+  // reload timer: poora ho to reserve se magazine bharo
+  if(battle.reloading>0&&!battle.over){
+    battle.reloading-=dt;
+    if(battle.reloading<=0){
+      var _rw=curWeapon(),_need=Math.min(_rw.mag-battle.mag,battle.reserve||0);
+      battle.mag+=_need;battle.reserve-=_need;
+      battle.reloading=0;battle.reloadTotal=0;syncAmmo();
+      showHint('✅ Reload ho gaya — '+_rw.name+' '+battle.mag+'/'+battle.reserve);
+      playSfx('pop',0.35);battleHudUpdate();updateWeaponButtons();
+    }else battleHudUpdate();
+  }
+  // AUTO mode: FIRE dabaye rakho to lagatar goli (cooldown ke hisaab se)
+  if(battle.fireHeld&&battle.gun&&!battle.over&&!battle.falling&&
+     battle.reloading<=0&&battle.mag>0&&battle.fireCd<=0){
+    var _aw=curWeapon();
+    if(_aw&&_aw.auto&&battle.fireMode==='auto')fireShot();
+  }
   if(battle.hitT>0){battle.hitT-=dt;
     if(battle.hitT<=0){var _hm=document.getElementById('hitmarker');
       if(_hm)_hm.style.display='none';}}
@@ -4129,7 +4278,7 @@ function updateBattle(dt,fx,fz){
       if(!inWater(heroPos.x,heroPos.z)&&collide(heroPos.x,heroPos.z,0.45,true)){
         var _hl=landNear(heroPos.x,heroPos.z,40);heroPos.x=_hl.x;heroPos.z=_hl.z;}
       placeGunNearHero();updateGunGuide();
-      showBanner('✅ '+battle.dropPlace.toUpperCase()+' UTAR GAYE!<br><span style="font-size:20px">🔫 Banduk saamne hai — peela teer dekho!</span>',2400);
+      showBanner('✅ '+battle.dropPlace.toUpperCase()+' UTAR GAYE!<br><span style="font-size:20px">🔫 Rifle saamne hai — peela teer dekho!</span>',2400);
       showHint(inWater(heroPos.x,heroPos.z)?
         '🏊 Paani me utre ho — tairo kinare ki taraf, banduk wahi hai!':
         'Saamne banduk hai — uthao, phir FIRE dabao. Neela zone chhota hoga!');
@@ -4163,13 +4312,14 @@ function updateBattle(dt,fx,fz){
     var dx=l.x-fx,dz=l.z-fz;
     if(dx*dx+dz*dz<7.5){
       l.taken=true;l.obj.visible=false;
-      if(l.k==='gun'){battle.gun=true;battle.ammo+=30;}
+      var _lootMsg=null;
+      if(l.k==='gun')_lootMsg=giveWeapon(l.weapon||'rifle');
       else if(l.k==='helmet')battle.helmet=true;
-      else if(l.k==='bag'){battle.bag=true;battle.ammo+=20;}
+      else if(l.k==='bag'){battle.bag=true;addReserve(20);}
       else if(l.k==='medkit')battle.hp=Math.min(100,battle.hp+50);
       else if(l.k==='energy')battle.boost=Math.min(100,(battle.boost||0)+40);
-      else battle.ammo+=20;
-      showHint('Loot mila: '+l.label);playSfx('coin',0.7);battleHudUpdate();updateGunGuide();
+      else addReserve(20);
+      showHint(_lootMsg||('Loot mila: '+l.label));playSfx('coin',0.7);battleHudUpdate();updateGunGuide();
     }
   });
   // air drop
@@ -4182,8 +4332,10 @@ function updateBattle(dt,fx,fz){
     var ddx=dr.x-fx,ddz=dr.z-fz;
     if(dr.landed&&ddx*ddx+ddz*ddz<10){
       dr.taken=true;dr.obj.visible=false;
-      battle.gun=true;battle.ammo+=60;battle.hp=Math.min(100,battle.hp+60);battle.helmet=true;battle.boost=Math.min(100,(battle.boost||0)+50);
-      showBanner('🪂 AIR DROP MILA!<br><span style="font-size:20px">Banduk +60 goli, helmet, +60 health</span>',2600);
+      var _dropMsg=giveWeapon('sniper',20);
+      battle.hp=Math.min(100,battle.hp+60);battle.helmet=true;battle.boost=Math.min(100,(battle.boost||0)+50);
+      showBanner('🪂 AIR DROP MILA!<br><span style="font-size:20px">Sniper mili! Helmet, +60 health</span>',2600);
+      showHint(_dropMsg);
       battleHudUpdate();
     }
   }
@@ -4245,7 +4397,7 @@ function updateBattle(dt,fx,fz){
   if(gunMarker.visible&&battleLoot[0])
     gunMarker.position.set(battleLoot[0].x,3.4+Math.sin(elapsed*3.2)*0.45,battleLoot[0].z);
 }
-window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate,scope:toggleScope,crouch:toggleCrouch,jump:battleJump,peek:setPeek,aim:aimParams,aimHud:updateAimHud};
+window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate,scope:toggleScope,crouch:toggleCrouch,jump:battleJump,peek:setPeek,aim:aimParams,aimHud:updateAimHud,weapons:WEAPONS,give:giveWeapon,reload:startReload,fireMode:toggleFireMode,weapon:curWeapon,pellets:shotgunPelletsHit,lootTypes:LOOT_TYPES};
 
 // ---- banner ----
 var bannerEl=document.getElementById('banner'),bannerT=null;
@@ -4554,7 +4706,16 @@ tap(document.getElementById('pmPolice'),function(){
 tap(document.getElementById('pmBattle'),function(){
   setVehicleMode(vehicleMode==='battle'?'car':'battle');closePause();
   showHint(vehicleMode==='battle'?'🏆 Battle shuru — loot uthao, zone dekho!':'Free Roam chalu');});
-tap(document.getElementById('btnFire'),function(){fireShot();});
+(function(){var el=document.getElementById('btnFire');
+  function on(e){e.preventDefault();battle.fireHeld=true;fireShot();}
+  function off(e){if(e)e.preventDefault();battle.fireHeld=false;}
+  el.addEventListener('touchstart',on,{passive:false});
+  el.addEventListener('touchend',off,{passive:false});
+  el.addEventListener('touchcancel',off,{passive:false});
+  el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);
+  el.addEventListener('mouseleave',off);})();
+tap(document.getElementById('btnReload'),function(){startReload(true);});
+tap(document.getElementById('btnFireMode'),function(){toggleFireMode();});
 tap(document.getElementById('btnScope'),function(){toggleScope();});
 tap(document.getElementById('btnJump'),function(){battleJump();});
 tap(document.getElementById('btnCrouch'),function(){toggleCrouch();});
@@ -8343,19 +8504,23 @@ function gharAction1(){
       (battle.on?'<br><span style="font-size:20px">+30 health</span>':''),2000);
   }else if(d.type==='dukaan'){
     if(!gharPay(25,'Saaman'))return;
-    if(battle.on){battle.hp=Math.min(100,battle.hp+40);battle.ammo+=10;battleHudUpdate();}
+    if(battle.on){battle.hp=Math.min(100,battle.hp+40);addReserve(10);battleHudUpdate();}
     showBanner('🛒 Saaman le liya!'+(battle.on?
       '<br><span style="font-size:20px">+40 health, +10 goli</span>':''),2000);
   }else if(d.type==='gun'){
     if(vehicleMode==='battle'&&battle.on){
       if(d.gunTaken===battle.lobbyToken){showHint('Is store ki banduk le chuke ho — dusra store dhundo');return;}
-      d.gunTaken=battle.lobbyToken;battle.gun=true;battle.ammo+=30;battleHudUpdate();
+      d.gunTaken=battle.lobbyToken;
+      var _storeW=WEAPON_ORDER[(d.idx||0)%WEAPON_ORDER.length];
+      var _storeMsg=giveWeapon(_storeW);battleHudUpdate();
       playSfx('success2',0.7);
-      showBanner('🔫 BANDUK MILI!<br><span style="font-size:20px">+30 goli — bahar jaakar FIRE dabao</span>',2400);
+      showBanner('🔫 '+WEAPONS[_storeW].name.toUpperCase()+' MILI!<br><span style="font-size:20px">Bahar jaakar FIRE dabao</span>',2400);
+      showHint(_storeMsg);
     }else{
       if(!gharPay(300,'Banduk'))return;
-      battle.gun=true;battle.ammo+=30;
-      showBanner('🔫 Banduk khareed li!<br><span style="font-size:20px">Battle mode me kaam aayegi</span>',2400);
+      var _buyW=WEAPON_ORDER[(d.idx||0)%WEAPON_ORDER.length];
+      giveWeapon(_buyW);
+      showBanner('🔫 '+WEAPONS[_buyW].name+' khareed li!<br><span style="font-size:20px">Battle mode me kaam aayegi</span>',2400);
     }
   }
 }
@@ -8375,12 +8540,12 @@ function gharAction2(){
   }else if(d.type==='gun'){
     if(vehicleMode==='battle'&&battle.on){
       if(d.helmTaken===battle.lobbyToken){showHint('Helmet le chuke ho');return;}
-      d.helmTaken=battle.lobbyToken;battle.helmet=true;battle.ammo+=20;battleHudUpdate();
+      d.helmTaken=battle.lobbyToken;battle.helmet=true;addReserve(20);battleHudUpdate();
       playSfx('success2',0.7);
       showBanner('⛑ HELMET +20 GOLI MILI!',2200);
     }else{
       if(!gharPay(50,'Goli'))return;
-      battle.ammo+=30;
+      addReserve(30);
       showBanner('🧨 30 goli le li!',1800);
     }
   }
@@ -8437,11 +8602,14 @@ function updateGhar(dt,elapsed){
       if(dx*dx+dz*dz<5.5){
         sp.taken=true;sp.obj.visible=false;d.takenAt=elapsed;
         if(vehicleMode==='battle'&&battle.on){
-          if(sp.k==='gun'){battle.gun=true;battle.ammo+=30;}
+          var _gharMsg=null;
+          if(sp.k==='gun'){var _gw=WEAPON_ORDER[((d.idx||0)+2)%WEAPON_ORDER.length];
+            _gharMsg=giveWeapon(_gw);sp.label='🔫 '+WEAPONS[_gw].name;}
           else if(sp.k==='medkit')battle.hp=Math.min(100,battle.hp+50);
-          else{battle.helmet=true;battle.ammo+=20;}
+          else{battle.helmet=true;addReserve(20);}
           battleHudUpdate();
           showBanner('🎒 LOOT MILA: '+sp.label,2200);
+          if(_gharMsg)showHint(_gharMsg);
         }else{
           coins+=40;coinsEl.textContent=coins;saveGame();
           showBanner('🎒 Dabbe me 40 coins mile!',2000);
