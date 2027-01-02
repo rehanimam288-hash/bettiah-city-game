@@ -5972,7 +5972,7 @@ var headSpot=new THREE.SpotLight(0xffe2a8,0,55,0.62,0.55,1.2);
 scene.add(headSpot);scene.add(headSpot.target);
 var _cDay=new THREE.Color(0xffffff),_cDusk=new THREE.Color(0xffb27a),
     _cNight=new THREE.Color(0x27335c),_cTmp=new THREE.Color(),
-    _fogDay=new THREE.Color(0xb9d2e6),_fogDusk=new THREE.Color(0xf59a5c),
+    _fogDay=new THREE.Color(0xa8c2da),_fogDusk=new THREE.Color(0xe08a4e),
     _fogNight=new THREE.Color(0x141c33),
     _sunDay=new THREE.Color(0xffe9c4),_sunDusk=new THREE.Color(0xff7a26),
     _moonCol=new THREE.Color(0xaFC4e8),
@@ -5997,7 +5997,7 @@ function updateDayNight(dt,focusX,focusZ,focusHeading){
   hemiLight.intensity=0.13+0.25*dayF;
   ambLight.intensity=0.035+0.02*dayF;
   if(renderer.toneMappingExposure!==undefined)
-    renderer.toneMappingExposure=0.82+0.20*dayF;
+    renderer.toneMappingExposure=0.78+0.17*dayF;
   // sooraj purab se paschim, chaand uske ulta
   var sa=(h-6)/12*Math.PI;
   var sx=Math.cos(sa),sy=Math.max(sunElev,-0.25);
@@ -6009,7 +6009,7 @@ function updateDayNight(dt,focusX,focusZ,focusHeading){
   sunGlow.position.copy(sunDisc.position);
   sunDisc.lookAt(camera.position);sunGlow.lookAt(camera.position);
   sunDisc.material.opacity=1;sunDisc.visible=sunElev>-0.14;
-  sunGlow.material.opacity=0.14+0.30*duskF;sunGlow.visible=sunDisc.visible;
+  sunGlow.material.opacity=0.07+0.16*duskF;sunGlow.visible=sunDisc.visible;
   sunDisc.material.color.setHex(duskF>0.35?0xffb36b:0xfffbe8);
   moonDisc.position.set(camPos.x-sx*980,Math.max(-sy,0.15)*900+120,camPos.z-420);
   moonDisc.lookAt(camera.position);
@@ -6436,15 +6436,15 @@ function rqEnvCube(){var faces=[];
   var t=new THREE.CubeTexture(faces);t.needsUpdate=true;return t;}
 function rqSkyTex(){var c=rqCanvas(1024,512,function(g,w,h){
     var gr=g.createLinearGradient(0,0,0,h);
-    gr.addColorStop(0,'#1d4e89');gr.addColorStop(0.34,'#4a86c4');
-    gr.addColorStop(0.58,'#8fbadd');gr.addColorStop(0.74,'#cfe2ee');
-    gr.addColorStop(0.86,'#f2e3c2');gr.addColorStop(0.93,'#e9d9b8');
+    gr.addColorStop(0,'#173f73');gr.addColorStop(0.34,'#356cae');
+    gr.addColorStop(0.58,'#6f9fc6');gr.addColorStop(0.74,'#a9c3d4');
+    gr.addColorStop(0.86,'#e3c491');gr.addColorStop(0.93,'#d9b47e');
     gr.addColorStop(1,'#8a9a72');g.fillStyle=gr;g.fillRect(0,0,w,h);
     var s=g.createRadialGradient(w*0.72,h*0.62,4,w*0.72,h*0.62,240);              // baked sun glow (HDRI-like)
-    s.addColorStop(0,'rgba(255,252,230,0.95)');s.addColorStop(0.18,'rgba(255,240,195,0.55)');
+    s.addColorStop(0,'rgba(255,252,230,0.55)');s.addColorStop(0.18,'rgba(255,240,195,0.28)');
     s.addColorStop(1,'rgba(255,240,195,0)');g.fillStyle=s;g.fillRect(0,0,w,h);
     for(var i=0;i<46;i++){var y=h*(0.30+Math.random()*0.42),len=90+Math.random()*320;
-      g.fillStyle='rgba(255,255,255,'+(0.05+Math.random()*0.13)+')';
+      g.fillStyle='rgba(255,255,255,'+(0.03+Math.random()*0.07)+')';
       g.beginPath();g.ellipse(Math.random()*w,y,len,4+Math.random()*9,0,0,7);g.fill();} // cloud streaks
   });
   var t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;
@@ -6453,7 +6453,7 @@ function rqSkyTex(){var c=rqCanvas(1024,512,function(g,w,h){
 function rqGradeOverlay(){var d=document.createElement('div');
   d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:6;'+
    'background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 55%,rgba(8,12,24,0.34) 100%),'+
-   'linear-gradient(180deg,rgba(255,190,110,0.10),rgba(0,0,0,0) 34%,rgba(20,40,80,0.12));';
+   'linear-gradient(180deg,rgba(255,170,90,0.05),rgba(0,0,0,0) 34%,rgba(20,40,80,0.10));';
   document.body.appendChild(d);return d;}
 function rqQualityButton(onCycle){var b=document.createElement('button');
   b.textContent='Quality: Auto';
@@ -6484,10 +6484,10 @@ function upgradeMat(m){
       out=new THREE.MeshPhongMaterial({color:m.color,map:m.map||null,
         emissive:m.emissive,transparent:m.transparent,opacity:m.opacity,
         side:m.side,flatShading:!!m.flatShading,
-        shininess:glassy?110:14,specular:glassy?0xbfd9ea:0x2a2a2a,
+        shininess:glassy?110:10,specular:glassy?0xbfd9ea:0x181818,
         normalMap:m.map?normalTex:null,
         normalScale:new THREE.Vector2(0.22,0.22),
-        envMap:envCube,reflectivity:glassy?0.65:0.16});
+        envMap:envCube,reflectivity:glassy?0.55:0.07});
     }else if(m.isMeshPhongMaterial){ // pokhra water etc.
       m.normalMap=rqNormalTex(6);m.normalScale=new THREE.Vector2(0.55,0.55);
       m.envMap=envCube;m.reflectivity=0.5;m.shininess=190;m.needsUpdate=true;
@@ -6548,7 +6548,7 @@ try{
   var pg=new THREE.BufferGeometry();
   pg.setAttribute('position',new THREE.Float32BufferAttribute(pollenPos,3));
   pollen=new THREE.Points(pg,new THREE.PointsMaterial({color:0xfff2c8,size:0.14,
-    transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+    transparent:true,opacity:0.25,depthWrite:false,blending:THREE.AdditiveBlending}));
   pollen.frustumCulled=false;scene.add(pollen);RQ.applied.push('particles');
 }catch(e){}
 // 6) volumetric light shafts (fake god-rays, additive gradient cones)
@@ -6556,13 +6556,13 @@ var shafts=new THREE.Group();
 try{
   var shaftTex=new THREE.CanvasTexture(rqCanvas(64,256,function(g){
     var gr=g.createLinearGradient(0,0,0,256);
-    gr.addColorStop(0,'rgba(255,236,190,0.55)');gr.addColorStop(1,'rgba(255,236,190,0)');
+    gr.addColorStop(0,'rgba(255,236,190,0.28)');gr.addColorStop(1,'rgba(255,236,190,0)');
     g.fillStyle=gr;g.fillRect(0,0,64,256);}));
-  var shaftMat=new THREE.MeshBasicMaterial({map:shaftTex,transparent:true,opacity:0.16,
+  var shaftMat=new THREE.MeshBasicMaterial({map:shaftTex,transparent:true,opacity:0.04,
     depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false});
-  for(var s=0;s<6;s++){
-    var cone=new THREE.Mesh(new THREE.CylinderGeometry(2.2,7,64,10,1,true),shaftMat);
-    cone.position.set((s-2.5)*26,26,-40-Math.random()*50);
+  for(var s=0;s<3;s++){
+    var cone=new THREE.Mesh(new THREE.CylinderGeometry(1.1,3.0,56,10,1,true),shaftMat);
+    cone.position.set((s-1)*38,24,-75-Math.random()*40);
     cone.rotation.z=0.42;cone.rotation.x=0.12;shafts.add(cone);}
   shafts.userData.mat=shaftMat;scene.add(shafts);RQ.applied.push('volumetric-shafts');
 }catch(e){}
@@ -6610,7 +6610,7 @@ renderer.render=function(sc,cam){
       shafts.position.set(cam.position.x,0,cam.position.z);
       var df=(typeof duskF!=='undefined')?duskF:0;
       var nf=(typeof nightF!=='undefined')?nightF:0;
-      shafts.userData.mat.opacity=(0.05+0.20*df)*(1-nf);}
+      shafts.userData.mat.opacity=(0.012+0.045*df)*(1-nf);}
   }catch(e){}
   origRender(sc,cam);
   if(dt>0&&dt<0.25){fAcc+=dt;fN++;
