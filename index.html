@@ -2470,12 +2470,15 @@ function makePoliceJeep(){
 function spawnPolice(idx){
   var p=playerXY();
   var back=p.h+Math.PI+(idx-1)*0.55;                 // peeche, thoda side
-  var x=p.x,z=p.z,ok=false;
-  for(var d=58;d>=26&&!ok;d-=8){
-    for(var a=0;a<8&&!ok;a++){
-      var ang=back+a*0.45*(a%2?1:-1);
+  var x=p.x,z=p.z,bestScore=1e9;
+  for(var d=58;d>=26;d-=8){
+    for(var a=0;a<10;a++){
+      var ang=back+a*0.4*(a%2?1:-1);
       var tx=p.x+Math.sin(ang)*d,tz=p.z+Math.cos(ang)*d;
-      if(!collide(tx,tz,1.3)){x=tx;z=tz;ok=true;}}}
+      if(collide(tx,tz,1.3))continue;
+      var roadD=(typeof distToRoads==='function')?distToRoads(tx,tz):0;
+      var score=roadD*3+Math.abs(d-52)*0.4;
+      if(score<bestScore){bestScore=score;x=tx;z=tz;}}}
   var obj=makePoliceJeep();
   obj.position.set(x,0,z);scene.add(obj);
   var u={obj:obj,x:x,z:z,heading:Math.atan2(p.x-x,p.z-z),speed:0,idx:idx};
@@ -2551,13 +2554,11 @@ function updatePolice(dt){
         dx=p.x-u.x;dz=p.z-u.z;dist=Math.sqrt(dx*dx+dz*dz);}}
     var desired=Math.atan2(dx,dz);
     // aage building ho to side se ghumo
-    var probeX=u.x+Math.sin(u.heading)*5,probeZ=u.z+Math.cos(u.heading)*5;
-    if(collide(probeX,probeZ,1.15)){
-      var left=u.heading+0.85,right=u.heading-0.85;
-      var lok=!collide(u.x+Math.sin(left)*5,u.z+Math.cos(left)*5,1.15);
-      var rok=!collide(u.x+Math.sin(right)*5,u.z+Math.cos(right)*5,1.15);
-      if(lok&&!rok)desired=left;else if(rok&&!lok)desired=right;
-      else if(lok&&rok)desired=(i%2?left:right);}
+    var offs=[0,0.6,-0.6,1.1,-1.1,1.7,-1.7];
+    for(var oi=0;oi<offs.length;oi++){
+      var cand=desired+offs[oi];
+      if(!collide(u.x+Math.sin(cand)*5.5,u.z+Math.cos(cand)*5.5,1.15)){
+        desired=cand;break;}}
     var diff=desired-u.heading;
     while(diff>Math.PI)diff-=Math.PI*2;
     while(diff<-Math.PI)diff+=Math.PI*2;
@@ -2574,9 +2575,23 @@ function updatePolice(dt){
     var mz=u.z+Math.cos(u.heading)*u.speed*dt;
     if(!collide(mx,mz,1.1)){u.x=mx;u.z=mz;}
     else{u.speed*=0.35;
-      var sx=u.x+Math.sin(u.heading+1.2)*2.2*dt*3;
-      var sz=u.z+Math.cos(u.heading+1.2)*2.2*dt*3;
-      if(!collide(sx,sz,1.1)){u.x=sx;u.z=sz;}}
+      var slid=false;
+      for(var sd=0;sd<2&&!slid;sd++){
+        var sang=u.heading+(sd?1.35:-1.35);
+        var sx=u.x+Math.sin(sang)*6.5*dt,sz=u.z+Math.cos(sang)*6.5*dt;
+        if(!collide(sx,sz,1.1)){u.x=sx;u.z=sz;slid=true;}}}
+    // building ke peeche atki rahe to peeche sadak par dobara aa jaye
+    if(u.speed<2.5&&dist>12&&!inside){u.stuckT=(u.stuckT||0)+dt;
+      if(u.stuckT>2.5){u.stuckT=0;
+        var bk=p.h+Math.PI+(u.idx-1)*0.5,placed=false;
+        for(var dd=56;dd>=30&&!placed;dd-=6)
+          for(var aa=0;aa<10&&!placed;aa++){
+            var a2=bk+aa*0.4*(aa%2?1:-1);
+            var px2=p.x+Math.sin(a2)*dd,pz2=p.z+Math.cos(a2)*dd;
+            if(!collide(px2,pz2,1.3)&&
+               (typeof distToRoads!=='function'||distToRoads(px2,pz2)<14)){
+              u.x=px2;u.z=pz2;u.speed=9;placed=true;}}}}
+    else u.stuckT=0;
     // dusri police se takrao nahi
     for(var j=0;j<policeUnits.length;j++){if(j===i)continue;
       var o=policeUnits[j],ox=u.x-o.x,oz=u.z-o.z,od2=ox*ox+oz*oz;
