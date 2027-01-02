@@ -147,7 +147,7 @@
   <h1>Bettiah City Drive</h1>
   <h2>Asal Bettiah map — Station se Lal Bazar tak, ghane bazaar me gaadi chalao</h2>
   <div>
-    <span class="smbtn on" id="pickCar">GAADI</span><span class="smbtn" id="pickAuto">AUTO-WALA</span>
+    <span class="smbtn on" id="pickCar">GAADI</span><span class="smbtn" id="pickAuto">AUTO-WALA</span><span class="smbtn" id="pickPolice">🚔 POLICE MODE</span>
     <span class="smbtn" id="pickSound">SOUND: ON</span><span class="smbtn" id="pickGfx">GRAPHICS: HIGH</span>
   </div>
   <div class="bigbtn" id="btnPlay">&#9654; PLAY</div>
@@ -156,6 +156,7 @@
   Lal Bazar paidal jaakar CHAI DUKAAN ke andar bhi ja sakte ho<br>
   Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
   Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
+  🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
   Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me)</div>
   <div class="ctl" id="saveInfo"></div>
 </div></div>
@@ -164,7 +165,7 @@
   <div class="ctl" id="pauseInfo"></div>
   <div><span class="bigbtn" id="btnResume">&#9654; WAPAS KHELO</span></div>
   <div>
-    <span class="smbtn" id="pmAuto">AUTO-WALA MODE</span><span class="smbtn" id="pmSound">SOUND: ON</span>
+    <span class="smbtn" id="pmAuto">AUTO-WALA MODE</span><span class="smbtn" id="pmPolice">🚔 POLICE MODE</span><span class="smbtn" id="pmSound">SOUND: ON</span>
     <span class="smbtn" id="pmGfx">GRAPHICS: HIGH</span><span class="smbtn" id="pmRain">BAARISH: BAND</span>
   </div>
   <div>
@@ -172,6 +173,13 @@
     <span class="smbtn" id="pmSpeed">SPEED UPGRADE — 300 coins</span>
   </div>
   <div class="ctl">Din &rarr; shaam &rarr; raat apne aap badalta hai. Progress apne aap save hota hai.</div>
+</div></div>
+<div class="overlay" id="policeChoice" style="display:none"><div class="panel">
+  <h1 style="font-size:30px">🚔 Chor pakda gaya!</h1>
+  <div class="ctl" id="policeChoiceText">Case file taiyaar hai. Kya karoge?</div>
+  <div><span class="bigbtn" id="btnBribe" style="background:#b7790e">💰 PAISA LO — 350 coins</span></div>
+  <div><span class="bigbtn" id="btnArrest" style="background:#1a3a6b">⛓ HATHKADI — Check Post le jao</span></div>
+  <div class="ctl">Paisa = zyada coins, chor chhoot jayega. Hathkadi = 150 abhi + 250 Check Post par, case band.</div>
 </div></div>
 <div id="rotateHint">Game LANDSCAPE me hai — phone tedha karo to seedha bada dikhega</div>
 </div><!-- /stage -->
@@ -2542,6 +2550,7 @@ function updateWantedHud(){
   else el.style.display='none';
 }
 function addWanted(){
+  if(typeof vehicleMode!=='undefined'&&vehicleMode==='police')return; // khud police ho
   wantedStars=Math.min(3,wantedStars+1);wantedT=50;updateWantedHud();
 }
 function ensureOwnParked(){
@@ -3056,6 +3065,15 @@ function drawMinimap(time){
     mm.fillStyle=(Math.floor(time*3+ui)%2)?'#ff1744':'#2979ff';
     mm.strokeStyle='#fff';mm.lineWidth=1.2;
     mm.beginPath();mm.arc(uxy[0],uxy[1],4.2,0,7);mm.fill();mm.stroke();});
+  if(typeof thiefObj!=='undefined'&&thiefObj.visible){
+    var txy=mapXY(thiefPos.x,thiefPos.z,W,W);
+    mm.fillStyle=(Math.floor(time*3)%2)?'#ff1744':'#ffffff';
+    mm.strokeStyle='#000';mm.lineWidth=1.2;
+    mm.beginPath();mm.arc(txy[0],txy[1],4.6,0,7);mm.fill();mm.stroke();}
+  if(typeof checkPostPos!=='undefined'&&vehicleMode==='police'){
+    var cpxy=mapXY(checkPostPos.x,checkPostPos.z,W,W);
+    mm.fillStyle='#2979ff';mm.strokeStyle='#fff';mm.lineWidth=1.2;
+    mm.fillRect(cpxy[0]-3.6,cpxy[1]-3.6,7.2,7.2);mm.strokeRect(cpxy[0]-3.6,cpxy[1]-3.6,7.2,7.2);}
   var px=mode==='car'?car.position.x:heroPos.x,pz=mode==='car'?car.position.z:heroPos.z;
   var hd=mode==='car'?heading:heroHeading,xy=mapXY(px,pz,W,W);
   mm.save();mm.translate(xy[0],xy[1]);mm.rotate(-hd+Math.PI);
@@ -3109,7 +3127,7 @@ try{var qs2=new URLSearchParams(location.search);
   if(qs2.get('rain'))window.__rainStart=true;}catch(e){}
 // ---- save/load (coins + progress) ----
 function saveGame(){try{localStorage.setItem('bettiahSave',JSON.stringify(
-  {coins:coins,missionIdx:missionIdx,carColorIdx:carColorIdx,speedLvl:speedLvl,
+  {coins:coins,missionIdx:missionIdx,carColorIdx:carColorIdx,speedLvl:speedLvl,policeCases:(typeof policeCases!=='undefined'?policeCases:0),
    soundOn:soundOn,gfxHigh:gfxHigh}));}catch(e){}}
 (function loadGame(){try{
   var sv=JSON.parse(localStorage.getItem('bettiahSave')||'null');if(!sv)return;
@@ -3124,30 +3142,197 @@ if(car.userData.paint)car.userData.paint.color.setHex(CAR_COLORS[carColorIdx%CAR
 // ---- player auto (auto-wala mode) ----
 var playerAuto=makeVehicle('auto',0x2e9e4f);
 playerAuto.visible=false;scene.add(playerAuto);
+var playerPolice=makePoliceJeep();   // POLICE MODE ki apni jeep (batti halki, extra light nahi)
+playerPolice.visible=false;scene.add(playerPolice);
 function syncPlayerVehicle(dt){
   if(currentStolen){
-    car.visible=false;playerAuto.visible=false;
+    car.visible=false;playerAuto.visible=false;playerPolice.visible=false;
     var so=currentStolen.obj;so.visible=true;
     so.position.copy(car.position);so.rotation.copy(car.rotation);
     so.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.36;});
     if(so.userData.brakeMat)
       so.userData.brakeMat.opacity=car.userData.brakeMat?car.userData.brakeMat.opacity:0.25;
+  }else if(vehicleMode==='police'){
+    car.visible=false;playerAuto.visible=false;playerPolice.visible=true;
+    playerPolice.position.copy(car.position);playerPolice.rotation.copy(car.rotation);
+    playerPolice.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.36;});
+    var pf=Math.floor(elapsed*2.4)%2===0;   // batti sirf rang badle, roshni nahi badhegi
+    if(playerPolice.userData.policeRed){
+      playerPolice.userData.policeRed.color.setHex(pf?0xd32f2f:0x5a0d0d);
+      playerPolice.userData.policeBlue.color.setHex(pf?0x0d1a5a:0x2255cc);}
   }else if(vehicleMode==='auto'){
-    car.visible=false;playerAuto.visible=true;
+    car.visible=false;playerAuto.visible=true;playerPolice.visible=false;
     playerAuto.position.copy(car.position);playerAuto.rotation.copy(car.rotation);
     playerAuto.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.34;});
     if(playerAuto.userData.brakeMat)
       playerAuto.userData.brakeMat.opacity=car.userData.brakeMat?car.userData.brakeMat.opacity:0.25;
-  }else{car.visible=true;playerAuto.visible=false;}
+  }else{car.visible=true;playerAuto.visible=false;playerPolice.visible=false;}
 }
 function setVehicleMode(vm){
   if(currentStolen||parkedOwn)restoreOwnVehicle();
   vehicleMode=vm;applyVehicleSpeed();
-  modeLabel.textContent=vm==='auto'?'AUTO-WALA mode':'GAADI mode';
+  modeLabel.textContent=vm==='auto'?'AUTO-WALA mode':(vm==='police'?'🚔 POLICE mode':'GAADI mode');
   document.getElementById('pickCar').className='smbtn'+(vm==='car'?' on':'');
   document.getElementById('pickAuto').className='smbtn'+(vm==='auto'?' on':'');
+  document.getElementById('pickPolice').className='smbtn'+(vm==='police'?' on':'');
+  if(vm==='police'){wantedStars=0;updateWantedHud();clearPolice();}  // khud police ho, peeche wali police band
+  else if(typeof thiefObj!=='undefined'&&thiefObj)thiefObj.visible=false;
   startMission();
 }
+
+// =====================================================================
+// POLICE MODE (Bambaiya reel se idea, apna original) — tum police bano:
+// jeep chalao, CASE FILE mission me chor ko pakdo, phir chuno:
+// PAISA LO (350, chor chhoota) ya HATHKADI (150 + Hariwatika Check
+// Post pahunchao to 250, case band). Gun abhi nahi — roadmap me aakhir.
+// =====================================================================
+var policeCases=0,policeStage='chase',catchT=0,thiefPhase=0,thiefHeading=0;
+try{var _svp=JSON.parse(localStorage.getItem('bettiahSave')||'null');
+  if(_svp&&_svp.policeCases)policeCases=_svp.policeCases;}catch(e){}
+var thiefObj=makePerson({shirt:0x212121,pants:0x37474f,skin:0xb07a4f,cap:0xd32f2f,scale:1.0});
+thiefObj.visible=false;scene.add(thiefObj);
+var thiefPos={x:0,z:0,name:'Lal Bazar'};
+var checkPostPos=(function(){var p=place('Hariwatika Chowk');
+  return{x:p.x+21,z:p.z+13,name:'Hariwatika Check Post'};})();
+// Hariwatika Check Post: chhoti chauki + barricade + cone + 2 sipahi (halka, ~25 mesh)
+(function buildCheckPost(){
+  var g=new THREE.Group();g.position.set(checkPostPos.x,0,checkPostPos.z);
+  g.rotation.y=-0.6;scene.add(g);
+  box(0,1.35,0,5.2,2.7,3.6,0xe8e0cc,g);                 // chauki
+  box(0,2.95,0,6.0,0.35,4.3,0x1a3a6b,g);                // neeli chhat
+  box(0,1.55,1.85,3.6,1.15,0.12,0x263238,g);            // khidki
+  var sg=bigSign('POLICE CHECK POST','#1a3a6b',7.5);
+  sg.position.set(0,3.65,1.4);g.add(sg);
+  for(var i=0;i<3;i++){                                  // barricade (laal-safed patti)
+    var bx=-6.5+i*3.4;
+    box(bx,0.55,5.2,3.1,0.42,0.18,0xd32f2f,g);
+    box(bx,0.55,5.32,3.1,0.16,0.06,0xf5f5f5,g);
+    box(bx-1.35,0.28,5.2,0.16,0.56,0.5,0x424242,g);
+    box(bx+1.35,0.28,5.2,0.16,0.56,0.5,0x424242,g);}
+  for(var c=0;c<4;c++){                                  // cone
+    var cone=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.85,10),mat(0xe65100));
+    cone.position.set(-7.5+c*3.2,0.43,7.4);cone.castShadow=true;g.add(cone);}
+  for(var k=0;k<2;k++){                                  // khade sipahi
+    var cop=makePerson({shirt:0x8d6e3f,pants:0x5d4037,skin:k?0xc68863:0xb07a4f,
+      cap:0x1a3a6b,scale:1.0});
+    cop.position.set(k?3.4:-3.8,0,4.2);cop.rotation.y=Math.PI;g.add(cop);}
+  addCollider(checkPostPos.x,checkPostPos.z,3.0,2.2);
+})();
+var THIEF_SPOTS=['Lal Bazar','Meena Bazar','Station Chowk','Sagar Pokhra',
+  'New Bus Stand, Hathikhana','Subhash Chowk, Sant Ghat Road','Kali Bagh Mandir'];
+function spawnThief(){
+  var name=THIEF_SPOTS[Math.floor(Math.random()*THIEF_SPOTS.length)];
+  var p=place(name);
+  thiefPos.x=p.x+(Math.random()-0.5)*16;thiefPos.z=p.z+(Math.random()-0.5)*16;
+  thiefPos.name=name.split(',')[0];
+  thiefHeading=Math.random()*Math.PI*2;catchT=0;policeStage='chase';
+  thiefObj.visible=true;thiefObj.position.set(thiefPos.x,0,thiefPos.z);
+}
+function policeMissionLabel(){
+  return policeStage==='escort'?
+    'CASE #'+(policeCases+1)+': Chor ko Hariwatika Check Post le jao':
+    'CASE #'+(policeCases+1)+': Chor pakdo — '+thiefPos.name+' taraf bhaag raha hai';
+}
+function startPoliceCase(){
+  spawnThief();
+  curMission={type:'police',stage:policeStage,target:thiefPos,reward:0,
+    timeLeft:0,label:policeMissionLabel()};
+  setMarker(thiefPos,0xff1744);
+}
+function policeChoice(show){
+  document.getElementById('policeChoice').style.display=show?'flex':'none';
+  gamePaused=show;   // chunav tak game ruka, pause menu nahi khulta
+}
+function finishPoliceCase(kind){
+  policeChoice(false);
+  if(kind==='bribe'){
+    coins+=350;coinsEl.textContent=coins;policeCases++;saveGame();
+    showBanner('💰 Paisa le liya!<br><span style="font-size:20px">+350 coins — chor chhoot gaya</span>',2600);
+    showHint('Chor bhaag gaya. Agla case file aa raha hai...');
+    thiefObj.visible=false;policeStage='wait';setTimeout(function(){
+      if(vehicleMode==='police')startPoliceCase();},3500);
+    curMission={type:'police',stage:'wait',target:checkPostPos,reward:0,
+      timeLeft:0,label:'Agla case file aa raha hai...'};
+    setMarker(checkPostPos,0x2979ff);
+  }else{
+    coins+=150;coinsEl.textContent=coins;saveGame();
+    policeStage='escort';
+    showBanner('⛓ Hathkadi lag gayi!<br><span style="font-size:20px">+150 coins — ab Check Post le jao</span>',2600);
+    showHint('Chor jeep ke peeche hai — Hariwatika Check Post chalao, waha +250 milega');
+    curMission={type:'police',stage:'escort',target:checkPostPos,reward:250,
+      timeLeft:0,label:policeMissionLabel()};
+    setMarker(checkPostPos,0x2979ff);
+  }
+  playSfx('success',0.7);
+}
+function updatePoliceMode(dt,fx,fz){
+  if(vehicleMode!=='police'||!curMission||curMission.type!=='police')return;
+  var dx=thiefPos.x-fx,dz=thiefPos.z-fz,dist=Math.sqrt(dx*dx+dz*dz);
+  if(policeStage==='chase'&&curMission.stage==='chase'){
+    // chor khiladi se door bhaagta hai, paas aane par tez
+    if(dist<55){
+      var away=Math.atan2(dx,dz);
+      var turn=away-thiefHeading;
+      while(turn>Math.PI)turn-=Math.PI*2;
+      while(turn<-Math.PI)turn+=Math.PI*2;
+      thiefHeading+=Math.max(-2.2*dt,Math.min(2.2*dt,turn));
+      var spd=dist<14?5.6:4.2;               // jeep se pakad sakte ho, paidal mushkil
+      var nx=thiefPos.x+Math.sin(thiefHeading)*spd*dt;
+      var nz=thiefPos.z+Math.cos(thiefHeading)*spd*dt;
+      if(!collide(nx,nz,0.45)){thiefPos.x=nx;thiefPos.z=nz;}
+      else thiefHeading+=1.9*dt;             // deewar aayi to mud jao
+      thiefPhase+=dt*12;
+    }
+    var sw=Math.sin(thiefPhase)*0.9,u=thiefObj.userData;
+    u.legL.rotation.x=sw;u.legR.rotation.x=-sw;
+    u.armL.rotation.x=-sw;u.armR.rotation.x=sw;
+    thiefObj.position.set(thiefPos.x,Math.abs(Math.sin(thiefPhase))*0.09,thiefPos.z);
+    thiefObj.rotation.y=thiefHeading;
+    setMarker(thiefPos,0xff1744);
+    // pakad: jeep bilkul paas + dheere, 1.2s ruko (tez takkar se nahi pakda jayega)
+    if(dist<6.5&&Math.abs(speed)<3.2){
+      catchT+=dt;
+      showHint('Chor paas hai — ruko... pakad rahe ho '+Math.round(catchT/1.2*100)+'%');
+      if(catchT>=1.2){
+        catchT=0;policeStage='caught';curMission.stage='caught';
+        document.getElementById('policeChoiceText').textContent=
+          'Case #'+(policeCases+1)+' — chor '+thiefPos.name+' se pakda. Paisa ya hathkadi?';
+        policeChoice(true);playSfx('success2',0.7);
+      }
+    }else{
+      if(catchT>0&&dist>=6.5)showHint('Chor nikal gaya — phir peeche pado!');
+      catchT=Math.max(0,catchT-dt*1.5);
+      if(dist<10&&Math.abs(speed)>=3.2)showHint('Tez ho — chor ke paas gaadi dheere karo, tab pakda jayega');
+    }
+  }else if(policeStage==='escort'&&curMission.stage==='escort'){
+    // hathkadi wala chor jeep ke peeche-peeche (paidial mode me saath chalta hai)
+    var bx=fx-Math.sin(heading)*3.4,bz=fz-Math.cos(heading)*3.4;
+    thiefPos.x+=(bx-thiefPos.x)*Math.min(1,dt*3.2);
+    thiefPos.z+=(bz-thiefPos.z)*Math.min(1,dt*3.2);
+    thiefPhase+=dt*9;
+    var sw2=Math.sin(thiefPhase)*0.6,u2=thiefObj.userData;
+    u2.legL.rotation.x=sw2;u2.legR.rotation.x=-sw2;
+    u2.armL.rotation.x=0.5;u2.armR.rotation.x=0.5;   // haath aage, hathkadi
+    thiefObj.position.set(thiefPos.x,0,thiefPos.z);
+    thiefObj.rotation.y=heading;
+    var cdx=checkPostPos.x-fx,cdz=checkPostPos.z-fz;
+    if(cdx*cdx+cdz*cdz<196&&Math.abs(speed)<3.2){     // 14 unit ke andar + dheere
+      coins+=250;coinsEl.textContent=coins;policeCases++;saveGame();
+      chime();playSfx('success2',0.7);
+      showBanner('✅ Case band!<br><span style="font-size:20px">+250 coins — chor Check Post par jama</span>',2800);
+      showHint('Sipahi ne chor le liya. Agla case file taiyaar hai!');
+      thiefObj.visible=false;policeStage='wait';
+      setTimeout(function(){if(vehicleMode==='police')startPoliceCase();},3000);
+      curMission={type:'police',stage:'wait',target:checkPostPos,reward:0,
+        timeLeft:0,label:'Agla case file aa raha hai...'};
+    }
+  }
+}
+window.__bettiahPoliceMode={get stage(){return policeStage;},
+  get cases(){return policeCases;},get thief(){return thiefPos;},
+  get checkPost(){return checkPostPos;},spawn:spawnThief,
+  finish:finishPoliceCase};
+
 // ---- banner ----
 var bannerEl=document.getElementById('banner'),bannerT=null;
 function showBanner(txt,ms){
@@ -3197,6 +3382,7 @@ function startMission(){
   passenger.visible=false;parcelBox.visible=false;
   coinPool.forEach(function(c){c.visible=false;});
   missionTime=0;
+  if(vehicleMode==='police'){startPoliceCase();return;}
   if(vehicleMode==='auto'){
     var pk=pickSpot(null),dp=pickSpot(pk.name);
     var d=Math.sqrt((pk.x-dp.x)*(pk.x-dp.x)+(pk.z-dp.z)*(pk.z-dp.z));
@@ -3280,6 +3466,7 @@ function updateMission(dt,fx,fz,fh){
   var fareTxt=(m.type==='fare')?' | Kiraya '+m.fare:'';
   missionEl.textContent=m.label+' '+arrow+' '+
     (distM>=1000?(distM/1000).toFixed(1)+' km':distM+' m')+timerTxt+fareTxt+' | Coins '+coins;
+  if(m.type==='police'){updatePoliceMode(dt,fx,fz);return;}
   // coins mission: paas aate hi coin mile
   if(m.type==='coins'){
     var nearest=null,nd=1e18;
@@ -3405,6 +3592,7 @@ function tap(el,fn){
 }
 tap(document.getElementById('pickCar'),function(){setVehicleMode('car');});
 tap(document.getElementById('pickAuto'),function(){setVehicleMode('auto');});
+tap(document.getElementById('pickPolice'),function(){setVehicleMode('police');});
 tap(document.getElementById('pickSound'),function(){setSound(!soundOn);});
 tap(document.getElementById('pickGfx'),function(){setGfx(!gfxHigh);});
 tap(document.getElementById('btnPlay'),function(){
@@ -3414,7 +3602,8 @@ tap(document.getElementById('btnPlay'),function(){
   playSfx('click',0.6);
   setTimeout(function(){playSfx('engineStart',0.7);},350);  // engine start (Mixkit)
   tryLandscape(true);
-  showHint(vehicleMode==='auto'?'Auto-wala mode: sawari uthao, kiraya kamao':
+  showHint(vehicleMode==='police'?'🚔 Police mode: case file — chor pakdo, paisa ya hathkadi!':
+    vehicleMode==='auto'?'Auto-wala mode: sawari uthao, kiraya kamao':
     'Mission: '+curMission.label);
 });
 function openPause(){
@@ -3423,7 +3612,8 @@ function openPause(){
   document.getElementById('pauseInfo').textContent=
     'Coins: '+coins+' | Mission '+(missionIdx+1)+' | Car rang: '+
     CAR_COLOR_NAMES[carColorIdx%CAR_COLORS.length]+' | Speed level: '+speedLvl+
-    ' | Mode: '+(vehicleMode==='auto'?'Auto-wala':'Gaadi');
+    ' | Mode: '+(vehicleMode==='auto'?'Auto-wala':vehicleMode==='police'?'Police':'Gaadi')+
+    (typeof policeCases!=='undefined'&&policeCases?' | Case band: '+policeCases:'');
   document.getElementById('pmSpeed').textContent=
     'SPEED UPGRADE Lv'+(speedLvl+1)+' — '+(300+speedLvl*200)+' coins';
   document.getElementById('pauseMenu').style.display='flex';
@@ -3441,6 +3631,11 @@ tap(document.getElementById('pmGfx'),function(){setGfx(!gfxHigh);});
 tap(document.getElementById('pmAuto'),function(){
   setVehicleMode(vehicleMode==='auto'?'car':'auto');openPause();
   showHint(vehicleMode==='auto'?'Auto-wala mode chalu':'Gaadi mode chalu');});
+tap(document.getElementById('pmPolice'),function(){
+  setVehicleMode(vehicleMode==='police'?'car':'police');closePause();
+  showHint(vehicleMode==='police'?'🚔 Police mode: case file khul gaya — chor pakdo!':'Gaadi mode chalu');});
+tap(document.getElementById('btnBribe'),function(){finishPoliceCase('bribe');});
+tap(document.getElementById('btnArrest'),function(){finishPoliceCase('arrest');});
 tap(document.getElementById('pmColor'),function(){
   if(coins<100){showHint('Rang ke liye 100 coins chahiye — abhi '+coins);return;}
   coins-=100;coinsEl.textContent=coins;
