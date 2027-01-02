@@ -49,6 +49,9 @@
   #btnAction2{display:none;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:50px;padding:0 22px;border-radius:25px;background:rgba(183,119,14,.92);font-size:15px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   #btnAction{display:none;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:56px;padding:0 22px;border-radius:28px;background:rgba(230,126,34,.92);font-size:16px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:70px;height:36px;border-radius:12px;font-size:11px;font-weight:bold}
+  #wanted{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    z-index:22;color:#ffd54f;font-size:26px;font-weight:bold;letter-spacing:4px;display:none;
+    text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none}
   #banner{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:35;color:#fff;
     background:linear-gradient(180deg,rgba(230,126,34,.95),rgba(160,60,0,.95));padding:16px 34px;border-radius:20px;
     font-size:30px;font-weight:bold;text-align:center;border:3px solid #ffd54f;box-shadow:0 10px 34px rgba(0,0,0,.5);
@@ -138,6 +141,7 @@
 <div class="btn" id="btnRain">BAARISH</div>
 <div class="btn" id="btnAction2">SAMOSA KHAO</div>
 <div class="btn" id="btnAction">ANDAR JAO</div>
+<div id="wanted"></div>
 <div id="banner"></div>
 <div class="overlay" id="startScreen"><div class="panel">
   <h1>Bettiah City Drive</h1>
@@ -150,6 +154,7 @@
   <div class="ctl">Gaadi: &#9664; &#9654; arrow se steering, ungli ghumao = camera dekho<br>
   Paidal: ungli daye-baye ghumao = character usi taraf ghumega &middot; UTRO = paidal chalo &middot; MAP = bada map<br>
   Lal Bazar paidal jaakar CHAI DUKAAN ke andar bhi ja sakte ho<br>
+  Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
   Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me)</div>
   <div class="ctl" id="saveInfo"></div>
 </div></div>
@@ -2297,6 +2302,141 @@ function showHint(t){hintEl.textContent=t;
       gsap.to(hintEl,{opacity:0,y:10,xPercent:-50,duration:0.45,ease:'power2.in'});},4200);
   }else{hintEl.style.opacity='1';
     showHint._t=setTimeout(function(){hintEl.style.opacity='0';},4200);}}
+
+// ---------- GAADI CHEENNA (Roadmap 5, GTA style) ----------
+// Paidal kisi ruki/dheere chalti traffic gaadi (car/auto/rickshaw/bike/
+// bus/truck) ke paas jaakar GAADI CHEENO dabao: driver utar kar bhaag
+// jata hai, wohi gaadi tum chalate ho (apni asal gaadi wahi khadi rehti
+// hai, neele nishan par wapas milti hai). Cheeni gaadi jaha chhodo wahi
+// khadi rehti hai, dobara chadh sakte ho. Har cheen par wanted star
+// badhta hai, kuch der me khud kam hota hai (police agla phase).
+var currentStolen=null;      // abhi chala rahe cheeni gaadi {obj,type}
+var parkedStolen=[];         // chhodi hui cheeni gaadiyaan {obj,type,x,z,heading}
+var parkedOwn=null;          // apni gaadi ka khada model {obj,x,z,heading}
+var fleeingDrivers=[];
+var wantedStars=0,wantedT=0;
+var VEH_NAMES={car:'Car',auto:'Auto',rickshaw:'Rickshaw',bike:'Bike',bus:'Bus',truck:'Truck'};
+var VEH_SPEED={car:17,bike:19,auto:11.5,rickshaw:10.5,bus:12.5,truck:12};
+var VEH_RADIUS={car:1.05,bike:0.55,auto:0.85,rickshaw:0.85,bus:1.55,truck:1.5};
+function vehicleRadius(){return currentStolen?(VEH_RADIUS[currentStolen.type]||1.05):1.05;}
+function applyVehicleSpeed(){
+  MAX_SPEED=currentStolen?(VEH_SPEED[currentStolen.type]||17):
+    17+(typeof speedLvl!=='undefined'?speedLvl*1.6:0);
+}
+function updateWantedHud(){
+  var el=document.getElementById('wanted');if(!el)return;
+  if(wantedStars>0){el.style.display='block';
+    el.textContent='★'.repeat(wantedStars)+'☆'.repeat(3-wantedStars);}
+  else el.style.display='none';
+}
+function addWanted(){
+  wantedStars=Math.min(3,wantedStars+1);wantedT=50;updateWantedHud();
+}
+function ensureOwnParked(){
+  if(parkedOwn||currentStolen)return;
+  var isAuto=(typeof vehicleMode!=='undefined'&&vehicleMode==='auto');
+  var col=isAuto?0x2e9e4f:CAR_COLORS[carColorIdx%CAR_COLORS.length];
+  var obj=makeVehicle(isAuto?'auto':'car',col);
+  obj.position.set(car.position.x,0,car.position.z);
+  obj.rotation.y=heading;scene.add(obj);
+  parkedOwn={obj:obj,x:car.position.x,z:car.position.z,heading:heading};
+}
+function parkCurrentStolen(){
+  if(!currentStolen)return;
+  var found=null;
+  for(var i=0;i<parkedStolen.length;i++)
+    if(parkedStolen[i].obj===currentStolen.obj)found=parkedStolen[i];
+  if(!found){found={obj:currentStolen.obj,type:currentStolen.type};
+    parkedStolen.push(found);}
+  found.x=car.position.x;found.z=car.position.z;found.heading=heading;
+  found.obj.position.set(found.x,0,found.z);
+  found.obj.rotation.set(0,heading,0);found.obj.visible=true;
+  currentStolen=null;applyVehicleSpeed();
+}
+function restoreOwnVehicle(){
+  parkCurrentStolen();
+  if(parkedOwn){
+    car.position.x=parkedOwn.x;car.position.z=parkedOwn.z;
+    heading=parkedOwn.heading;camHeading=heading;
+    scene.remove(parkedOwn.obj);parkedOwn=null;
+  }
+  applyVehicleSpeed();
+}
+function spawnFleeingDriver(x,z,awayHeading){
+  var d=makePerson({shirt:pick(pedShirts),pants:0x263238,
+    skin:pick(pedSkins),scale:0.98});
+  d.position.set(x,0,z);scene.add(d);
+  fleeingDrivers.push({obj:d,x:x,z:z,heading:awayHeading,t:0,phase:Math.random()*9});
+}
+function updateFleeingDrivers(dt){
+  for(var i=fleeingDrivers.length-1;i>=0;i--){var f=fleeingDrivers[i];
+    f.t+=dt;
+    var dx=f.x-focusPos.x,dz=f.z-focusPos.z;
+    if(dx*dx+dz*dz<64)f.heading=Math.atan2(dx,dz);   // khiladi se door bhaago
+    f.x+=Math.sin(f.heading)*4.3*dt;
+    f.z+=Math.cos(f.heading)*4.3*dt;
+    f.phase+=dt*11;
+    var sw=Math.sin(f.phase)*0.85,u=f.obj.userData;
+    u.legL.rotation.x=sw;u.legR.rotation.x=-sw;
+    u.kneeL.rotation.x=Math.max(0,-sw)*0.8;u.kneeR.rotation.x=Math.max(0,sw)*0.8;
+    u.armL.rotation.x=-sw;u.armR.rotation.x=sw;       // haath upar-neeche, ghabraya hua
+    u.armL.rotation.z=-0.55;u.armR.rotation.z=0.55;
+    f.obj.position.set(f.x,Math.abs(Math.sin(f.phase))*0.09,f.z);
+    f.obj.rotation.y=f.heading;
+    if(f.t>7){scene.remove(f.obj);fleeingDrivers.splice(i,1);}
+  }
+}
+function nearestStealable(){
+  var best=null,bestD=64;    // 8 unit ke andar
+  for(var i=0;i<traffic.length;i++){var v=traffic[i];
+    if(v.curSpeed>2.6)continue;                    // tez gaadi nahi cheen sakte
+    var dx=heroPos.x-v.x,dz=heroPos.z-v.z,d2=dx*dx+dz*dz;
+    if(d2<bestD){bestD=d2;best=v;}}
+  return best?{v:best,d2:bestD}:null;
+}
+function setDriveUI(label){
+  modeBtn.innerHTML='UTRO<br>PAIDAL';modeLabel.textContent=label;
+  document.getElementById('btnLeft').style.display='flex';
+  document.getElementById('btnRight').style.display='flex';
+  document.getElementById('btnGas').innerHTML='RACE &#9650;';
+  document.getElementById('btnBrake').innerHTML='BRAKE &#9660;';
+  document.getElementById('btnHorn').textContent='HORN';
+  modeBtn.classList.remove('ready');
+}
+function enterStolenVehicle(entry,isNewSteal){
+  ensureOwnParked();
+  currentStolen={obj:entry.obj,type:entry.type};
+  car.position.x=entry.x;car.position.z=entry.z;
+  heading=entry.heading;camHeading=heading;speed=0;
+  mode='car';hero.visible=false;
+  applyVehicleSpeed();
+  setDriveUI((isNewSteal?'CHEENI ':'')+VEH_NAMES[entry.type].toUpperCase()+' — RACE dabao');
+  if(isNewSteal){
+    addWanted();
+    if(typeof showBanner==='function')
+      showBanner(VEH_NAMES[entry.type]+' cheen li! ★'.repeat(1),2200);
+    showHint('Driver bhaag gaya — ab ye '+VEH_NAMES[entry.type]+' tumhari hai. Wanted star laga hai!');
+    if(typeof horn==='function')horn();
+  }else showHint('Wapas '+VEH_NAMES[entry.type]+' me chadh gaye — RACE dabao');
+}
+function stealTrafficVehicle(v){
+  var idx=traffic.indexOf(v);if(idx<0)return false;
+  traffic.splice(idx,1);
+  var vh=Math.atan2(v.hx,v.hz);
+  // driver side se utar kar bhaagta hai
+  var sideX=v.x+Math.cos(vh)*2.2,sideZ=v.z-Math.sin(vh)*2.2;
+  spawnFleeingDriver(sideX,sideZ,Math.atan2(sideX-heroPos.x,sideZ-heroPos.z));
+  enterStolenVehicle({obj:v.obj,type:v.type,x:v.x,z:v.z,heading:vh},true);
+  return true;
+}
+window.__bettiahSteal={
+  get current(){return currentStolen?currentStolen.type:null;},
+  get parked(){return parkedStolen.length;},
+  get ownParked(){return !!parkedOwn;},
+  get wanted(){return wantedStars;},
+  get fleeing(){return fleeingDrivers.length;},
+  nearest:nearestStealable,steal:stealTrafficVehicle};
+
 var _toggleAt=0;
 function toggleMode(){
   var _now=Date.now();
@@ -2307,6 +2447,7 @@ function toggleMode(){
     showHint('Pehle BAHAR JAO, phir gaadi ke paas jaakar GAADI CHADHO');return;}
   if(mode==='car'){
     if(Math.abs(speed)>1.2){showHint('Pehle gaadi roko, phir UTRO');return;}
+    parkCurrentStolen();
     mode='foot';hero.visible=true;
     var spots=[[0,-2.8],[0,2.8],[-2.8,0],[2.8,0],[0,-4.5],[0,4.5]];
     heroPos.x=car.position.x;heroPos.z=car.position.z+2.8;
@@ -2322,17 +2463,38 @@ function toggleMode(){
     document.getElementById('btnHorn').textContent='DAUDO';
     showHint('Paidal mode: AAGE/PEECHHE chalo, DAUDO dabaye rakho = tez');
   }else{
-    var dx=heroPos.x-car.position.x,dz=heroPos.z-car.position.z;
-    var d2=dx*dx+dz*dz;
-    if(d2>81){showHint('Apni gaadi '+Math.round(Math.sqrt(d2)*M_PER_UNIT)+
-      ' m door hai — peele nishan wali gaadi ke paas jao, phir GAADI CHADHO');return;}
-    mode='car';hero.visible=false;heading=heroHeading;camHeading=heading;speed=0;
-    document.getElementById('btnLeft').style.display='flex';
-    document.getElementById('btnRight').style.display='flex';
-    modeBtn.innerHTML='UTRO<br>PAIDAL';modeLabel.textContent='GAADI mode';
-    document.getElementById('btnGas').innerHTML='RACE &#9650;';
-    document.getElementById('btnBrake').innerHTML='BRAKE &#9660;';
-    document.getElementById('btnHorn').textContent='HORN';
+    // sabse paas wali cheez chuno: cheen-ne wali gaadi / khadi cheeni
+    // gaadi / apni gaadi — jo sabse nazdeek ho wahi hoga
+    var ownX=parkedOwn?parkedOwn.x:car.position.x;
+    var ownZ=parkedOwn?parkedOwn.z:car.position.z;
+    var odx=heroPos.x-ownX,odz=heroPos.z-ownZ,ownD2=odx*odx+odz*odz;
+    var near=nearestStealable();
+    var parkBest=null,parkD2=81;
+    for(var pi2=0;pi2<parkedStolen.length;pi2++){var pe=parkedStolen[pi2];
+      var pdx2=heroPos.x-pe.x,pdz2=heroPos.z-pe.z,pd22=pdx2*pdx2+pdz2*pdz2;
+      if(pd22<parkD2){parkD2=pd22;parkBest=pe;}}
+    if(near&&near.d2<ownD2-1&&near.d2<=parkD2){
+      stealTrafficVehicle(near.v);return;}
+    if(parkBest&&parkD2<ownD2-1){
+      parkedStolen.splice(parkedStolen.indexOf(parkBest),1);
+      enterStolenVehicle(parkBest,false);return;}
+    if(ownD2>81){
+      if(near){stealTrafficVehicle(near.v);return;}
+      // tez gaadi paas ho to batao kyun nahi cheen sakte
+      var fastNear=false;
+      for(var fi=0;fi<traffic.length;fi++){var fv=traffic[fi];
+        var fdx2=heroPos.x-fv.x,fdz2=heroPos.z-fv.z;
+        if(fdx2*fdx2+fdz2*fdz2<64){fastNear=true;break;}}
+      showHint(fastNear?'Ye gaadi tez chal rahi hai — rukne/dheere hone par GAADI CHEENO dabao':
+        'Apni gaadi '+Math.round(Math.sqrt(ownD2)*M_PER_UNIT)+
+        ' m door hai — neele nishan wali gaadi ke paas jao, ya koi ruki gaadi cheeno');
+      return;}
+    var _restored=false;
+    if(parkedOwn){restoreOwnVehicle();_restored=true;}
+    mode='car';hero.visible=false;speed=0;
+    if(!_restored){heading=heroHeading;camHeading=heading;}
+    applyVehicleSpeed();
+    setDriveUI(vehicleMode==='auto'?'AUTO-WALA mode':'GAADI mode');
     showHint('Gaadi me chadh gaye — RACE dabao');
   }
 }
@@ -2559,7 +2721,14 @@ if(car.userData.paint)car.userData.paint.color.setHex(CAR_COLORS[carColorIdx%CAR
 var playerAuto=makeVehicle('auto',0x2e9e4f);
 playerAuto.visible=false;scene.add(playerAuto);
 function syncPlayerVehicle(dt){
-  if(vehicleMode==='auto'){
+  if(currentStolen){
+    car.visible=false;playerAuto.visible=false;
+    var so=currentStolen.obj;so.visible=true;
+    so.position.copy(car.position);so.rotation.copy(car.rotation);
+    so.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.36;});
+    if(so.userData.brakeMat)
+      so.userData.brakeMat.opacity=car.userData.brakeMat?car.userData.brakeMat.opacity:0.25;
+  }else if(vehicleMode==='auto'){
     car.visible=false;playerAuto.visible=true;
     playerAuto.position.copy(car.position);playerAuto.rotation.copy(car.rotation);
     playerAuto.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.34;});
@@ -2568,7 +2737,8 @@ function syncPlayerVehicle(dt){
   }else{car.visible=true;playerAuto.visible=false;}
 }
 function setVehicleMode(vm){
-  vehicleMode=vm;
+  if(currentStolen||parkedOwn)restoreOwnVehicle();
+  vehicleMode=vm;applyVehicleSpeed();
   modeLabel.textContent=vm==='auto'?'AUTO-WALA mode':'GAADI mode';
   document.getElementById('pickCar').className='smbtn'+(vm==='car'?' on':'');
   document.getElementById('pickAuto').className='smbtn'+(vm==='auto'?' on':'');
@@ -5734,6 +5904,8 @@ function animate(){
     if(Math.abs(speed)>0.15){
       // tez speed par mod kam tez (gaadi fisalti nahi), dheere par pura mod
       var turnRate=1.55*Math.min(1,Math.abs(speed)/4.5)/(1+Math.abs(speed)*0.045)*(speed<0?-1:1);
+      if(currentStolen)turnRate*=currentStolen.type==='bike'?1.25:
+        (currentStolen.type==='bus'||currentStolen.type==='truck')?0.62:0.92;
       heading+=steer*turnRate*dt;}
     car.userData.wheels.forEach(function(w){w.rotation.x+=speed*dt/0.36;});
     var nx=car.position.x+Math.sin(heading)*speed*dt;
@@ -5741,13 +5913,13 @@ function animate(){
     nx=Math.max(-WORLD_X/2+20,Math.min(WORLD_X/2-20,nx));
     nz=Math.max(-WORLD_Z/2+20,Math.min(WORLD_Z/2-20,nz));
     crashCd-=dt;
-    if(!collide(nx,nz)){car.position.x=nx;car.position.z=nz;}
+    if(!collide(nx,nz,vehicleRadius())){car.position.x=nx;car.position.z=nz;}
     else{
       if(Math.abs(prevSpeed)>3&&crashCd<=0){       // takkar: jhatka + awaaz
         crashCd=0.7;camShake=Math.min(0.55,Math.abs(prevSpeed)*0.038);
         crashSound(Math.abs(prevSpeed));if(typeof onPlayerCrash==='function')onPlayerCrash(Math.abs(prevSpeed));}
-      if(!collide(nx,car.position.z)){car.position.x=nx;speed*=0.45;}
-      else if(!collide(car.position.x,nz)){car.position.z=nz;speed*=0.45;}
+      if(!collide(nx,car.position.z,vehicleRadius())){car.position.x=nx;speed*=0.45;}
+      else if(!collide(car.position.x,nz,vehicleRadius())){car.position.z=nz;speed*=0.45;}
       else speed=0;
     }
     car.rotation.y=heading;
@@ -5857,6 +6029,10 @@ function animate(){
       if(nearD<90&&Math.random()<0.5)distantHorn(55+Math.random()*40);}
   }
   updateTraffic(dt);updatePeds(dt,elapsed);updateThelaCrowd(elapsed);
+  updateFleeingDrivers(dt);
+  if(wantedStars>0){wantedT-=dt;
+    if(wantedT<=0){wantedStars--;wantedT=50;updateWantedHud();
+      if(wantedStars===0)showHint('Wanted star khatm — ab koi peeche nahi');}}
   updatePeoplePool(dt);
   if(heroMixer){heroMixer.update(dt);syncHeroModel();
     if(mode==='foot'&&insideShop&&eatState)
@@ -5896,6 +6072,19 @@ function animate(){
   hudTimer+=dt;
   if(hudTimer>=0.12){hudTimer=0;
     speedEl.textContent=displaySpeed;clockEl.textContent=clockText();
+    if(mode==='foot'&&!insideShop){
+      var _near=nearestStealable();
+      var _ownX=parkedOwn?parkedOwn.x:car.position.x;
+      var _ownZ=parkedOwn?parkedOwn.z:car.position.z;
+      var _od2=(heroPos.x-_ownX)*(heroPos.x-_ownX)+(heroPos.z-_ownZ)*(heroPos.z-_ownZ);
+      if(_near&&_near.d2<_od2-1){
+        modeBtn.innerHTML='GAADI<br>CHEENO';modeBtn.classList.add('ready');
+        modeLabel.textContent=VEH_NAMES[_near.v.type]+' cheen sakte ho!';
+      }else if(modeBtn.innerHTML.indexOf('CHEENO')>=0){
+        modeBtn.innerHTML='GAADI<br>CHADHO';modeBtn.classList.remove('ready');
+        modeLabel.textContent='PAIDAL mode — HORN=DAUDO';
+      }
+    }
     var fx=document.getElementById('speedFx');
     if(fx)fx.style.opacity=mode==='car'?Math.min(0.85,Math.abs(speed)/MAX_SPEED*0.9):0;
   }
@@ -5924,7 +6113,8 @@ function animate(){
   var viewHeading=camHeading+lookYaw;
   // andar camera sahi doori par (user screenshot 1 Jan 21:38: chai
   // dukaan me character bahut bada, camera bahut paas tha — pehle 2.4)
-  var back=insideShop?4.8:(mode==='car'?8.2+focusSpeed*0.30:5.8);
+  var back=insideShop?4.8:(mode==='car'?
+    ((currentStolen&&(currentStolen.type==='bus'||currentStolen.type==='truck'))?11.5:8.2)+focusSpeed*0.30:5.8);
   var camH=(insideShop?3.05:(mode==='car'?2.55+focusSpeed*0.055:2.7))+lookPitch*back*0.55;
   if(camH<0.75)camH=0.75;
   if(insideShop)camH+=SHOP_Y;                    // zameen ke andar na jaye
