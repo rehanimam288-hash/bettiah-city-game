@@ -261,7 +261,7 @@
       Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
       Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
       🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
-      🏆 BATTLE: loot uthao — 5 banduk type milti hain (Pistol/SMG/Rifle/Shotgun/Sniper, har ek ka damage, magazine aur recoil alag; air drop me Sniper!). HUD me banduk + magazine/reserve goli dikhti hai (jaise Rifle 24/60), magazine khatm ho to apne aap reload, ya 🔄RELOAD button dabao. Rifle/SMG me MODE button se AUTO (FIRE dabaye rakho = lagatar goli) / SEMI (ek dabao = ek goli) badlo. Lagatar goli par crosshair phailta hai — ruk-ruk kar chalao to nishana pakka. Upar compass, 🎯AIM dabao = 2x phir 4x scope (crosshair laal = nishana pakka), KUDO/BAITHO/JHAANKO se cover lo, boost se health+daud, minimap par neela zone, 24 bot se lado, aakhri zinda = WINNER!<br>
+      🏆 BATTLE: loot uthao — 5 banduk type milti hain (Pistol/SMG/Rifle/Shotgun/Sniper, har ek ka damage, magazine aur recoil alag; air drop me Sniper!). HUD me banduk + magazine/reserve goli dikhti hai (jaise Rifle 24/60), magazine khatm ho to apne aap reload, ya 🔄RELOAD button dabao. Rifle/SMG me MODE button se AUTO (FIRE dabaye rakho = lagatar goli) / SEMI (ek dabao = ek goli) badlo. Lagatar goli par crosshair phailta hai — ruk-ruk kar chalao to nishana pakka. Upar compass, 🎯AIM dabao = 2x phir 4x scope (crosshair laal = nishana pakka), KUDO/BAITHO/JHAANKO se cover lo, boost se health+daud, minimap par neela zone + safed agla ghera (timer upar dikhta hai, zone sikudne se pehle safed ghere me jao, bahar damage har phase badhta hai), 24 bot se lado, aakhri zinda = WINNER!<br>
       🚆 Bettiah Station bada hai — ticket counter se manzil chuno (Narkatiaganj/Muzaffarpur/Patna), train me chadho, khidki wali seat se safar karo, dusre station utro, wapas Bettiah ki train bhi milegi.<br>
       Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me).
     </div>
@@ -3403,7 +3403,10 @@ function drawBigMap(){
     var bz=mapXY(battle.zoneX,battle.zoneZ,W,H);
     g.beginPath();g.ellipse(bz[0],bz[1],battle.zoneR/WORLD_X*W,battle.zoneR/WORLD_Z*H,0,0,7);
     g.strokeStyle='#2979ff';g.lineWidth=4;g.stroke();
-    g.fillStyle='rgba(41,98,255,0.15)';g.fill();}
+    g.fillStyle='rgba(41,98,255,0.15)';g.fill();
+    if(battle.zoneNext){var bn=mapXY(battle.zoneNext.x,battle.zoneNext.z,W,H);
+      g.beginPath();g.ellipse(bn[0],bn[1],battle.zoneNext.r/WORLD_X*W,battle.zoneNext.r/WORLD_Z*H,0,0,7);
+      g.strokeStyle='#ffffff';g.lineWidth=3;g.stroke();}}
   var m=MISSIONS[missionIdx%MISSIONS.length],mxy=mapXY(m.x,m.z,W,H);
   g.fillStyle='#ffd54f';g.beginPath();g.arc(mxy[0],mxy[1],11,0,7);g.fill();g.stroke();
 }
@@ -3455,10 +3458,10 @@ function drawMinimap(time){
     mm.fillStyle='rgba(41,98,255,0.28)';mm.fill('evenodd');
     mm.beginPath();mm.ellipse(zxy[0],zxy[1],zrx,zry,0,0,7);
     mm.strokeStyle='#2979ff';mm.lineWidth=2;mm.stroke();
-    var nxtR=[320,220,150,95,55,28][Math.min((battle.phase||0)+1,5)];
-    if(nxtR<battle.zoneR){mm.beginPath();
-      mm.ellipse(zxy[0],zxy[1],nxtR/WORLD_X*W,nxtR/WORLD_Z*W,0,0,7);
-      mm.strokeStyle='rgba(255,255,255,0.9)';mm.lineWidth=1.4;mm.stroke();}
+    if(battle.zoneNext){var nxy=mapXY(battle.zoneNext.x,battle.zoneNext.z,W,W);
+      mm.beginPath();
+      mm.ellipse(nxy[0],nxy[1],battle.zoneNext.r/WORLD_X*W,battle.zoneNext.r/WORLD_Z*W,0,0,7);
+      mm.strokeStyle='rgba(255,255,255,0.95)';mm.lineWidth=1.6;mm.stroke();}
     mm.restore();}
   var px=mode==='car'?car.position.x:heroPos.x,pz=mode==='car'?car.position.z:heroPos.z;
   var hd=mode==='car'?heading:heroHeading,xy=mapXY(px,pz,W,W);
@@ -3730,7 +3733,7 @@ window.__bettiahPoliceMode={get stage(){return policeStage;},
 // aakhri zinda = WINNER. Sab halka mesh, phone smooth.
 // =====================================================================
 var battle={on:false,hp:100,kills:0,alive:25,zoneR:320,zoneX:0,zoneZ:0,
-  zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
+  zoneT:40,phase:0,zoneState:'wait',zoneNext:null,zoneFrom:null,zoneDps:1,zoneWarned:false,zoneShrinkTotal:35,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
   dropT:45,drop:null,over:false,falling:false,dropY:0,dropPlace:'Lal Bazar',lobbyToken:0,
   scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0,
   weapon:null,mag:0,reserve:0,reloading:0,reloadTotal:0,fireMode:'auto',fireHeld:false,recoilHold:0};
@@ -3757,6 +3760,92 @@ zoneWall.visible=false;zoneWall.position.y=13;scene.add(zoneWall);
 var zoneRing=new THREE.Mesh(new THREE.TorusGeometry(1,0.012,6,64),
   new THREE.MeshBasicMaterial({color:0x82b1ff,fog:false}));
 zoneRing.rotation.x=Math.PI/2;zoneRing.visible=false;zoneRing.position.y=0.5;scene.add(zoneRing);
+var zoneNextRing=new THREE.Mesh(new THREE.TorusGeometry(1,0.010,6,72),
+  new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));
+zoneNextRing.rotation.x=Math.PI/2;zoneNextRing.visible=false;zoneNextRing.position.y=0.7;scene.add(zoneNextRing);
+// P7 ZONE PHASE: har phase ka wait, shrink time, agla radius, bahar damage/s.
+// Pehle safed ghera dikhta hai (agla zone), timer khatm = neela ghera dheere
+// dheere safed tak sikudta hai; damage har phase me badhta hai.
+var ZONE_PHASES=[
+ {wait:40,shrink:35,r:220,dps:1},
+ {wait:35,shrink:30,r:150,dps:2},
+ {wait:30,shrink:25,r:95, dps:3.5},
+ {wait:25,shrink:20,r:55, dps:5.5},
+ {wait:20,shrink:15,r:28, dps:8},
+ {wait:0, shrink:12,r:12, dps:12}];
+function pickNextZone(){
+  var ph=ZONE_PHASES[Math.min(battle.phase,ZONE_PHASES.length-1)];
+  var maxOff=Math.max(0,(battle.zoneR-ph.r)*0.55);
+  var a=Math.random()*Math.PI*2,off=maxOff*(0.25+Math.random()*0.75);
+  battle.zoneNext={x:battle.zoneX+Math.sin(a)*off,z:battle.zoneZ+Math.cos(a)*off,r:ph.r};
+  battle.zoneDps=ph.dps;
+}
+function zoneTimerText(){
+  if(!battle.on)return '';
+  if(battle.zoneState==='wait'){
+    var t=Math.max(0,Math.ceil(battle.zoneT));
+    return '🔵 Zone '+(battle.phase+1)+' sikudega '+Math.floor(t/60)+':'+('0'+(t%60)).slice(-2);
+  }
+  if(battle.zoneState==='shrink')return '🔵 Zone sikud raha hai — safed ghere me jao!';
+  return '🔵 Aakhri zone — bahar tez damage!';
+}
+function updateZone(dt,fx,fz){
+  if(battle.zoneState==='wait'){
+    battle.zoneT-=dt;
+    if(battle.zoneT<=10&&!battle.zoneWarned&&!battle.over){battle.zoneWarned=true;
+      showBanner('🔵 ZONE 10 SECOND ME SIKUDEGA!<br><span style="font-size:20px">Safed ghere ke andar jao — minimap dekho</span>',2200);
+      playSfx('pop',0.5);}
+    if(battle.zoneT<=0){
+      var ph=ZONE_PHASES[Math.min(battle.phase,ZONE_PHASES.length-1)];
+      battle.zoneState='shrink';battle.zoneT=ph.shrink;battle.zoneShrinkTotal=ph.shrink;
+      battle.zoneFrom={x:battle.zoneX,z:battle.zoneZ,r:battle.zoneR};
+      showBanner('🔵 ZONE SIKUD RAHA HAI!<br><span style="font-size:20px">Safed ghere ki taraf bhaago</span>',2200);
+    }
+  }else if(battle.zoneState==='shrink'){
+    battle.zoneT-=dt;
+    var total=battle.zoneShrinkTotal||1;
+    var k=Math.max(0,Math.min(1,1-battle.zoneT/total));
+    var e=k*k*(3-2*k); // smoothstep: shuru/aakhir dheere, beech tez
+    var f=battle.zoneFrom,n=battle.zoneNext;
+    if(f&&n){
+      battle.zoneX=f.x+(n.x-f.x)*e;
+      battle.zoneZ=f.z+(n.z-f.z)*e;
+      battle.zoneR=f.r+(n.r-f.r)*e;
+    }
+    if(battle.zoneT<=0){
+      if(n){battle.zoneX=n.x;battle.zoneZ=n.z;battle.zoneR=n.r;}
+      battle.phase++;
+      if(battle.phase>=ZONE_PHASES.length){
+        battle.zoneState='final';battle.zoneNext=null;battle.zoneDps=12;
+        showBanner('🔵 AAKHRI ZONE!<br><span style="font-size:20px">Bahar rahoge to health tez kategi</span>',2400);
+      }else{
+        battle.zoneState='wait';
+        battle.zoneT=ZONE_PHASES[battle.phase].wait;
+        battle.zoneWarned=false;
+        pickNextZone();
+        showHint('🔵 Zone ruk gaya — agla safed ghera minimap par dikh raha hai');
+      }
+    }
+  }
+  zoneWall.scale.set(battle.zoneR,1,battle.zoneR);
+  zoneWall.position.x=battle.zoneX;zoneWall.position.z=battle.zoneZ;
+  zoneRing.scale.set(battle.zoneR,battle.zoneR,1);
+  zoneRing.position.x=battle.zoneX;zoneRing.position.z=battle.zoneZ;
+  if(battle.zoneNext&&battle.zoneState!=='final'){
+    zoneNextRing.visible=true;
+    zoneNextRing.scale.set(battle.zoneNext.r,battle.zoneNext.r,1);
+    zoneNextRing.position.x=battle.zoneNext.x;zoneNextRing.position.z=battle.zoneNext.z;
+  }else zoneNextRing.visible=false;
+  var pdx=fx-battle.zoneX,pdz=fz-battle.zoneZ,pd=Math.sqrt(pdx*pdx+pdz*pdz);
+  battle.zoneDist=pd; // mission line + test ke liye
+  if(pd>battle.zoneR&&!battle.over){
+    battle.hp-=dt*(battle.zoneDps||1);battleHudUpdate();
+    if(Math.floor(elapsed*2)%4===0)
+      showHint('⚠ ZONE KE BAHAR — '+Math.round((pd-battle.zoneR)*M_PER_UNIT)+' m door, health '+(battle.zoneDps||1)+'/s kat rahi hai, andar bhaago!');
+    if(battle.hp<=0){battleEnd(false);return false;}
+  }
+  return true;
+}
 // P5 BANDUK TYPE: har banduk ka apna damage/range/cone/fire-rate/magazine/
 // reload/recoil. Rifle purani wali balanced hai (3 goli = kill, scope bonus
 // P6 wala: 2x +4 dmg, 4x +12 dmg aur range dugni tak).
@@ -3997,7 +4086,7 @@ function endBattleCleanup(){
   battleBots.forEach(function(b){b.obj.visible=false;});
   battleLoot.forEach(function(l){l.obj.visible=false;});
   battleShots.forEach(function(sh){sh.obj.visible=false;});
-  zoneWall.visible=false;zoneRing.visible=false;
+  zoneWall.visible=false;zoneRing.visible=false;if(typeof zoneNextRing!=='undefined')zoneNextRing.visible=false;
   if(battle.drop)battle.drop.obj.visible=false;
   document.getElementById('battleHud').style.display='none';
   document.getElementById('compass').style.display='none';compassLastDeg=-1;
@@ -4028,7 +4117,7 @@ function startBattleMatch(dropPlace){
   endBattleCleanup();
   var c=place('Lal Bazar');
   battle={on:true,hp:100,kills:0,alive:25,zoneR:320,zoneX:c.x,zoneZ:c.z,
-    zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
+    zoneT:40,phase:0,zoneState:'wait',zoneNext:null,zoneFrom:null,zoneDps:1,zoneWarned:false,zoneShrinkTotal:35,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
     dropT:45,drop:null,over:false,falling:true,dropY:58,dropPlace:dropPlace,lobbyToken:battle.lobbyToken||0,
     scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0,
   weapon:null,mag:0,reserve:0,reloading:0,reloadTotal:0,fireMode:'auto',fireHeld:false,recoilHold:0};
@@ -4058,7 +4147,7 @@ function startBattleMatch(dropPlace){
   setBattleControls(true);
   wantedStars=0;updateWantedHud();clearPolice();
   if(typeof thiefObj!=='undefined'&&thiefObj)thiefObj.visible=false;
-  zoneWall.visible=true;zoneRing.visible=true;
+  zoneWall.visible=true;zoneRing.visible=true;pickNextZone();zoneNextRing.visible=true;
   // 24 bot poore sheher me (zone ke andar), rang alag-alag
   var shirts=[0xd32f2f,0x1565c0,0x2e7d32,0xf9a825,0x6a1b9a,0x00838f,0x4e342e,0x37474f];
   for(var i=0;i<24;i++){
@@ -4287,24 +4376,9 @@ function updateBattle(dt,fx,fz){
     return; // girte waqt zone/bot/goli sab ruke — pehle utro
   }
   battleShots.forEach(function(sh){if(sh.obj.visible){sh.t-=dt;if(sh.t<=0)sh.obj.visible=false;}});
-  // zone: har phase me chhota, bahar health kategi
-  battle.zoneT+=dt;
-  var targetR=[320,220,150,95,55,28][Math.min(battle.phase,5)];
-  if(battle.zoneT>55&&battle.phase<5){
-    battle.phase++;battle.zoneT=0;
-    showBanner('🔵 ZONE CHHOTA!<br><span style="font-size:20px">Neeche ghere ke andar bhaago</span>',2400);
-  }
-  battle.zoneR+=(targetR-battle.zoneR)*Math.min(1,dt*0.05);
-  zoneWall.scale.set(battle.zoneR,1,battle.zoneR);
-  zoneWall.position.x=battle.zoneX;zoneWall.position.z=battle.zoneZ;
-  zoneRing.scale.set(battle.zoneR,battle.zoneR,1);
-  zoneRing.position.x=battle.zoneX;zoneRing.position.z=battle.zoneZ;
-  var pdx=fx-battle.zoneX,pdz=fz-battle.zoneZ,pd=Math.sqrt(pdx*pdx+pdz*pdz);
-  if(pd>battle.zoneR&&!battle.over){
-    battle.hp-=dt*3;battleHudUpdate();
-    if(Math.floor(elapsed*2)%4===0)showHint('ZONE KE BAHAR HO — health kat rahi hai, andar bhaago!');
-    if(battle.hp<=0){battleEnd(false);return;}
-  }
+  // P7 zone phase: wait -> shrink, safed agla ghera, damage phase se
+  if(!updateZone(dt,fx,fz))return;
+  var pd=battle.zoneDist||0;
   // loot uthana
   battleLoot.forEach(function(l){
     if(l.taken||(typeof insideShop!=='undefined'&&insideShop))return;
@@ -4346,14 +4420,15 @@ function updateBattle(dt,fx,fz){
     aliveCount++;
     var dx=fx-b.x,dz=fz-b.z,dist=Math.sqrt(dx*dx+dz*dz);
     var zdx=battle.zoneX-b.x,zdz=battle.zoneZ-b.z,zd=Math.sqrt(zdx*zdx+zdz*zdz);
-    if(zd>battle.zoneR){b.hp-=dt*3;
+    if(zd>battle.zoneR){b.hp-=dt*(battle.zoneDps||1);
       if(b.hp<=0){b.alive=false;battle.alive--;b.obj.visible=false;
         showHint('Ek bot zone me mar gaya — zinda '+battle.alive);battleHudUpdate();return;}}
     b.think-=dt;
     if(b.think<=0){b.think=2+Math.random()*3;
       if(dist<85){b.tx=fx+(Math.random()-0.5)*26;b.tz=fz+(Math.random()-0.5)*26;}
-      else{var a=Math.random()*Math.PI*2,r=Math.random()*battle.zoneR*0.8;
-        b.tx=battle.zoneX+Math.sin(a)*r;b.tz=battle.zoneZ+Math.cos(a)*r;}
+      else{var _zc=(battle.zoneNext&&battle.zoneState!=='final')?battle.zoneNext:{x:battle.zoneX,z:battle.zoneZ,r:battle.zoneR};
+        var a=Math.random()*Math.PI*2,r=Math.random()*_zc.r*0.8;
+        b.tx=_zc.x+Math.sin(a)*r;b.tz=_zc.z+Math.cos(a)*r;}
       if(inWater(b.tx,b.tz)){var _tl=landNear(b.tx,b.tz,90);b.tx=_tl.x;b.tz=_tl.z;}}
     var mx=b.tx-b.x,mz=b.tz-b.z,md=Math.sqrt(mx*mx+mz*mz);
     if(md>3){
@@ -4391,13 +4466,13 @@ function updateBattle(dt,fx,fz){
       vb.alive=false;battle.alive--;vb.obj.visible=false;
       showHint('Door ladai me ek bot gira — zinda '+battle.alive);battleHudUpdate();}}
   if(battle.alive<=1&&!battle.over){battleEnd(true);return;}
-  missionEl.textContent='🏆 BATTLE · Zone '+Math.round(battle.zoneR*M_PER_UNIT)+' m'+
-    (pd>battle.zoneR?' · ⚠ ZONE BAHAR!':'');
+  missionEl.textContent='🏆 BATTLE · '+zoneTimerText()+
+    (pd>battle.zoneR?' · ⚠ ZONE BAHAR '+Math.round((pd-battle.zoneR)*M_PER_UNIT)+' m!':'');
   updateGunGuide();
   if(gunMarker.visible&&battleLoot[0])
     gunMarker.position.set(battleLoot[0].x,3.4+Math.sin(elapsed*3.2)*0.45,battleLoot[0].z);
 }
-window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate,scope:toggleScope,crouch:toggleCrouch,jump:battleJump,peek:setPeek,aim:aimParams,aimHud:updateAimHud,weapons:WEAPONS,give:giveWeapon,reload:startReload,fireMode:toggleFireMode,weapon:curWeapon,pellets:shotgunPelletsHit,lootTypes:LOOT_TYPES};
+window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate,scope:toggleScope,crouch:toggleCrouch,jump:battleJump,peek:setPeek,aim:aimParams,aimHud:updateAimHud,weapons:WEAPONS,give:giveWeapon,reload:startReload,fireMode:toggleFireMode,weapon:curWeapon,pellets:shotgunPelletsHit,lootTypes:LOOT_TYPES,zonePhases:ZONE_PHASES,zoneTimer:zoneTimerText,pickNextZone:pickNextZone};
 
 // ---- banner ----
 var bannerEl=document.getElementById('banner'),bannerT=null;
