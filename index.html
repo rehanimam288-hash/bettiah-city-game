@@ -3705,6 +3705,250 @@ window.__heroBookRef=heroBook;
   box(schoolDoor.x-3.6,1.5,schoolDoor.z+1.2,0.3,3,0.3,0x555555,scene);
   box(schoolDoor.x+3.6,1.5,schoolDoor.z+1.2,0.3,3,0.3,0x555555,scene);
 })();
+
+
+// =====================================================================
+// 2 JAN — DETAIL WALA ANDAR: SCHOOL CLASSROOM (chai dukaan se bilkul
+// alag, apna school wala detail — user: "har building me same nhi
+// different different"). Tile floor, neele runner, khidki parde, time
+// table / solar system / Bharat map / pahada chart, almirah-kitaabein,
+// ghoomta globe, teacher ki mez par ghanti-register-pen stand-seb,
+// har desk par geometry box/tiffin/bottle, bag hook, joota rack,
+// notice board, dustbin-jhaadu, paani cooler. Activity waisi hi:
+// teacher padhata, bachche padhte/likhte, hero PADHAI KARO.
+// =====================================================================
+(function detailSchool(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  var G=schoolGroup, anim={curtains:[],globe:null,clockSec:null};
+  function poster(x,y,z,w,h,rotY,draw){
+    var cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(64,Math.round(256*h/w));
+    draw(cv.getContext('2d'),cv.width,cv.height);
+    var nx=Math.sin(rotY),nz=Math.cos(rotY);
+    var fr=new THREE.Mesh(new THREE.PlaneGeometry(w+0.14,h+0.14),basic(0x5d4037));
+    fr.position.set(x-nx*0.035,y,z-nz*0.035);fr.rotation.y=rotY;G.add(fr);
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+    m.position.set(x,y,z);m.rotation.y=rotY;G.add(m);return m;}
+  // --- tile floor (cream-hara checker) + neele runner kataaron ke beech ---
+  var tileTex=canvasTex(256,256,function(g){
+    for(var i=0;i<4;i++)for(var j=0;j<4;j++){
+      g.fillStyle=(i+j)%2?'#e9e2cc':'#b9cdb4';g.fillRect(i*64,j*64,64,64);
+      g.strokeStyle='rgba(90,100,80,0.55)';g.lineWidth=3;g.strokeRect(i*64,j*64,64,64);
+      for(var k=0;k<26;k++){g.fillStyle='rgba(80,90,70,'+(0.05+rnd()*0.12)+')';
+        g.fillRect(i*64+rnd()*60,j*64+rnd()*60,2,2);}}},4,4);
+  var floor=new THREE.Mesh(new THREE.PlaneGeometry(16.4,16.4),
+    new THREE.MeshLambertMaterial({map:tileTex}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=0.02;G.add(floor);
+  [-2.4,2.0].forEach(function(rx){
+    box(rx,0.045,1.6,1.15,0.035,11.5,0x2456a6,G);
+    box(rx,0.06,1.6,0.9,0.02,11.5,0x2f6fd0,G);});
+  // dhoop ke tukde khidkiyon se farsh par
+  [-4.5,0,4.5].forEach(function(wz){
+    [-6.4,6.4].forEach(function(sx){
+      var sunP=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.1),
+        new THREE.MeshBasicMaterial({color:0xfff3b0,transparent:true,opacity:0.20}));
+      sunP.rotation.x=-Math.PI/2;sunP.rotation.z=sx<0?0.35:-0.35;
+      sunP.position.set(sx,0.055,wz+0.7);G.add(sunP);});});
+  // --- deewaar neeche hara panel + skirting ---
+  [-7.98,7.98].forEach(function(wx){
+    box(wx,0.55,0,0.1,1.1,16.2,0x2e6e58,G);
+    box(wx,1.14,0,0.12,0.09,16.2,0xf1c40f,G);});
+  box(0,0.55,-7.98,16.2,1.1,0.1,0x2e6e58,G);
+  box(0,1.14,-7.98,16.2,0.09,0.12,0xf1c40f,G);
+  [-5.2,5.2].forEach(function(fx){
+    box(fx,0.55,7.98,5.8,1.1,0.1,0x2e6e58,G);
+    box(fx,1.14,7.98,5.8,0.09,0.12,0xf1c40f,G);});
+  // --- chhat beam + tube light ---
+  [-4.5,0.6,5.2].forEach(function(bz){box(0,4.28,bz,16.4,0.22,0.45,0x8a6a48,G);});
+  [-3.6,3.6].forEach(function(tx){[-2.2,3.4].forEach(function(tz){
+    box(tx,4.3,tz,2.8,0.1,0.42,basic(0xffffff),G);
+    box(tx,4.38,tz,3.0,0.08,0.55,0xb0bec5,G);});});
+  // --- khidki frame + neele parde + sill par gamle ---
+  [-4.5,0,4.5].forEach(function(wz){
+    [-7.9,7.9].forEach(function(wx){
+      box(wx,3.72,wz,0.16,0.14,2.7,0x6d4c2c,G);
+      box(wx,1.68,wz,0.22,0.14,2.7,0x8a6a48,G);
+      box(wx,2.7,wz,0.1,1.95,0.09,0x6d4c2c,G);
+      box(wx,2.7,wz,0.1,0.09,2.45,0x6d4c2c,G);
+      [-1.18,1.18].forEach(function(off){
+        for(var fold=0;fold<3;fold++){
+          var cu=box(wx,2.72,wz+off+(fold-1)*0.17,0.15,2.05,0.16,
+            fold%2?0x2f6fd0:0x2456a6,G);
+          anim.curtains.push(cu);}});
+      var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.15,0.3,10),mat(0xa0522d));
+      pot.position.set(wx,1.9,wz+0.75);G.add(pot);
+      var leaf=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,7),mat(0x43a047));
+      leaf.scale.set(0.8,0.75,1.15);leaf.position.set(wx,2.28,wz+0.75);G.add(leaf);});});
+  // --- board ke upar varnamala patti ---
+  poster(0,4.3,-7.9,9.6,0.42,0,function(g,w,h){
+    g.fillStyle='#fff8e1';g.fillRect(0,0,w,h);
+    g.fillStyle='#c0392b';g.font='bold 34px Arial';g.textAlign='center';
+    g.fillText('A  B  C  D  E  F  G  H  I  J  K  L  M  N  O  P  Q  R  S  T  U  V  W  X  Y  Z',w/2,h*0.72);});
+  // --- chart: time table (bayein), solar system (dayein) ---
+  poster(-7.92,2.75,2.9,2.7,2.0,Math.PI/2,function(g,w,h){
+    g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+    g.fillStyle='#1a5276';g.fillRect(0,0,w,34);
+    g.fillStyle='#fff';g.font='bold 22px Arial';g.textAlign='center';
+    g.fillText('TIME TABLE — CLASS 8',w/2,24);
+    var sub=['HINDI','MATHS','ENGLISH','SCIENCE','S. SCIENCE','SANSKRIT'];
+    var cols=['#fdebd0','#d6eaf8','#fadbd8','#d5f5e3','#fdebd0','#e8daef'];
+    for(var i=0;i<6;i++){g.fillStyle=cols[i];g.fillRect(8,42+i*26,w-16,23);
+      g.fillStyle='#333';g.font='bold 16px Arial';g.textAlign='left';
+      g.fillText((i+1)+'  '+sub[i],16,59+i*26);
+      g.textAlign='right';g.fillText((9+i)+':00',w-16,59+i*26);}});
+  poster(7.92,2.75,2.9,2.7,2.0,-Math.PI/2,function(g,w,h){
+    g.fillStyle='#101a33';g.fillRect(0,0,w,h);
+    g.fillStyle='#ffd54f';g.beginPath();g.arc(46,h/2,26,0,7);g.fill();
+    var pl=[['#b0a090',10],['#f39c12',14],['#42a5f5',15],['#e5734d',12],
+      ['#e8b06a',24],['#d9c08a',20],['#7fd4c1',16],['#5d7fe0',16]];
+    var px=92;
+    pl.forEach(function(pp,i){var py=h/2+Math.sin(i*1.7)*34;
+      g.strokeStyle='rgba(255,255,255,0.25)';g.beginPath();
+      g.ellipse(46,h/2,px-46,Math.abs(py-h/2)+18,0,0,7);g.stroke();
+      g.fillStyle=pp[0];g.beginPath();g.arc(px,py,pp[1]*0.55,0,7);g.fill();
+      if(i===5){g.strokeStyle='#e8d9a8';g.lineWidth=3;g.beginPath();
+        g.ellipse(px,py,17,6,-0.4,0,7);g.stroke();}
+      px+=24;});
+    g.fillStyle='#fff';g.font='bold 19px Arial';g.textAlign='center';
+    g.fillText('SOLAR SYSTEM',w/2,26);});
+  // --- peeche wali deewaar: pahada chart + bachchon ki drawing ---
+  poster(-4.9,2.65,7.92,2.9,2.05,Math.PI,function(g,w,h){
+    g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);
+    g.fillStyle='#117a65';g.fillRect(0,0,w,34);
+    g.fillStyle='#fff';g.font='bold 22px Arial';g.textAlign='center';
+    g.fillText('PAHADA — 7 KA',w/2,24);
+    g.fillStyle='#333';g.font='bold 19px Arial';
+    for(var i=1;i<=5;i++){g.textAlign='left';
+      g.fillText('7 x '+i+' = '+(7*i),26,66+(i-1)*28);
+      g.fillText('7 x '+(i+5)+' = '+(7*(i+5)),142,66+(i-1)*28);}});
+  poster(4.9,2.65,7.92,2.9,2.05,Math.PI,function(g,w,h){
+    g.fillStyle='#fef9e7';g.fillRect(0,0,w,h);
+    g.fillStyle='#f7b267';g.beginPath();g.arc(42,40,24,0,7);g.fill();
+    g.strokeStyle='#e67e22';g.lineWidth=4;
+    for(var i=0;i<8;i++){var a=i/8*Math.PI*2;g.beginPath();
+      g.moveTo(42+Math.cos(a)*30,40+Math.sin(a)*30);
+      g.lineTo(42+Math.cos(a)*42,40+Math.sin(a)*42);g.stroke();}
+    g.fillStyle='#8ecae6';g.fillRect(0,h-52,w,52);
+    g.fillStyle='#43a047';g.beginPath();g.moveTo(0,h-52);
+    g.lineTo(80,h-105);g.lineTo(160,h-52);g.fill();
+    g.fillStyle='#c0392b';g.fillRect(168,h-102,58,50);
+    g.fillStyle='#7d3c98';g.beginPath();g.moveTo(160,h-102);
+    g.lineTo(197,h-136);g.lineTo(234,h-102);g.fill();
+    g.fillStyle='#5d4037';g.fillRect(188,h-82,18,30);
+    g.fillStyle='#333';g.font='bold 18px Arial';g.textAlign='center';
+    g.fillText('MERI DRAWING',w/2,24);});
+  // --- notice board (bayein deewaar aage) ---
+  poster(-7.92,2.7,6.1,2.2,1.7,Math.PI/2,function(g,w,h){
+    g.fillStyle='#c89b6a';g.fillRect(0,0,w,h);
+    g.fillStyle='#7d1f16';g.font='bold 24px Arial';g.textAlign='center';
+    g.fillText('NOTICE BOARD',w/2,32);
+    var cols=['#ffffff','#fff9c4','#d6eaf8','#fadbd8'];
+    for(var i=0;i<4;i++){var x=18+(i%2)*112,y=48+Math.floor(i/2)*72;
+      g.fillStyle=cols[i];g.fillRect(x,y,96,62);
+      g.fillStyle='#c0392b';g.beginPath();g.arc(x+48,y+8,5,0,7);g.fill();
+      g.strokeStyle='rgba(60,60,60,0.6)';g.lineWidth=2;
+      for(var l=0;l<4;l++){g.beginPath();g.moveTo(x+10,y+22+l*10);
+        g.lineTo(x+86-(l%2)*18,y+22+l*10);g.stroke();}}});
+  // --- almirah + kitaabein (board ke bayein kone) ---
+  var alm=new THREE.Group();alm.position.set(-6.75,0,-7.35);G.add(alm);
+  box(-1.05,1.65,0,0.16,3.3,0.8,0x5d4037,alm);
+  box(1.05,1.65,0,0.16,3.3,0.8,0x5d4037,alm);
+  box(0,3.38,0,2.3,0.16,0.85,0x5d4037,alm);
+  box(0,0.1,0,2.3,0.2,0.85,0x5d4037,alm);
+  var bookCols=[0xc0392b,0x2471a3,0x27ae60,0xf39c12,0x8e44ad,0xe91e63,0x16a085];
+  for(var lv=0;lv<4;lv++){
+    box(0,0.32+lv*0.78,0,2.05,0.1,0.75,0x8a5a2b,alm);
+    var bx=-0.92;
+    while(bx<0.78){var bw=0.13+rnd()*0.13,bh=0.46+rnd()*0.18;
+      box(bx+bw/2,0.37+lv*0.78+bh/2,0,bw,bh,0.5,pick(bookCols),alm);
+      bx+=bw+0.03;}}
+  // --- globe (board ke dayein, stand par, ghoomta hai) ---
+  box(6.7,0.55,-6.7,0.16,1.1,0.16,0x5d4037,G);
+  var gBase=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.5,0.14,14),mat(0x5d4037));
+  gBase.position.set(6.7,0.07,-6.7);G.add(gBase);
+  var globeTex=canvasTex(256,128,function(g){
+    g.fillStyle='#2f7fd0';g.fillRect(0,0,256,128);
+    g.fillStyle='#43a047';
+    [[30,38,52,34],[96,30,40,44],[150,52,58,30],[206,34,36,26],[70,88,44,22],[180,92,50,20]]
+      .forEach(function(b){g.beginPath();g.ellipse(b[0],b[1],b[2]/2,b[3]/2,0.4,0,7);g.fill();});
+    g.fillStyle='#e8d9a8';
+    [[52,58,30,16],[168,66,34,14]].forEach(function(b){
+      g.beginPath();g.ellipse(b[0],b[1],b[2]/2,b[3]/2,-0.3,0,7);g.fill();});});
+  var globe=new THREE.Mesh(new THREE.SphereGeometry(0.62,20,14),
+    new THREE.MeshLambertMaterial({map:globeTex}));
+  globe.position.set(6.7,1.78,-6.7);globe.rotation.z=0.41;G.add(globe);
+  anim.globe=globe;
+  var gRing=new THREE.Mesh(new THREE.TorusGeometry(0.68,0.035,8,28),mat(0xc9a227));
+  gRing.position.copy(globe.position);gRing.rotation.set(0.4,0.3,0.41);G.add(gRing);
+  // --- teacher ki mez detail: ghanti, register, pen stand, seb, kagaz ---
+  var bell=new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10),mat(0xd4af37));
+  bell.scale.y=0.72;bell.position.set(-1.75,0.95,-4.75);G.add(bell);
+  box(-1.75,0.85,-4.75,0.5,0.06,0.5,0x8a6a48,G);
+  var reg=box(-2.75,0.86,-4.72,1.05,0.07,0.72,0xffffff,G);reg.rotation.y=0.16;
+  box(-2.75,0.9,-4.72,0.05,0.05,0.66,0xc0392b,G);
+  var penPot=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.14,0.34,12),mat(0x2471a3));
+  penPot.position.set(-3.55,0.99,-5.55);G.add(penPot);
+  [0xc0392b,0x222222,0x27ae60].forEach(function(pc,i){
+    var pen=box(-3.6+i*0.09,1.28,-5.55,0.045,0.5,0.045,pc,G);
+    pen.rotation.z=(i-1)*0.18;});
+  var apple=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,10),mat(0xd32f2f));
+  apple.position.set(-1.15,0.98,-5.45);G.add(apple);
+  box(-1.15,1.18,-5.45,0.05,0.16,0.05,0x5d4037,G);
+  box(-2.1,0.85,-5.5,0.85,0.1,0.6,0xf5f0e0,G);
+  // teacher kursi par cushion
+  box(2.6,0.96,-5.6,1.0,0.16,0.9,0xc0392b,G);
+  // --- har desk: geometry box, pencil case, tiffin, bottle, name plate ---
+  var cols=[-4.6,-0.2,4.2],rows=[-1.7,1.5,4.7],di=0;
+  rows.forEach(function(rz){cols.forEach(function(cx){
+    box(cx+0.82,0.9,rz-0.32,0.52,0.1,0.34,pick(bookCols),G);       // geometry box
+    box(cx-0.88,0.9,rz-0.35,0.42,0.11,0.2,pick(bookCols),G);       // pencil case
+    box(cx-0.75,0.24,rz+1.05,0.55,0.42,0.42,0xcfd8dc,G);           // tiffin bench neeche
+    box(cx-0.75,0.48,rz+1.05,0.58,0.08,0.45,pick(bookCols),G);
+    var bot=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.52,10),
+      mat(pick([0x5dade2,0x82c99a,0xf0b27a,0xe91e63])));
+    bot.position.set(cx+1.32,0.26,rz+0.55);G.add(bot);             // paani bottle
+    box(cx,0.72,rz-0.6,0.85,0.2,0.05,0xfff8e1,G);                  // name plate
+    di++;});});
+  // --- bag hook (peeche deewaar) + latke bag ---
+  box(-6.6,2.45,7.92,3.0,0.24,0.12,0x8a5a2b,G);
+  [-1.1,-0.37,0.37,1.1].forEach(function(off,i){
+    box(-6.6+off,1.92,7.72,0.58,0.82,0.34,bookCols[i%7],G);
+    box(-6.6+off,2.42,7.8,0.3,0.2,0.1,0x333333,G);});
+  // --- joota rack darwaze ke paas ---
+  box(3.1,0.3,7.65,2.4,0.1,0.55,0x8a5a2b,G);
+  box(3.1,0.72,7.65,2.4,0.1,0.55,0x8a5a2b,G);
+  [2.35,3.1,3.85].forEach(function(sx,i){
+    box(sx,0.44,7.62,0.52,0.16,0.3,bookCols[(i+2)%7],G);
+    box(sx+0.2,0.86,7.62,0.52,0.16,0.3,bookCols[(i+5)%7],G);});
+  // --- dustbin + jhaadu kone me, paani cooler dusre kone ---
+  var bin=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.34,0.85,14),mat(0x27ae60));
+  bin.position.set(-7.35,0.43,7.35);G.add(bin);
+  box(-7.35,0.9,7.35,0.9,0.1,0.9,0x1e8449,G);
+  var broom=box(-6.7,0.95,7.7,0.09,1.9,0.09,0x8a6a48,G);broom.rotation.z=0.28;
+  var brHead=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.7,10),mat(0xd9b36a));
+  brHead.position.set(-6.42,0.32,7.7);brHead.rotation.z=0.28;G.add(brHead);
+  box(7.35,0.62,7.35,0.95,1.24,0.95,0xdfe6ea,G);
+  var coolerBot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.4,0.85,14),
+    new THREE.MeshLambertMaterial({color:0x9fd4f5,transparent:true,opacity:0.75}));
+  coolerBot.position.set(7.35,1.68,7.35);G.add(coolerBot);
+  box(7.35,0.95,6.83,0.16,0.22,0.12,0xc0392b,G);
+  box(7.05,0.95,6.83,0.16,0.22,0.12,0x2471a3,G);
+  // gamle paudhe kone me
+  [[-7.3,-7.3],[7.3,6.2]].forEach(function(pp){
+    var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.32,0.62,12),mat(0xa0522d));
+    pot.position.set(pp[0],0.31,pp[1]);G.add(pot);
+    for(var lf=0;lf<9;lf++){var a=lf/9*Math.PI*2;
+      var leaf=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,7),
+        mat([0x2e7d32,0x43a047,0x66bb6a][lf%3]));
+      leaf.position.set(pp[0]+Math.cos(a)*0.4,1.25+(lf%3)*0.28,pp[1]+Math.sin(a)*0.4);
+      leaf.scale.set(1.2,0.55,0.7);leaf.rotation.y=-a;G.add(leaf);}});
+  // ghadi ki second sui (chalti hai)
+  var secPivot=new THREE.Group();secPivot.position.set(6.9,3.6,-7.84);G.add(secPivot);
+  box(0,0.24,0,0.035,0.5,0.03,0xc0392b,secPivot);
+  anim.clockSec=secPivot;
+  schoolPeople.detail=anim;
+})();
+
 function enterSchool(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;insideSchool=true;studyDone=false;
@@ -3782,6 +4026,11 @@ function updateStudy(dt,elapsed){
 function updateSchool(dt,elapsed){
   // pankha ghoomta rahe
   if(schoolPeople.fan)schoolPeople.fan.rotation.y+=dt*9;
+  if(schoolPeople.detail){var _sd=schoolPeople.detail;
+    if(_sd.globe)_sd.globe.rotation.y+=dt*0.55;
+    if(_sd.clockSec)_sd.clockSec.rotation.z=-elapsed*1.05;
+    _sd.curtains.forEach(function(cu,ci){
+      cu.rotation.x=Math.sin(elapsed*1.3+ci*0.9)*0.035;});}
   // TEACHER: aadha samay board par likhta, aadha mud kar samjhata
   var t=schoolPeople.teacher,tu=t.userData;
   var cyc=elapsed%9;
@@ -4018,6 +4267,265 @@ window.__heroPillRef=heroPill;
   box(hospitalDoor.x-3.6,1.5,hospitalDoor.z+1.2,0.3,3,0.3,0x555555,scene);
   box(hospitalDoor.x+3.6,1.5,hospitalDoor.z+1.2,0.3,3,0.3,0x555555,scene);
 })();
+
+
+// =====================================================================
+// 2 JAN — DETAIL WALA ANDAR: HOSPITAL WARD (school/dukaan se bilkul
+// alag, apna hospital wala detail). Mint tile floor + laal/neeli guide
+// line, teal tile deewaar + handrail, bistar parde/rail/pahiye/chart,
+// ECG monitor chalti line, drip boond, oxygen cylinder, X-ray light
+// box, aankh chart, BP machine, wazan machine, unchai chart, dawa
+// counter sheesha + token display, fridge, wheelchair, stretcher,
+// paani cooler, rang-birange dustbin, AC + pankha. Activity waisi hi:
+// doctor jaanch, nurse ghumti, mareez lete, hero ILAAJ/DAWA.
+// =====================================================================
+(function detailHospital(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  var G=hospitalGroup, anim={drips:[],fan:null,ecg:null,token:null,bubble:null,acFlap:null};
+  function poster(x,y,z,w,h,rotY,draw){
+    var cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(64,Math.round(256*h/w));
+    draw(cv.getContext('2d'),cv.width,cv.height);
+    var nx=Math.sin(rotY),nz=Math.cos(rotY);
+    var fr=new THREE.Mesh(new THREE.PlaneGeometry(w+0.14,h+0.14),basic(0x2e7d6b));
+    fr.position.set(x-nx*0.035,y,z-nz*0.035);fr.rotation.y=rotY;G.add(fr);
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+    m.position.set(x,y,z);m.rotation.y=rotY;G.add(m);return m;}
+  // --- mint tile floor + guide line (laal = dawa, neeli = doctor) ---
+  var tileTex=canvasTex(256,256,function(g){
+    for(var i=0;i<4;i++)for(var j=0;j<4;j++){
+      g.fillStyle=(i+j)%2?'#eef4f0':'#cfe4da';g.fillRect(i*64,j*64,64,64);
+      g.strokeStyle='rgba(70,120,105,0.5)';g.lineWidth=3;g.strokeRect(i*64,j*64,64,64);}},4,4);
+  var floor=new THREE.Mesh(new THREE.PlaneGeometry(16.4,16.4),
+    new THREE.MeshLambertMaterial({map:tileTex}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=0.02;G.add(floor);
+  box(2.6,0.045,1.2,0.32,0.03,11.6,0xd32f2f,G);            // laal line counter tak
+  box(4.1,0.045,4.6,3.2,0.03,0.32,0xd32f2f,G);
+  box(-0.6,0.045,-1.4,0.32,0.03,10.4,0x2471a3,G);          // neeli line doctor tak
+  box(1.9,0.045,-5.4,5.2,0.03,0.32,0x2471a3,G);
+  // --- teal tile deewaar neeche + handrail ---
+  [-7.98,7.98].forEach(function(wx){
+    box(wx,0.62,0,0.1,1.24,16.2,0x9fd4c8,G);
+    box(wx,1.28,0,0.12,0.08,16.2,0x2e7d6b,G);
+    var rail=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,15.6,10),mat(0xb8c4cc));
+    rail.rotation.x=Math.PI/2;rail.position.set(wx<0?-7.78:7.78,1.05,0);G.add(rail);});
+  box(0,0.62,-7.98,16.2,1.24,0.1,0x9fd4c8,G);
+  box(0,1.28,-7.98,16.2,0.08,0.12,0x2e7d6b,G);
+  [-5.2,5.2].forEach(function(fx){
+    box(fx,0.62,7.98,5.8,1.24,0.1,0x9fd4c8,G);
+    box(fx,1.28,7.98,5.8,0.08,0.12,0x2e7d6b,G);});
+  // --- chhat panel + AC + pankha ---
+  [-4,0,4].forEach(function(tx){box(tx,4.34,0.5,2.9,0.07,0.62,0xb0bec5,G);});
+  box(-4.5,3.85,-7.75,2.6,0.75,0.5,0xf2f5f5,G);             // AC
+  for(var av=0;av<5;av++)box(-5.5+av*0.5,3.62,-7.48,0.34,0.07,0.06,0x90a4ae,G);
+  anim.acFlap=box(-4.5,3.44,-7.55,2.3,0.05,0.34,0xdfe6ea,G);
+  box(0,4.16,4.9,0.12,0.6,0.12,0x78909c,G);
+  var fan=new THREE.Group();fan.position.set(0,3.84,4.9);G.add(fan);
+  for(var fb=0;fb<3;fb++){
+    var blade=box(1.05,0,0,2.1,0.05,0.5,0xe8f0f0,fan);
+    blade.position.set(Math.cos(fb*2.094)*1.05,0,Math.sin(fb*2.094)*1.05);
+    blade.rotation.y=-fb*2.094;}
+  var hub=new THREE.Mesh(new THREE.SphereGeometry(0.28,12,10),mat(0x90a4ae));
+  fan.add(hub);anim.fan=fan;
+  // --- khidki parde (halke hare) ---
+  [-4.5,0,4.5].forEach(function(wz){
+    [-7.9,7.9].forEach(function(wx){
+      box(wx,3.72,wz,0.16,0.14,2.7,0x78909c,G);
+      [-1.18,1.18].forEach(function(off){
+        for(var fold=0;fold<3;fold++)
+          box(wx,2.72,wz+off+(fold-1)*0.17,0.15,2.0,0.16,
+            fold%2?0xa8d8c8:0x8fc9b8,G);});});});
+  // --- poster: aankh chart, shareer chart, haath dhona ---
+  poster(4.7,2.95,-7.92,1.9,2.3,0,function(g,w,h){
+    g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+    g.fillStyle='#111';g.textAlign='center';
+    var rows=['E','F P','T O Z','L P E D','P E C F D','E D F C Z P'];
+    rows.forEach(function(r,i){g.font='bold '+(64-i*8)+'px Arial';
+      g.fillText(r,w/2,62+i*42);});
+    g.fillStyle='#c0392b';g.fillRect(0,h-26,w,26);
+    g.fillStyle='#fff';g.font='bold 17px Arial';g.fillText('AAKH JAANCH',w/2,h-8);});
+  poster(7.92,2.8,-2.2,2.0,2.4,-Math.PI/2,function(g,w,h){
+    g.fillStyle='#fdf6ec';g.fillRect(0,0,w,h);
+    g.fillStyle='#f0c8a0';g.beginPath();g.arc(w/2,52,30,0,7);g.fill();
+    g.fillStyle='#e8a87c';g.fillRect(w/2-42,86,84,120);
+    g.fillStyle='#d32f2f';g.beginPath();
+    g.moveTo(w/2,150);g.bezierCurveTo(w/2-44,112,w/2-8,92,w/2,116);
+    g.bezierCurveTo(w/2+8,92,w/2+44,112,w/2,150);g.fill();
+    g.strokeStyle='#c0392b';g.lineWidth=5;
+    g.beginPath();g.moveTo(w/2-30,120);g.lineTo(w/2-78,190);g.stroke();
+    g.beginPath();g.moveTo(w/2+30,120);g.lineTo(w/2+78,190);g.stroke();
+    g.strokeStyle='#2471a3';
+    g.beginPath();g.moveTo(w/2-16,160);g.lineTo(w/2-52,240);g.stroke();
+    g.beginPath();g.moveTo(w/2+16,160);g.lineTo(w/2+52,240);g.stroke();
+    g.fillStyle='#117a65';g.font='bold 20px Arial';g.textAlign='center';
+    g.fillText('DIL AUR NAS',w/2,26);});
+  poster(-4.9,2.7,7.92,2.9,2.05,Math.PI,function(g,w,h){
+    g.fillStyle='#eaf6ff';g.fillRect(0,0,w,h);
+    g.fillStyle='#2471a3';g.fillRect(0,0,w,38);
+    g.fillStyle='#fff';g.font='bold 23px Arial';g.textAlign='center';
+    g.fillText('HAATH DHOYEIN',w/2,27);
+    for(var i=0;i<4;i++){var x=36+i*58;
+      g.fillStyle='#f0c8a0';g.beginPath();g.ellipse(x,92,20,27,0.3,0,7);g.fill();
+      g.fillStyle='rgba(150,210,245,0.9)';
+      for(var b=0;b<6;b++){g.beginPath();
+        g.arc(x-16+rnd()*32,66+rnd()*40,4+rnd()*6,0,7);g.fill();}
+      g.fillStyle='#2471a3';g.font='bold 20px Arial';g.fillText(String(i+1),x,152);}
+    g.fillStyle='#333';g.font='bold 16px Arial';
+    g.fillText('SABUN  •  PAANI  •  20 SECOND',w/2,182);});
+  // --- bistar detail: parda rail, side rail, pahiye, chart, number ---
+  [-4.6,-0.6,3.4].forEach(function(bz,bi){
+    var bx=-5.6;
+    // parda rail upar + simta hua parda sirhane taraf
+    var rail2=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,4.6,8),mat(0x90a4ae));
+    rail2.rotation.x=Math.PI/2;rail2.position.set(bx+1.35,3.05,bz);G.add(rail2);
+    box(bx+1.35,3.3,bz-2.2,0.07,0.55,0.07,0x90a4ae,G);
+    box(bx+1.35,3.3,bz+2.2,0.07,0.55,0.07,0x90a4ae,G);
+    for(var fold=0;fold<5;fold++)
+      box(bx+1.35,2.05,bz-2.05+fold*0.17,0.1,1.95,0.15,
+        fold%2?0xa8d8c8:0x8fc9b8,G);
+    // side rail (nurse wali taraf)
+    box(bx+1.12,1.02,bz+0.5,0.07,0.09,2.6,0xb8c4cc,G);
+    [-0.6,0.5,1.6].forEach(function(off){
+      box(bx+1.12,0.8,bz+off,0.06,0.45,0.06,0xb8c4cc,G);});
+    // pahiye
+    [[-0.85,-1.9],[0.85,-1.9],[-0.85,1.9],[0.85,1.9]].forEach(function(off){
+      var wh=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.1,12),mat(0x37474f));
+      wh.rotation.z=Math.PI/2;wh.position.set(bx+off[0],0.17,bz+off[1]);G.add(wh);});
+    // pairon taraf chart board
+    var chart=box(bx,0.95,bz+2.32,0.95,1.15,0.07,0xfff8e1,G);
+    chart.rotation.x=0.12;
+    box(bx,1.42,bz+2.36,0.5,0.16,0.05,0xc0392b,G);
+    // bistar number deewaar par
+    var num=bigSign('BED '+(bi+1),'#117a65',2.1);
+    num.position.set(-7.9,3.15,bz-1.6);num.rotation.y=Math.PI/2;G.add(num);
+    // drip boond (bottle se girti hai)
+    var drop=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,8),basic(0x9fd4f5));
+    drop.position.set(bx+1.45,2.35,bz-1.6);G.add(drop);
+    anim.drips.push({m:drop,x:bx+1.45,z:bz-1.6,ph:bi*0.37});
+    // phal ki tokri stool par
+    var basket=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.26,0.24,12),mat(0xc89b6a));
+    basket.position.set(bx+1.7,0.92,bz+1.85);G.add(basket);
+    [0xd32f2f,0xf39c12,0xf1c40f].forEach(function(fc,fi){
+      var fr2=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),mat(fc));
+      fr2.position.set(bx+1.58+fi*0.16,1.1,bz+1.85+(fi%2)*0.12-0.06);G.add(fr2);});});
+  // oxygen cylinder beech wale bistar ke paas
+  var oxy=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1.7,14),mat(0x1e8449));
+  oxy.position.set(-7.35,0.85,-0.6);G.add(oxy);
+  box(-7.35,1.82,-0.6,0.3,0.24,0.3,0xb8c4cc,G);
+  var oxyGauge=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.07,12),basic(0xffffff));
+  oxyGauge.rotation.z=Math.PI/2;oxyGauge.position.set(-7.05,1.95,-0.6);G.add(oxyGauge);
+  // --- ECG monitor pehle bistar ke paas (chalti line) ---
+  box(-3.85,0.75,-6.35,0.14,1.5,0.14,0x546e7a,G);
+  box(-3.85,0.08,-6.35,0.85,0.14,0.85,0x546e7a,G);
+  box(-3.85,1.95,-6.35,1.35,0.95,0.16,0x1c262e,G);
+  var ecgCv=document.createElement('canvas');ecgCv.width=192;ecgCv.height=128;
+  var ecgTex=new THREE.CanvasTexture(ecgCv);
+  var ecgScreen=new THREE.Mesh(new THREE.PlaneGeometry(1.18,0.8),
+    new THREE.MeshBasicMaterial({map:ecgTex}));
+  ecgScreen.position.set(-3.85,1.95,-6.25);G.add(ecgScreen);
+  anim.ecg={cv:ecgCv,tex:ecgTex,last:-1};
+  // --- doctor area: BP machine, wazan, unchai chart, X-ray box ---
+  box(5.55,0.92,-5.95,0.62,0.2,0.45,0x37474f,G);            // BP machine
+  var bpGauge=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.07,14),basic(0xffffff));
+  bpGauge.rotation.x=Math.PI/2-0.5;bpGauge.position.set(5.55,1.12,-5.9);G.add(bpGauge);
+  box(4.95,0.88,-5.35,0.55,0.12,0.34,0x5d4037,G);           // BP cuff
+  box(2.05,0.09,-6.9,0.95,0.16,0.95,0xdfe6ea,G);            // wazan machine
+  var wDial=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.08,16),basic(0xffffff));
+  wDial.rotation.x=Math.PI/2-0.45;wDial.position.set(2.05,0.34,-7.25);G.add(wDial);
+  box(2.05,0.2,-7.28,0.12,0.3,0.12,0x90a4ae,G);
+  poster(2.05,2.35,-7.92,0.85,2.9,0,function(g,w,h){
+    g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+    g.fillStyle='#111';g.font='bold 17px Arial';g.textAlign='left';
+    for(var i=0;i<9;i++){var y=26+i*((h-44)/8);
+      g.fillRect(8,y,i%2?22:40,3);
+      if(i%2===0)g.fillText(String(180-i*10),56,y+6);}
+    g.fillStyle='#c0392b';g.font='bold 16px Arial';g.fillText('CM',8,20);});
+  // X-ray light box dayein deewaar (jaanch bistar ke paas)
+  box(7.9,2.75,-3.2,0.14,1.85,1.55,basic(0xeaf6ff),G);
+  poster(7.8,2.75,-3.2,1.35,1.65,-Math.PI/2,function(g,w,h){
+    g.fillStyle='#16222e';g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(220,240,255,0.92)';g.lineWidth=7;
+    for(var i=0;i<6;i++){g.beginPath();
+      g.ellipse(w/2,64+i*30,58-i*3,24,0,0.25,Math.PI-0.25);g.stroke();
+      g.beginPath();g.ellipse(w/2,64+i*30,58-i*3,24,0,Math.PI+0.25,-0.25);g.stroke();}
+    g.fillStyle='rgba(220,240,255,0.95)';g.fillRect(w/2-7,34,14,h-70);
+    g.fillStyle='#9fd4f5';g.font='bold 18px Arial';g.textAlign='center';
+    g.fillText('X-RAY',w/2,26);});
+  // jaanch bistar par takiya cover + kadam stool
+  box(6.6,1.02,-4.9,1.45,0.1,0.85,0xd6f0ff,G);
+  box(5.35,0.22,-3.2,0.85,0.44,1.1,0x90a4ae,G);
+  // --- dawa counter sheesha + token display + fridge ---
+  var glassM=new THREE.MeshLambertMaterial({color:0xcfeaff,transparent:true,opacity:0.3});
+  var disp=new THREE.Mesh(new THREE.BoxGeometry(4.2,0.8,0.14),glassM);
+  disp.position.set(5.6,1.85,3.95);G.add(disp);
+  box(5.6,2.3,3.95,4.3,0.09,0.18,0x2e7d6b,G);
+  for(var bi3=0;bi3<7;bi3++)
+    box(3.9+bi3*0.57,1.62,4.25,0.4,0.52,0.4,
+      [0xc0392b,0xe67e22,0xf1c40f,0x27ae60,0x2980b9,0xe91e63,0x16a085][bi3],G);
+  var tokCv=document.createElement('canvas');tokCv.width=256;tokCv.height=96;
+  var tokTex=new THREE.CanvasTexture(tokCv);
+  box(5.6,3.85,5.35,2.5,0.95,0.16,0x1c262e,G);
+  var tokScreen=new THREE.Mesh(new THREE.PlaneGeometry(2.3,0.78),
+    new THREE.MeshBasicMaterial({map:tokTex}));
+  tokScreen.position.set(5.6,3.85,5.25);tokScreen.rotation.y=Math.PI;G.add(tokScreen);
+  anim.token={cv:tokCv,tex:tokTex,last:-1};
+  box(7.3,1.15,1.9,1.25,2.3,1.15,0xeef4f4,G);               // dawa fridge
+  var fridgeGlass=new THREE.Mesh(new THREE.BoxGeometry(0.95,1.7,0.08),glassM);
+  fridgeGlass.position.set(7.3,1.35,1.3);G.add(fridgeGlass);
+  for(var vs=0;vs<3;vs++)for(var vv=0;vv<4;vv++)
+    box(7.02+vv*0.2,0.85+vs*0.55,1.38,0.13,0.3,0.13,
+      [0x9fd4f5,0xa8d8c8,0xf7dc6f][vs],G);
+  // --- wheelchair darwaze ke bayein ---
+  var wc=new THREE.Group();wc.position.set(-6.7,0,6.9);wc.rotation.y=0.5;G.add(wc);
+  box(0,0.62,0,1.05,0.14,1.0,0x2456a6,wc);
+  box(0,1.18,0.5,1.05,1.05,0.14,0x2456a6,wc);
+  [-0.62,0.62].forEach(function(off){
+    var big=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.055,8,24),mat(0x37474f));
+    big.rotation.y=Math.PI/2;big.position.set(off,0.55,0.28);wc.add(big);
+    var small=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.045,8,16),mat(0x37474f));
+    small.rotation.y=Math.PI/2;small.position.set(off,0.22,-0.55);wc.add(small);
+    box(off,0.95,0,0.1,0.09,1.0,0x546e7a,wc);});
+  box(0,0.24,-0.72,0.9,0.08,0.4,0x90a4ae,wc);
+  // --- stretcher trolley peeche-bayein deewaar ke saath ---
+  var st=new THREE.Group();st.position.set(-4.3,0,7.35);G.add(st);
+  box(0,0.92,0,3.4,0.18,1.15,0xa8d8c8,st);
+  box(-1.35,1.08,0,0.8,0.2,0.9,0xffffff,st);
+  box(0,0.55,0,3.0,0.14,0.9,0x90a4ae,st);
+  [[-1.35,-0.42],[1.35,-0.42],[-1.35,0.42],[1.35,0.42]].forEach(function(off){
+    box(off[0],0.3,off[1],0.1,0.55,0.1,0x546e7a,st);
+    var wh2=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.09,12),mat(0x37474f));
+    wh2.rotation.x=Math.PI/2;wh2.position.set(off[0],0.16,off[1]);st.add(wh2);});
+  box(0,1.06,0,3.45,0.07,0.08,0xb8c4cc,st);
+  // --- paani cooler + bulbula, rang dustbin, sanitizer stand ---
+  box(-7.35,0.62,5.1,0.95,1.24,0.95,0xdfe6ea,G);
+  var coolerBot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.4,0.85,14),
+    new THREE.MeshLambertMaterial({color:0x9fd4f5,transparent:true,opacity:0.7}));
+  coolerBot.position.set(-7.35,1.68,5.1);G.add(coolerBot);
+  var bubble=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),basic(0xffffff));
+  bubble.position.set(-7.35,1.45,5.1);G.add(bubble);anim.bubble=bubble;
+  [[-2.75,0xd32f2f],[-1.95,0xf1c40f],[-1.15,0x2471a3]].forEach(function(bb){
+    var bin=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.28,0.75,14),mat(bb[1]));
+    bin.position.set(bb[0],0.38,7.55);G.add(bin);
+    box(bb[0],0.8,7.55,0.72,0.09,0.72,0x37474f,G);});
+  box(2.0,0.75,7.45,0.12,1.5,0.12,0x78909c,G);
+  box(2.0,1.68,7.45,0.42,0.55,0.3,0xffffff,G);
+  box(2.0,1.42,7.32,0.16,0.14,0.12,0x2e9e8b,G);
+  // intezaar bench cushion + magazine rack
+  box(4.6,0.64,7.3,4.5,0.14,0.95,0x2e7d6b,G);
+  box(6.9,1.9,7.9,1.5,1.15,0.14,0x8a6a48,G);
+  [0xe91e63,0xf39c12,0x2471a3].forEach(function(mc,i){
+    var mag=box(6.5+i*0.42,1.9,7.8,0.34,0.85,0.06,mc,G);mag.rotation.x=-0.14;});
+  // gamle paudha kone me
+  var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.32,0.62,12),mat(0x2e7d6b));
+  pot.position.set(-7.3,0.31,-7.3);G.add(pot);
+  for(var lf=0;lf<9;lf++){var a=lf/9*Math.PI*2;
+    var leaf=new THREE.Mesh(new THREE.SphereGeometry(0.34,8,7),
+      mat([0x2e7d32,0x43a047,0x66bb6a][lf%3]));
+    leaf.position.set(-7.3+Math.cos(a)*0.4,1.25+(lf%3)*0.28,-7.3+Math.sin(a)*0.4);
+    leaf.scale.set(1.2,0.55,0.7);leaf.rotation.y=-a;G.add(leaf);}
+  hospitalPeople.detail=anim;
+})();
+
 function enterHospital(){
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
   insideShop=true;insideHospital=true;
@@ -4106,6 +4614,47 @@ function updateTreat(dt,elapsed){
 }
 function updateHospital(dt,elapsed){
   if(hospCd>0)hospCd-=dt;
+  if(hospitalPeople.detail){var _hd=hospitalPeople.detail;
+    if(_hd.fan)_hd.fan.rotation.y+=dt*8;
+    if(_hd.acFlap)_hd.acFlap.rotation.x=Math.sin(elapsed*0.9)*0.32;
+    _hd.drips.forEach(function(dr){
+      var ph3=(elapsed*0.55+dr.ph)%1;
+      dr.m.position.y=2.38-ph3*0.85;
+      dr.m.material.opacity=1;});
+    if(_hd.bubble){var bph=(elapsed*0.4)%1;
+      _hd.bubble.position.y=1.38+bph*0.62;
+      _hd.bubble.position.x=-7.35+Math.sin(elapsed*3.1)*0.09;}
+    if(_hd.ecg){var tick=Math.floor(elapsed*12);
+      if(tick!==_hd.ecg.last){_hd.ecg.last=tick;
+        var eg=_hd.ecg.cv.getContext('2d');
+        eg.fillStyle='#0a1410';eg.fillRect(0,0,192,128);
+        eg.strokeStyle='rgba(60,160,110,0.35)';eg.lineWidth=1;
+        for(var gx=0;gx<192;gx+=16){eg.beginPath();eg.moveTo(gx,0);eg.lineTo(gx,128);eg.stroke();}
+        for(var gy=0;gy<128;gy+=16){eg.beginPath();eg.moveTo(0,gy);eg.lineTo(192,gy);eg.stroke();}
+        eg.strokeStyle='#39ff88';eg.lineWidth=3;eg.beginPath();
+        for(var ex=0;ex<192;ex+=3){
+          var ph4=((ex/192)*2.2+elapsed*0.9)%1;
+          var ey=72-(ph4<0.12?Math.sin(ph4/0.12*Math.PI)*10:
+            ph4<0.2?-26*Math.sin((ph4-0.12)/0.08*Math.PI):
+            ph4<0.3?44*Math.sin((ph4-0.2)/0.1*Math.PI):
+            ph4<0.42?-14*Math.sin((ph4-0.3)/0.12*Math.PI):
+            7*Math.sin((ph4-0.42)/0.58*Math.PI*2));
+          if(ex===0)eg.moveTo(ex,ey);else eg.lineTo(ex,ey);}
+        eg.stroke();
+        eg.fillStyle='#39ff88';eg.font='bold 19px Arial';eg.textAlign='left';
+        eg.fillText('72 BPM',8,24);
+        eg.fillStyle='#ff8a80';eg.font='bold 15px Arial';
+        eg.fillText('SpO2 98',128,24);
+        _hd.ecg.tex.needsUpdate=true;}}
+    if(_hd.token){var tokNo=12+Math.floor(elapsed/14)%18;
+      if(tokNo!==_hd.token.last){_hd.token.last=tokNo;
+        var tg2=_hd.token.cv.getContext('2d');
+        tg2.fillStyle='#10181f';tg2.fillRect(0,0,256,96);
+        tg2.fillStyle='#ffd54f';tg2.font='bold 30px Arial';tg2.textAlign='center';
+        tg2.fillText('TOKEN '+tokNo,128,42);
+        tg2.fillStyle='#9fd4f5';tg2.font='bold 19px Arial';
+        tg2.fillText('DAWA COUNTER',128,76);
+        _hd.token.tex.needsUpdate=true;}}}
   // bistar wale mareez: saans se chadar upar-neeche, sir halka hile
   hospitalPeople.beds.forEach(function(b){
     var br=Math.sin(elapsed*1.35+b.phase);
@@ -4452,6 +5001,261 @@ window.__heroTicketRef=heroTicket;
   box(stationDoor.x-3.6,1.5,stationDoor.z+1.2,0.3,3,0.3,0x555555,scene);
   box(stationDoor.x+3.6,1.5,stationDoor.z+1.2,0.3,3,0.3,0x555555,scene);
 })();
+
+
+// =====================================================================
+// 2 JAN — DETAIL WALA ANDAR: STATION PLATFORM (baaki buildings se
+// bilkul alag, apna station wala detail). Patthar tile platform, peeli
+// tactile patti, poster/time table/route map, shed ki naali-daar chhat
+// + latke lamp + ghoomte pankhe, departure board (train ke hisaab se
+// badalta hai), kitaab stall, paani kiosk tap boond, samaan trolley,
+// wazan machine, kabootar, bench slat, speaker/CCTV, train dabbon par
+// destination board/coach number/khidki me yatri/pahiye. Activity
+// waisi hi: train aati-jaati, kulie, line, chai thela, ticket/chai.
+// =====================================================================
+(function detailStation(){
+  function basic(c){return new THREE.MeshBasicMaterial({color:c});}
+  var G=stationGroup, anim={fans:[],pigeons:[],board:null,drip:null};
+  function poster(x,y,z,w,h,rotY,draw){
+    var cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(64,Math.round(256*h/w));
+    draw(cv.getContext('2d'),cv.width,cv.height);
+    var nx=Math.sin(rotY),nz=Math.cos(rotY);
+    var fr=new THREE.Mesh(new THREE.PlaneGeometry(w+0.14,h+0.14),basic(0x5d4037));
+    fr.position.set(x-nx*0.035,y,z-nz*0.035);fr.rotation.y=rotY;G.add(fr);
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+    m.position.set(x,y,z);m.rotation.y=rotY;G.add(m);return m;}
+  // --- patthar tile platform + tactile peeli patti + safed line ---
+  var stoneTex=canvasTex(256,256,function(g){
+    g.fillStyle='#b3a893';g.fillRect(0,0,256,256);
+    for(var i=0;i<2;i++)for(var j=0;j<2;j++){
+      g.fillStyle=(i+j)%2?'#bcb09a':'#a99d88';g.fillRect(i*128,j*128,128,128);
+      g.strokeStyle='rgba(80,72,58,0.65)';g.lineWidth=4;g.strokeRect(i*128,j*128,128,128);
+      for(var k=0;k<90;k++){g.fillStyle='rgba(70,62,48,'+(0.05+rnd()*0.16)+')';
+        g.fillRect(i*128+rnd()*124,j*128+rnd()*124,2.4,2.4);}}},7,3);
+  var plat=new THREE.Mesh(new THREE.PlaneGeometry(28.6,10.9),
+    new THREE.MeshLambertMaterial({map:stoneTex}));
+  plat.rotation.x=-Math.PI/2;plat.position.set(0,0.02,2.75);G.add(plat);
+  var tactTex=canvasTex(128,32,function(g){
+    g.fillStyle='#f7c948';g.fillRect(0,0,128,32);
+    g.fillStyle='#d9a514';
+    for(var i=0;i<8;i++)for(var j=0;j<2;j++){
+      g.beginPath();g.arc(8+i*16,8+j*16,5,0,7);g.fill();}},14,1);
+  var tact=new THREE.Mesh(new THREE.PlaneGeometry(28,0.62),
+    new THREE.MeshLambertMaterial({map:tactTex}));
+  tact.rotation.x=-Math.PI/2;tact.position.set(0,0.045,-2.25);G.add(tact);
+  box(0,0.04,-1.72,28,0.025,0.2,basic(0xffffff),G);
+  // --- deewaar neeche maroon tile patti ---
+  box(0,0.62,7.98,28.6,1.24,0.1,0x7d2e2e,G);
+  box(0,1.28,7.98,28.6,0.09,0.12,0xf7c948,G);
+  [-14.0,14.0].forEach(function(wx){
+    box(wx,0.62,2.8,0.1,1.24,11.2,0x7d2e2e,G);
+    box(wx,1.28,2.8,0.12,0.09,11.2,0xf7c948,G);});
+  // --- poster: route map, time table, chai ad, no smoking ---
+  poster(-3.9,2.55,7.92,3.1,2.15,Math.PI,function(g,w,h){
+    g.fillStyle='#fdf8ec';g.fillRect(0,0,w,h);
+    g.fillStyle='#1a5276';g.fillRect(0,0,w,36);
+    g.fillStyle='#fff';g.font='bold 21px Arial';g.textAlign='center';
+    g.fillText('BETTIAH SE PATNA — RAASTA',w/2,25);
+    var stops=['BETTIAH','SAGAULI','MOTIHARI','MUZAFFARPUR','HAJIPUR','PATNA'];
+    g.strokeStyle='#c0392b';g.lineWidth=6;g.beginPath();
+    g.moveTo(28,h-52);g.bezierCurveTo(90,86,160,150,w-30,74);g.stroke();
+    stops.forEach(function(st,i){var x=28+i*((w-58)/5);
+      var y=h-52-Math.sin(i/5*Math.PI)*34-i*7;
+      g.fillStyle=i===0||i===5?'#c0392b':'#2471a3';
+      g.beginPath();g.arc(x,y,i===0||i===5?10:7,0,7);g.fill();
+      g.fillStyle='#333';g.font='bold 13px Arial';
+      g.fillText(st,x,y-16);});});
+  poster(6.9,2.55,7.92,3.1,2.15,Math.PI,function(g,w,h){
+    g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+    g.fillStyle='#7d1f16';g.fillRect(0,0,w,36);
+    g.fillStyle='#fff';g.font='bold 21px Arial';g.textAlign='center';
+    g.fillText('TRAIN TIME TABLE',w/2,25);
+    var rows=[['PATNA EXP','19:40'],['MUZAFFARPUR PASS','07:15'],
+      ['SAGAULI LOCAL','11:30'],['HAJIPUR EXP','22:05']];
+    rows.forEach(function(r,i){g.fillStyle=i%2?'#fdebd0':'#eaf2f8';
+      g.fillRect(8,44+i*34,w-16,30);
+      g.fillStyle='#333';g.font='bold 16px Arial';g.textAlign='left';
+      g.fillText(r[0],16,65+i*34);
+      g.textAlign='right';g.fillStyle='#c0392b';g.fillText(r[1],w-16,65+i*34);});});
+  poster(-12.6,2.6,7.92,2.3,2.3,Math.PI,function(g,w,h){
+    var gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,'#f39c12');gr.addColorStop(1,'#c0392b');
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#fff';g.beginPath();g.ellipse(w/2,104,52,40,0,0,7);g.fill();
+    g.fillStyle='#9a5a1e';g.beginPath();g.ellipse(w/2,96,44,30,0,0,7);g.fill();
+    g.strokeStyle='rgba(255,255,255,0.9)';g.lineWidth=5;
+    [-22,0,22].forEach(function(off){g.beginPath();
+      g.moveTo(w/2+off,66);g.bezierCurveTo(w/2+off-12,46,w/2+off+12,34,w/2+off,16);g.stroke();});
+    g.fillStyle='#fff';g.font='bold 30px Arial';g.textAlign='center';
+    g.fillText('GARAM CHAI',w/2,182);
+    g.font='bold 19px Arial';g.fillText('PLATFORM 1 PAR',w/2,210);});
+  poster(12.9,2.75,7.92,1.55,1.55,Math.PI,function(g,w,h){
+    g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+    g.strokeStyle='#d32f2f';g.lineWidth=17;
+    g.beginPath();g.arc(w/2,h/2-16,62,0,7);g.stroke();
+    g.beginPath();g.moveTo(w/2-44,h/2-60);g.lineTo(w/2+44,h/2+28);g.stroke();
+    g.fillStyle='#333';g.fillRect(w/2-34,h/2-24,58,13);
+    g.fillStyle='#f39c12';g.fillRect(w/2+24,h/2-24,10,13);
+    g.fillStyle='#d32f2f';g.font='bold 22px Arial';g.textAlign='center';
+    g.fillText('DHUMRAPAN MANA HAI',w/2,h-18);});
+  // --- shed naali-daar chhat neeche + beam + latke lamp + pankhe ---
+  for(var cs=-13.5;cs<14;cs+=1.35)
+    box(cs,4.42,2.6,0.55,0.07,12.2,cs%2.7<1.35?0x9a4a3a:0x7d3a2e,G);
+  [-9,-3,3,9].forEach(function(bx){box(bx,4.3,2.6,0.42,0.3,12.2,0x455a64,G);});
+  [-10.5,-5.25,0,5.25,10.5].forEach(function(lx){
+    box(lx,4.18,1.4,0.07,0.42,0.07,0x333333,G);
+    var shade=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.48,0.42,14,1,true),
+      new THREE.MeshBasicMaterial({color:0x2e6e58,side:THREE.DoubleSide}));
+    shade.position.set(lx,3.92,1.4);G.add(shade);
+    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),basic(0xfff2c4));
+    bulb.position.set(lx,3.78,1.4);G.add(bulb);});
+  [-8,0,8].forEach(function(fx){
+    box(fx,4.14,3.6,0.11,0.55,0.11,0x546e7a,G);
+    var fan=new THREE.Group();fan.position.set(fx,3.84,3.6);G.add(fan);
+    for(var fb=0;fb<3;fb++){
+      var blade=box(0.95,0,0,1.9,0.05,0.46,0xd8dde2,fan);
+      blade.position.set(Math.cos(fb*2.094)*0.95,0,Math.sin(fb*2.094)*0.95);
+      blade.rotation.y=-fb*2.094;}
+    var hub=new THREE.Mesh(new THREE.SphereGeometry(0.26,12,10),mat(0x78909c));
+    fan.add(hub);anim.fans.push(fan);});
+  // khambhon par speaker + CCTV
+  [-12,-6.5,6.5,12].forEach(function(px){
+    var spk=box(px,3.55,-0.68,0.55,0.75,0.4,0x37474f,G);spk.rotation.x=0.35;
+    var cone=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.13,0.16,12),mat(0x90a4ae));
+    cone.rotation.x=Math.PI/2+0.35;cone.position.set(px,3.42,-0.45);G.add(cone);});
+  var cctv=box(1.8,4.05,7.75,0.24,0.24,0.75,0xf2f5f5,G);cctv.rotation.x=0.5;
+  box(1.8,3.92,7.42,0.17,0.17,0.1,0x1c262e,G);
+  // --- departure board (train ki haalat se badalta hai) ---
+  box(-6.5,4.32,-0.7,0.07,0.4,0.07,0x333333,G);
+  box(-6.5,3.62,-0.7,4.3,1.15,0.16,0x1c262e,G);
+  var depCv=document.createElement('canvas');depCv.width=384;depCv.height=104;
+  var depTex=new THREE.CanvasTexture(depCv);
+  var depScreen=new THREE.Mesh(new THREE.PlaneGeometry(4.05,0.95),
+    new THREE.MeshBasicMaterial({map:depTex}));
+  depScreen.position.set(-6.5,3.62,-0.6);G.add(depScreen);
+  anim.board={cv:depCv,tex:depTex,last:''};
+  // --- kitaab stall (bayein kone) ---
+  var stall=new THREE.Group();stall.position.set(-13.15,0,3.4);stall.rotation.y=Math.PI/2;G.add(stall);
+  box(0,0.85,0,3.4,1.7,0.9,0x6d4c2c,stall);
+  box(0,2.62,0,3.8,0.14,1.5,0x2471a3,stall);
+  [[-1.7,-0.6],[1.7,-0.6],[-1.7,0.6],[1.7,0.6]].forEach(function(off){
+    box(off[0],1.35,off[1],0.1,2.7,0.1,0x555555,stall);});
+  var magCols=[0xe91e63,0xf39c12,0x27ae60,0x8e44ad,0xc0392b,0x16a085];
+  for(var ms=0;ms<3;ms++){
+    box(0,0.62+ms*0.62,0.52,3.2,0.09,0.34,0x8a5a2b,stall);
+    for(var mm=0;mm<7;mm++){
+      var mag=box(-1.38+mm*0.46,0.92+ms*0.62,0.56,0.38,0.52,0.06,
+        magCols[(mm+ms*2)%6],stall);
+      mag.rotation.x=-0.16;}}
+  var stallSign=bigSign('KITAB — AKHBAAR','#1a5276',4.6);
+  stallSign.position.set(0,2.28,0.62);stall.add(stallSign);
+  for(var ns=0;ns<4;ns++)box(1.15,1.78+ns*0.07,0.1,0.95,0.06,0.7,0xf5f0e0,stall);
+  // --- paani kiosk + tap boond ---
+  box(-3.3,1.05,7.45,1.7,2.1,1.05,0x2471a3,G);
+  box(-3.3,2.32,7.45,2.0,0.16,1.35,0x1a5276,G);
+  var paniSign=bigSign('PEENE KA PAANI','#1565c0',3.4);
+  paniSign.position.set(-3.3,1.95,6.9);paniSign.rotation.y=Math.PI;G.add(paniSign);
+  [-0.42,0.42].forEach(function(off){
+    var tap=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.42,10),mat(0xb8c4cc));
+    tap.rotation.x=Math.PI/2;tap.position.set(-3.3+off,1.18,6.78);G.add(tap);
+    box(-3.3+off,1.34,6.92,0.3,0.09,0.12,0xc0392b,G);});
+  box(-3.3,0.32,6.85,1.55,0.5,0.7,0x90a4ae,G);
+  var drip=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),basic(0x9fd4f5));
+  drip.position.set(-2.88,1.05,6.6);G.add(drip);anim.drip=drip;
+  // --- samaan trolley + suitcase ---
+  var trol=new THREE.Group();trol.position.set(8.3,0,1.7);trol.rotation.y=-0.35;G.add(trol);
+  box(0,0.42,0,2.3,0.14,1.25,0x78909c,trol);
+  box(-1.25,1.0,0,0.1,1.25,1.25,0x546e7a,trol);
+  box(-1.55,1.62,0,0.65,0.1,0.14,0x37474f,trol);
+  [[-0.9,-0.5],[0.9,-0.5],[-0.9,0.5],[0.9,0.5]].forEach(function(off){
+    var wh=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.12,14),mat(0x263238));
+    wh.rotation.x=Math.PI/2;wh.position.set(off[0],0.24,off[1]);trol.add(wh);});
+  box(-0.45,0.95,0,1.15,0.95,0.55,0x7d3c98,trol);
+  box(0.62,0.88,0.1,0.95,0.8,0.5,0x1565c0,trol);
+  box(-0.1,1.72,-0.05,1.0,0.62,0.48,0xc0392b,trol);
+  // wazan machine + dustbin + gamle khambhon ke paas
+  box(12.85,0.5,3.6,0.95,1.0,0.95,0xc0392b,G);
+  box(12.85,1.06,3.6,1.05,0.12,1.05,0x90a4ae,G);
+  var wDial=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.08,16),basic(0xffffff));
+  wDial.rotation.x=Math.PI/2-0.4;wDial.position.set(12.85,1.42,3.32);G.add(wDial);
+  box(12.85,1.22,3.45,0.14,0.35,0.14,0x546e7a,G);
+  [[-1.6,6.9,0x27ae60],[2.2,6.9,0x2471a3],[-12.6,0.4,0xc0392b],[12.6,0.4,0x27ae60]]
+    .forEach(function(bb){
+      var bin=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.33,0.9,14),mat(bb[2]));
+      bin.position.set(bb[0],0.45,bb[1]);G.add(bin);
+      box(bb[0],0.94,bb[1],0.86,0.09,0.86,0x37474f,G);});
+  [-12,-6.5,6.5,12].forEach(function(px){
+    var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.38,0.66,12),mat(0xa0522d));
+    pot.position.set(px+0.95,0.33,-1.0);G.add(pot);
+    for(var lf=0;lf<8;lf++){var a=lf/8*Math.PI*2;
+      var leaf=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,7),
+        mat([0x2e7d32,0x43a047,0x66bb6a][lf%3]));
+      leaf.position.set(px+0.95+Math.cos(a)*0.38,1.12+(lf%3)*0.24,-1.0+Math.sin(a)*0.38);
+      leaf.scale.set(1.2,0.55,0.7);leaf.rotation.y=-a;G.add(leaf);}});
+  // bench par lakdi slat + baanh (purani bench ke upar detail)
+  [-6,5].forEach(function(bx){
+    for(var sl=0;sl<4;sl++)
+      box(bx,0.62,4.48+sl*0.22,4.45,0.07,0.16,sl%2?0xb07a3e:0x9a6a3a,G);
+    for(var sl2=0;sl2<3;sl2++)
+      box(bx,0.92+sl2*0.3,5.36,4.45,0.18,0.07,sl2%2?0xb07a3e:0x9a6a3a,G);
+    [-2.05,0,2.05].forEach(function(off){
+      box(bx+off,0.86,4.85,0.12,0.09,1.05,0x455a64,G);
+      box(bx+off,0.66,5.28,0.12,0.42,0.12,0x455a64,G);});});
+  // --- kabootar (platform par dana chugte + shed beam par) ---
+  function pigeon(x,y,z,rotY){
+    var pg=new THREE.Group();pg.position.set(x,y,z);pg.rotation.y=rotY;G.add(pg);
+    var body=new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10),mat(0x9aa5ad));
+    body.scale.set(0.85,0.8,1.3);body.position.y=0.24;pg.add(body);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.12,10,8),mat(0x607d8b));
+    head.position.set(0,0.42,0.26);pg.add(head);
+    var beak=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.16,8),mat(0xf39c12));
+    beak.rotation.x=Math.PI/2;beak.position.set(0,0.4,0.42);pg.add(beak);
+    var tail=box(0,0.3,-0.34,0.24,0.05,0.34,0x78909c,pg);tail.rotation.x=-0.35;
+    box(-0.07,0.07,0.05,0.045,0.15,0.045,0xe5734d,pg);
+    box(0.07,0.07,0.05,0.045,0.15,0.045,0xe5734d,pg);
+    anim.pigeons.push({g:pg,head:head,ph:rnd()*6.28,baseY:y});
+    return pg;}
+  pigeon(-1.9,0,0.4,0.7);pigeon(-1.35,0,0.85,-0.5);pigeon(3.4,0,0.2,2.4);
+  pigeon(-9,4.5,2.6,0.3);pigeon(9.6,4.5,2.6,-0.8);
+  // --- TRAIN detail (dabbon ke saath chalega) ---
+  var train=stationPeople.train;
+  if(train){
+    [-9.6,0,9.6].forEach(function(cx,ci){
+      var dest=bigSign('BETTIAH — PATNA','#f7c948',4.6);
+      dest.position.set(cx,3.32,-3.74);train.add(dest);
+      var coachNo=bigSign('S'+(ci+1),'#263238',1.15);
+      coachNo.position.set(cx-4.05,2.62,-3.74);train.add(coachNo);
+      // khidkiyon me yatri ke sir + parda
+      for(var wn=0;wn<6;wn++){
+        var wx=cx-3.4+wn*1.36;
+        box(wx,3.0,-3.72,1.0,0.18,0.05,ci===1?0xf7dc6f:0xa8d8c8,train);
+        if((wn+ci)%2===0){
+          var ph2=new THREE.Mesh(new THREE.SphereGeometry(0.27,12,10),
+            mat([0xc68863,0xa96b45,0xd9a066][(wn+ci)%3]));
+          ph2.position.set(wx,2.52,-3.7);train.add(ph2);
+          box(wx,2.14,-3.7,0.62,0.34,0.06,
+            [0xe67e22,0x27ae60,0x8e44ad,0x2980b9][(wn+ci)%4],train);}}
+      // darwaze ke handle + seedhi kinara
+      [-3.6,3.6].forEach(function(dx){
+        box(cx+dx+0.42,1.85,-3.68,0.07,0.85,0.07,0xd8dde2,train);
+        box(cx+dx,0.46,-3.5,1.25,0.07,0.6,0xf7c948,train);});
+      // bogie pahiye
+      [-3,3].forEach(function(bx2){
+        [-0.75,0.75].forEach(function(off){
+          var wh3=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.16,16),mat(0x1c1c1c));
+          wh3.rotation.x=Math.PI/2;
+          wh3.position.set(cx+bx2+off,0.42,-3.95);train.add(wh3);});});});
+    // dabbon ke beech jod
+    [-4.8,4.8].forEach(function(jx){
+      box(jx,1.7,-5.4,0.5,2.2,2.2,0x37474f,train);});
+    // headlamp ki roshni
+    var glow=new THREE.Mesh(new THREE.CircleGeometry(0.85,18),
+      new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0.35}));
+    glow.rotation.y=Math.PI/2;glow.position.set(14.45,2.7,-5.4);train.add(glow);}
+  stationPeople.detail=anim;
+})();
+
 function enterStation(){
   try{initAudio();}catch(e){}
   shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
@@ -4561,6 +5365,31 @@ function trainSeeti(long){
 }
 function updateStation(dt,elapsed){
   if(stationCd>0)stationCd-=dt;
+  if(stationPeople.detail){var _td=stationPeople.detail;
+    _td.fans.forEach(function(fn){fn.rotation.y+=dt*9;});
+    _td.pigeons.forEach(function(pg){
+      var peck=Math.pow(Math.max(0,Math.sin(elapsed*2.6+pg.ph)),6);
+      pg.head.position.y=0.42-peck*0.2;
+      pg.head.position.z=0.26+peck*0.14;
+      pg.g.position.y=pg.baseY+Math.abs(Math.sin(elapsed*5+pg.ph))*0.015;});
+    if(_td.drip){var dph=(elapsed*0.7)%1;
+      _td.drip.position.y=1.08-dph*0.62;
+      _td.drip.scale.set(1,1+dph*0.7,1);}
+    if(_td.board&&_td.board.last!==trainPhase){_td.board.last=trainPhase;
+      var bg2=_td.board.cv.getContext('2d');
+      bg2.fillStyle='#10181f';bg2.fillRect(0,0,384,104);
+      bg2.textAlign='center';
+      bg2.fillStyle='#ffd54f';bg2.font='bold 34px Arial';
+      bg2.fillText(trainPhase==='khadi'?'PATNA EXP — PLATFORM 1':
+        trainPhase==='nikalti'?'PATNA EXP CHAL PADI':
+        trainPhase==='khaali'?'AGLI TRAIN JALDI AAYEGI':
+        'TRAIN AA RAHI HAI',192,46);
+      bg2.fillStyle='#9fd4f5';bg2.font='bold 24px Arial';
+      bg2.fillText(trainPhase==='khadi'?'19:40  •  CHADHNA SHURU':
+        trainPhase==='nikalti'?'DARWAZE SE DOOR RAHEIN':
+        trainPhase==='khaali'?'PATRI SE DOOR RAHEIN':
+        'PEELI LINE KE PEECHE RAHEIN',192,86);
+      _td.board.tex.needsUpdate=true;}}
   // TRAIN CYCLE: ghoshna, seeti, signal, aana-jaana
   trainT+=dt;
   if(trainPhase==='khadi'){
