@@ -145,7 +145,7 @@
 <div id="banner"></div>
 <div class="overlay" id="startScreen"><div class="panel">
   <h1>Bettiah City Drive</h1>
-  <h2>Asal Bettiah — Station se Lal Bazar tak, shaam ke bazaar me gaadi chalao</h2>
+  <h2>Asal Bettiah map — Station se Lal Bazar tak, ghane bazaar me gaadi chalao</h2>
   <div>
     <span class="smbtn on" id="pickCar">GAADI</span><span class="smbtn" id="pickAuto">AUTO-WALA</span>
     <span class="smbtn" id="pickSound">SOUND: ON</span><span class="smbtn" id="pickGfx">GRAPHICS: HIGH</span>
@@ -184,7 +184,7 @@
 // Bettiah City Drive — ASAL MAP (user: "sab ek jagah rakh diya hai,
 // proper map bola tha") Fix: har jagah asal latitude/longitude se.
 // Scale: 1 unit = 2.5 meter. North=-Z, East=+X.
-// Station(84.5229) se Lal Bazar(84.5043) asal ~1.85km — game me bhi utna.
+// Station(26.80542,84.52291) se Lal Bazar(26.80139,84.50472) asal ~1.86km — game me bhi utna (1 unit=2.5m).
 // Mohalle alag-alag cluster, beech me khet/khaali jagah/pokhra.
 // =====================================================================
 var LAT0=26.8000,LON0=84.5100,M_PER_UNIT=2.5;
@@ -448,29 +448,29 @@ function routePts(pts){return pts.map(function(q){return PP(q[0],q[1]);});}
 // Mukhya purab-paschim: Kali Bagh -> Lal Bazar -> Sagar -> Kamalnath -> Station Chowk -> Hariwatika -> purab
 var MAIN_LL=[[26.8045,84.4780],[26.8052,84.4949],[26.8060,84.5000],[26.8048,84.5035],[26.8020,84.5058],
  [26.8018,84.5085],[26.8012,84.5120],[26.8018,84.5160],[26.8026,84.5195],[26.8032,84.5220],
- [26.80258,84.52729],[26.8015,84.5340],[26.8005,84.5430]];
+ [26.802754,84.527362],[26.8015,84.5340],[26.8005,84.5430]];
 // Station Road uttar + Bus Stand dakshin (Nautan/Govindganj taraf)
 var STN_LL=[[26.8180,84.5265],[26.8120,84.5260],[26.8068,84.5262],[26.8032,84.5220],
- [26.801888,84.523066],[26.7960,84.5245],[26.7880,84.5265],[26.7790,84.5290]];
+ [26.801978,84.523487],[26.7960,84.5245],[26.7880,84.5265],[26.7790,84.5290]];
 // Lal -> Meena -> Stadium -> MJK Hospital -> Subhash Chowk -> Sant Ghat paschim
-var HOSP_LL=[[26.8020,84.5058],[26.8016,84.5043],[26.79986,84.50214],[26.7988,84.5024],
- [26.79674,84.5044],[26.7950,84.5015],[26.794229,84.499482],[26.7959,84.4929],
+var HOSP_LL=[[26.8020,84.5058],[26.80139,84.50472],[26.79986,84.50214],[26.79872,84.50282],
+ [26.79673,84.50442],[26.7958,84.5022],[26.79639,84.50000],[26.7959,84.4929],
  [26.7940,84.4840],[26.7920,84.4740]];
 // Uttarwari / Chawani uttar sadak
 var UTTAR_LL=[[26.8020,84.5058],[26.806405,84.503108],[26.8085,84.5023],[26.8088,84.5012],
  [26.8102,84.4994],[26.8130,84.5010],[26.8180,84.4995],[26.8240,84.4980]];
 // Sagar -> MJK College (Hathikhana) aur dakshin KR School / Belbag taraf
 var SOUTH_LL=[[26.8012,84.5120],[26.8000,84.5132],[26.7980,84.5130],[26.7960,84.5112],[26.7920,84.5110],
- [26.787567,84.511006],[26.7810,84.5105],[26.7740,84.5100]];
-var COLLEGE_LL=[[26.7980,84.5130],[26.79823,84.515799],[26.7975,84.5200],[26.7960,84.5245]];
+ [26.78731,84.51191],[26.7810,84.5105],[26.7740,84.5100]];
+var COLLEGE_LL=[[26.7980,84.5130],[26.79692,84.51379],[26.7975,84.5200],[26.7960,84.5245]];
 // Banuchapar / Purvi Kargahiya uttar-purab, Mansaraut dakshin-purab, Hat Saraiya paschim
-var NE_LL=[[26.80258,84.52729],[26.8060,84.5290],[26.8105,84.5260],[26.8150,84.5245]];
+var NE_LL=[[26.802754,84.527362],[26.8060,84.5290],[26.8105,84.5260],[26.8150,84.5245]];
 var SE_LL=[[26.7960,84.5245],[26.7910,84.5260],[26.7860,84.5280]];
 var WEST_LL=[[26.8052,84.4949],[26.8000,84.4900],[26.7959,84.4929]];
 var ROADS=[];
 [ [MAIN_LL,7.5],[STN_LL,7],[HOSP_LL,6.5],[UTTAR_LL,5.5],[SOUTH_LL,6],[COLLEGE_LL,5.5],
   [NE_LL,5],[SE_LL,5],[WEST_LL,5],
-  [[[26.8032,84.5220],[26.8054,84.5222]],6] ].forEach(function(r){ ROADS=ROADS.concat(route(r[0],r[1])); });
+  [[[26.8032,84.5220],[26.80542,84.52255]],6] ].forEach(function(r){ ROADS=ROADS.concat(route(r[0],r[1])); });
 // Upar wali aakhri chhoti sadak: Station Chowk se station ke saamne tak,
  // building/train ke upar se NAHI jaati.
 // mohallon ke andar ki chhoti galiyan (sirf cluster ke andar, poora sheher grid NAHI)
@@ -543,16 +543,16 @@ function distToRoads(x,z){var best=1e9;
 
 // ---------- ASAL JAGAHEN (lat/lon public map jaankari se) ----------
 var PLACES=[
- ['Bettiah Station',26.8058,84.5229],['Station Chowk',26.8032,84.5220],
- ['New Bus Stand, Hathikhana',26.801888,84.523066],['Hariwatika Chowk',26.80258,84.52729],
+ ['Bettiah Station',26.80542,84.52291],['Station Chowk',26.8032,84.5220],
+ ['New Bus Stand, Hathikhana',26.801978,84.523487],['Hariwatika Chowk',26.802754,84.527362],
  ['Supriya Cinema Road, Kamalnath Nagar',26.8026,84.5195],['Kamalnath Nagar',26.8026,84.5170],
  ['Sagar Pokhra',26.799284,84.511407],['Uttarwari Pokhra, Chawani',26.809754,84.502068],
- ['Lal Bazar',26.8016,84.5043],['Meena Bazar',26.7988,84.5024],
+ ['Lal Bazar',26.80139,84.50472],['Meena Bazar',26.79872,84.50282],
  ['Bettiah Raj Palace / Ghanta Ghar',26.8028,84.5058],['Raj Inter College, Meena Bazar',26.79986,84.50214],
  ["St. Teresa School, Christian Quarter",26.806405,84.503108],
- ['Maharaja Stadium, Bada Ramana',26.79674,84.5044],['MJK Hospital, Hospital Road',26.794229,84.499482],
+ ['Maharaja Stadium, Bada Ramana',26.79673,84.50442],['MJK Hospital, Hospital Road',26.79639,84.50000],
  ['Subhash Chowk, Sant Ghat Road',26.7959,84.4929],['Kali Bagh Mandir',26.805188,84.494907],
- ['MJK College, Hathikhana',26.79823,84.515799],['K.R. High School, Belbag',26.787567,84.511006],
+ ['MJK College, Hathikhana',26.79692,84.51379],['K.R. High School, Belbag',26.78731,84.51191],
  ['Banuchapar',26.8085,84.5300],['Ujjain Tola',26.7995,84.5310],['Purvi Kargahiya',26.8120,84.5255],
  ['Hat Saraiya',26.7970,84.4860],['Mansaraut Tola',26.7885,84.5275],['Chawani',26.8125,84.5010],
  ['Hathikhana',26.8000,84.5210],['Shastri Nagar',26.7945,84.5180],['Killa Mohalla',26.8045,84.5075],
@@ -658,24 +658,24 @@ function namedBuilding(lat,lon,w,h,d,name,bg,rotY,offX,offZ){
   addCollider(p.x,p.z-13,28,6.5);addCollider(p.x,p.z+4,70,3.2);
 })();
 // New Bus Stand + busein
-(function(){var p=place('New Bus Stand, Hathikhana');var g=new THREE.Group();g.position.set(p.x+36,0,p.z);scene.add(g);
+(function(){var p=place('New Bus Stand, Hathikhana');var g=new THREE.Group();g.position.set(p.x+24,0,p.z);scene.add(g);
   box(0,3.2,0,28,6.4,11,pick(facadeMats),g);box(0,6.8,0,31,0.8,14,0x1a5276,g);
   var sg=bigSign('NEW BUS STAND','#1a5276',23);sg.position.set(0,5,-5.7);sg.rotation.y=Math.PI;g.add(sg);
   for(var b=0;b<4;b++){var bx=-15+b*10;
     box(bx,1.6,11,8,2.9,2.9,pick([0xe67e22,0x2e86c1,0x229954,0xc0392b]),g);
     box(bx,3.25,11,8,0.45,3,0xeeeeee,g);
     for(var wn=0;wn<4;wn++)box(bx-2.8+wn*1.9,2.1,12.5,1.3,0.95,0.1,0x1a2a3a,g);}
-  addCollider(p.x+36,p.z,15,6.5);addCollider(p.x+36,p.z+11,20,2.6);
+  addCollider(p.x+24,p.z,15,6.5);addCollider(p.x+24,p.z+11,20,2.6);
 })();
 // MJK Hospital
-(function(){var p=place('MJK Hospital, Hospital Road');var g=new THREE.Group();g.position.set(p.x-6,0,p.z-34);g.rotation.y=0.12;scene.add(g);
+(function(){var p=place('MJK Hospital, Hospital Road');var g=new THREE.Group();g.position.set(p.x-4,0,p.z-6);g.rotation.y=0.12;scene.add(g);
   box(0,6,0,36,12,15,pick(facadeMats),g);box(0,12.4,0,38,0.9,17,0x1e8449,g);
   box(-23,4.2,2,13,8.4,12,0xeef6ee,g);box(23,4.2,2,13,8.4,12,0xeef6ee,g);
   var sg=bigSign('MJK HOSPITAL','#1e8449',26);sg.position.set(0,9.8,7.7);g.add(sg);
   box(0,6.2,7.7,1.4,5,0.3,0xd32f2f,g);box(0,6.2,7.7,5,1.4,0.3,0xd32f2f,g);
   for(var i=0;i<8;i++)for(var j=0;j<2;j++)box(-14+i*4,3.2+j*3.6,7.6,2.1,1.9,0.15,0x2c5f7c,g);
   var sg2=bigSign('GOVT MEDICAL COLLEGE','#117a65',24);sg2.position.set(0,14.6,4);g.add(sg2);
-  addCollider(p.x-6,p.z-34,30,11);
+  addCollider(p.x-4,p.z-6,30,11);
 })();
 // Raj Palace + Ghanta Ghar + Shaheed Park
 (function(){var p=place('Bettiah Raj Palace / Ghanta Ghar');var g=new THREE.Group();g.position.set(p.x,0,p.z-32);scene.add(g);
@@ -744,11 +744,11 @@ function namedBuilding(lat,lon,w,h,d,name,bg,rotY,offX,offZ){
   addCollider(p.x,p.z,7.5,10);
 })();
 // School / College — jaha hai wahi
-namedBuilding(26.787567,84.511006,30,9,14,'K.R. HIGH SCHOOL','#1a5276',0,26,0);
+namedBuilding(26.78731,84.51191,30,9,14,'K.R. HIGH SCHOOL','#1a5276',0,8,0);
 namedBuilding(26.7868,84.5112,22,8,12,"ST. XAVIER'S SCHOOL",'#6c3483',0,-36,14);
 namedBuilding(26.79986,84.50214,26,9,13,'RAJ INTER COLLEGE','#935116',0,-20,-6);
 namedBuilding(26.806405,84.503108,26,9,13,"ST. TERESA SCHOOL",'#6c3483',0,22,-4);
-namedBuilding(26.79823,84.515799,34,11,16,'MJK COLLEGE','#1a5276',0,0,-22);
+namedBuilding(26.79692,84.51379,34,11,16,'MJK COLLEGE','#1a5276',0,0,-14);
 namedBuilding(26.8108,84.5008,20,8,12,'AMNA URDU HIGH SCHOOL','#117a65',0,18,-8);
 namedBuilding(26.8026,84.5195,24,10,13,'SUPRIYA CINEMA','#6c3483',0,0,-27);
 namedBuilding(26.8032,84.5220,26,10,13,'COLLECTORATE','#1a5276',0,-30,-30);
@@ -766,11 +766,16 @@ function reserved(x,z,scale){for(var i=0;i<RESERVED.length;i++){
   if(dx*dx+dz*dz<r*r)return true;}return false;}
 // Chowk boards
 boardAt(26.8032,84.5212,'STATION CHOWK','#b3541e',21,0);
-boardAt(26.8016,84.5043,'LAL BAZAR','#b03a2e',20,0);
-boardAt(26.7988,84.5024,'MEENA BAZAR','#7d3c98',20,0);
+boardAt(26.80139,84.50472,'LAL BAZAR','#b03a2e',20,0);
+boardAt(26.79872,84.50282,'MEENA BAZAR','#7d3c98',20,0);
 boardAt(26.7959,84.4929,'SUBHASH CHOWK','#117a65',21,0);
 boardAt(26.8026,84.5182,'SUPRIYA CINEMA ROAD','#6c3483',26,0);
-boardAt(26.79674,84.5018,'BADA RAMANA ROAD','#7d6608',23,Math.PI/2);
+boardAt(26.79673,84.5018,'BADA RAMANA ROAD','#7d6608',23,Math.PI/2);
+boardAt(26.7960,84.5022,'HOSPITAL ROAD','#1e8449',21,Math.PI/2);
+boardAt(26.8068,84.5262,'STATION ROAD','#b03a2e',20,Math.PI/2);
+boardAt(26.802754,84.5305,'SARISWA ROAD','#145a32',20,0);
+boardAt(26.8000,84.5132,'SAGAR POKHRA ROAD','#1e6fb3',24,Math.PI/2);
+boardAt(26.8002,84.5036,'BAZAR ROAD','#b3541e',18,Math.PI/2);
 // Disha board (asal doori ke saath)
 boardAt(26.8038,84.5210,'LAL BAZAR 1.8 KM','#145a32',24,Math.PI/2);
 boardAt(26.8020,84.5285,'BANUCHAPAR >','#145a32',20,Math.PI/2);
@@ -779,14 +784,14 @@ boardAt(26.8008,84.5030,'UTTARWARI POKHRA 1 KM','#145a32',26,0);
 function shopAt(lat,lon,name,bg,offX,offZ,rotY){
   namedBuilding(lat,lon,11+rnd()*3,6+rnd()*2.5,8,name,bg,rotY||0,offX||0,offZ||0);
 }
-shopAt(26.8016,84.5043,'HOTEL AMRAPALI','#7d3c98',-2,-31);
-shopAt(26.8016,84.5043,'SAH SWEETS','#c2185b',25,-35);
-shopAt(26.8016,84.5043,'HOTEL KAVERI','#935116',-29,-35);
-shopAt(26.7988,84.5024,'CLOTH CENTRE','#2e86c1',-26,-2,Math.PI/2);
-shopAt(26.7988,84.5024,'MEENA BAZAR MARKET','#148f77',36,11,-Math.PI/2);
+shopAt(26.80139,84.50472,'HOTEL AMRAPALI','#7d3c98',-2,-31);
+shopAt(26.80139,84.50472,'SAH SWEETS','#c2185b',25,-35);
+shopAt(26.80139,84.50472,'HOTEL KAVERI','#935116',-29,-35);
+shopAt(26.79872,84.50282,'CLOTH CENTRE','#2e86c1',-26,-2,Math.PI/2);
+shopAt(26.79872,84.50282,'MEENA BAZAR MARKET','#148f77',36,11,-Math.PI/2);
 shopAt(26.8026,84.5195,'HOTEL KISHAN','#935116',19,-21);
 shopAt(26.8026,84.5195,'SAMEER HONDA','#b03a2e',-20,-21);
-shopAt(26.80258,84.52729,'HOTEL RADHA KRISNA','#7d3c98',-20,15,Math.PI);
+shopAt(26.802754,84.527362,'HOTEL RADHA KRISNA','#7d3c98',-20,15,Math.PI);
 var shopNames=[['CHAI','#b3541e'],['KIRANA','#b03a2e'],['MOBILE','#148f77'],['SWEETS','#c2185b'],
  ['DHABA','#e67e22'],['CLOTH','#2e86c1'],['CYCLE','#229954'],['PAAN','#117a65'],['SALON','#8e44ad'],
  ['GENERAL STORE','#935116'],['MEDICAL','#1e8449'],['HOTEL','#7d3c98'],['JEWELLERS','#7d6608'],
@@ -819,9 +824,9 @@ function shopRowLL(pts,stepUnits){
     }
   }
 }
-shopRowLL([[26.8020,84.5058],[26.8016,84.5043],[26.79986,84.50214]],17);
+shopRowLL([[26.8020,84.5058],[26.80139,84.50472],[26.79986,84.50214]],17);
 shopRowLL([[26.8012,84.5120],[26.8026,84.5195],[26.8032,84.5220]],19);
-shopRowLL([[26.801888,84.523066],[26.80258,84.52729]],18);
+shopRowLL([[26.801978,84.523487],[26.802754,84.527362]],18);
 
 // ---------- 31 Dec 23:36 MAP BADHAO: asal jagahen jo missing thi ----------
 // Teen Lalten Chowk (beech sheher) + Radha Dulari school wahi
@@ -865,15 +870,15 @@ namedBuilding(26.7985,84.5255,30,8,16,'BAZAR SAMITI','#935116',0,26,10);
   board(p.x+34,p.z-13,'KOHDA NADI','#1e6fb3',18,6,0);
 })();
 // aur sadkon kinare dukaanen — khali hari jagah jaha asal me dukaan/ghar hai
-shopRowLL([[26.7988,84.5024],[26.79674,84.5044],[26.794229,84.499482]],20);
+shopRowLL([[26.79872,84.50282],[26.79673,84.50442],[26.79639,84.50000]],20);
 shopRowLL([[26.8020,84.5058],[26.806405,84.503108],[26.8085,84.5023]],20);
 shopRowLL([[26.8012,84.5120],[26.7980,84.5130],[26.7920,84.5110]],21);
 shopRowLL([[26.8052,84.4949],[26.8048,84.5035],[26.8020,84.5058]],20);
-shopRowLL([[26.8032,84.5220],[26.801888,84.523066],[26.7960,84.5245]],20);
+shopRowLL([[26.8032,84.5220],[26.801978,84.523487],[26.7960,84.5245]],20);
 // ---------- MOHALLA CLUSTER: har mohalla apni jagah, beech me khaali ----------
 // [naam, lat, lon, radius(unit), ghar, board disha]
 var MOHALLAS=[
- ['LAL BAZAR',26.8016,84.5043,52,34,0],['MEENA BAZAR',26.7988,84.5024,46,28,0],
+ ['LAL BAZAR',26.80139,84.50472,52,34,0],['MEENA BAZAR',26.79872,84.50282,46,28,0],
  ['CHRISTIAN QUARTER',26.8058,84.5048,58,26,0],['KILLA MOHALLA',26.8045,84.5075,48,22,0],
  ['KAMALNATH NAGAR',26.8026,84.5170,62,30,0],['HATHIKHANA',26.8000,84.5210,58,28,0],
  ['BANUCHAPAR',26.8085,84.5300,78,34,0],['UJJAIN TOLA',26.7995,84.5310,64,28,0],
@@ -949,6 +954,209 @@ villageEdge(26.8005,84.5430,'LAURIYA TARAF (NH-727)');
 villageEdge(26.7790,84.5290,'NAUTAN / GOVINDGANJ TARAF');
 villageEdge(26.7920,84.4740,'BAIRIA TARAF');
 villageEdge(26.7740,84.5100,'BASWARIYA TARAF');
+// =====================================================================
+// 2 JAN — GHANI BUILDING (user: "building bahut door-door hai, paas-paas
+// ghani karo, sadak ke dono taraf dukaan/ghar chipke hue jaise asli
+// bazaar, khaali jagah kam. Buildings sadak par nahi, footpath ke peeche
+// paas. Performance smooth rakho instancing se.")
+// Tareeka: har badi sadak ke dono taraf footpath ke just peeche chipki
+// hui dukaan/ghar ki kataar + peeche dusri kataar. Saari building
+// InstancedMesh hai (body/roof/sign/awning alag-alag group) — 1000+
+// building bhi sirf ~35 draw call, phone smooth. Chowk/pokhra/stadium/
+// station patri par jagah khaali rakhi hai. Roshni bilkul nahi badhai.
+// =====================================================================
+var denseList=[],denseStats={front:0,second:0,candidates:0,drawCalls:0};
+(function(){
+  var seed=20270102;
+  function drnd(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+  function dpick(a){return a[Math.floor(drnd()*a.length)];}
+  // sheher kitna ghana hai yaha — mohalla kendra + bade bazaar/chowk se
+  var urban=MOHALLAS.map(function(m){var c=P(m[1],m[2]);return{x:c.x,z:c.z,r:m[3]};});
+  ['Lal Bazar','Meena Bazar','Station Chowk','Hariwatika Chowk','Sagar Pokhra',
+   'New Bus Stand, Hathikhana','MJK Hospital, Hospital Road'].forEach(function(n){
+    var c=place(n);urban.push({x:c.x,z:c.z,r:58});});
+  function urbanScore(x,z){var best=0;
+    for(var i=0;i<urban.length;i++){var u=urban[i],
+      d=Math.sqrt((x-u.x)*(x-u.x)+(z-u.z)*(z-u.z));
+      var sc=d<u.r*1.15?1:(d<u.r*1.75?0.84:(d<u.r*2.5?0.56:(d<u.r*3.4?0.3:0)));
+      if(sc>best)best=sc;}
+    return best;}
+  // sadak se doori (bbox prefilter — startup tez)
+  var roadBox=ROADS.map(function(r){return{r:r,
+    x0:Math.min(r[0],r[2])-34,x1:Math.max(r[0],r[2])+34,
+    z0:Math.min(r[1],r[3])-34,z1:Math.max(r[1],r[3])+34};});
+  function distRoadLocal(x,z){var best=1e9;
+    for(var i=0;i<roadBox.length;i++){var b=roadBox[i];
+      if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;
+      var r=b.r,dx=r[2]-r[0],dz=r[3]-r[1];
+      var t=((x-r[0])*dx+(z-r[1])*dz)/(dx*dx+dz*dz);t=Math.max(0,Math.min(1,t));
+      var px=r[0]+dx*t-x,pz=r[1]+dz*t-z,d=Math.sqrt(px*px+pz*pz)-r[4]/2;
+      if(d<best)best=d;}
+    return best;}
+  // khaali rakhne wali jagah: pokhra, stadium, station patri, chowk, nadi
+  var stn=place('Bettiah Station'),hari=place('Hariwatika Chowk'),
+      sagar=place('Sagar Pokhra'),uttar=place('Uttarwari Pokhra, Chawani'),
+      stad=place('Maharaja Stadium, Bada Ramana'),kohda=place('Kohda Nadi, K.R. School paas');
+  function excluded(x,z){
+    if(Math.abs(x-stn.x)<66&&z>stn.z-24&&z<stn.z+16)return true;      // station + patri
+    var dh=Math.sqrt((x-hari.x)*(x-hari.x)+(z-hari.z)*(z-hari.z));
+    if(dh<17)return true;                                            // Hariwatika gol chowk
+    var es=((x-sagar.x)/62)*((x-sagar.x)/62)+((z-sagar.z)/46)*((z-sagar.z)/46);
+    if(es<1)return true;                                             // Sagar Pokhra
+    var eu=((x-uttar.x)/56)*((x-uttar.x)/56)+((z-uttar.z)/42)*((z-uttar.z)/42);
+    if(eu<1)return true;                                             // Uttarwari Pokhra
+    var et=((x-stad.x)/66)*((x-stad.x)/66)+((z-(stad.z+32))/42)*((z-(stad.z+32))/42);
+    if(et<1)return true;                                             // Maharaja Stadium maidan
+    if(Math.abs(x-kohda.x)<190&&Math.abs(z-(kohda.z-0.1*(x-kohda.x)))<11)return true; // Kohda Nadi
+    return false;}
+  var existingCount=colliders.length;
+  var grid={};
+  function gridKey(x,z){return Math.floor(x/18)+','+Math.floor(z/18);}
+  function clash(x,z,w,d,rot){
+    var fx=Math.sin(rot),fz=Math.cos(rot),rx=Math.cos(rot),rz=-Math.sin(rot);
+    var i,c,dx,dz,lx,lz;
+    for(i=0;i<existingCount;i++){c=colliders[i];
+      dx=c.x-x;dz=c.z-z;if(dx>34||dx<-34||dz>34||dz<-34)continue;
+      lx=dx*rx+dz*rz;lz=dx*fx+dz*fz;
+      var f=(c.hw>12||c.hd>12)?0.92:0.66;
+      if(Math.abs(lx)<w/2+c.hw*f&&Math.abs(lz)<d/2+c.hd*f)return true;}
+    var gx=Math.floor(x/18),gz=Math.floor(z/18);
+    for(var ax=gx-1;ax<=gx+1;ax++)for(var az=gz-1;az<=gz+1;az++){
+      var cell=grid[ax+','+az];if(!cell)continue;
+      for(i=0;i<cell.length;i++){c=cell[i];
+        dx=c.x-x;dz=c.z-z;if(dx>20||dx<-20||dz>20||dz<-20)continue;
+        lx=dx*rx+dz*rz;lz=dx*fx+dz*fz;
+        if(Math.abs(lx)<(w+c.w)/2-0.12&&Math.abs(lz)<(d+c.d)/2-0.12)return true;}}
+    return false;}
+  var awningCols=[0xe67e22,0xc0392b,0x1e8449,0x2e86c1,0x8e44ad,0xd4ac0d,0x148f77];
+  var doorCols=[0x2b2b2b,0x4a2f1d,0x1a3a4a,0x3d2b1f,0x263238];
+  function attempt(bx,bz,nx,nz,side,roadW,w,score,secondRow,frontDepth){
+    denseStats.candidates++;
+    var cap=secondRow?550:1200;
+    if((secondRow?denseStats.second:denseStats.front)>=cap)return null;
+    var prob=secondRow?(0.06+0.58*score):(0.16+0.81*score);
+    if(drnd()>prob)return null;
+    var d=4.6+drnd()*1.9;
+    var h=(score>0.7?4.3+drnd()*4.3:(score>0.4?3.8+drnd()*3.2:3.3+drnd()*2.6))
+          +(secondRow?0.7:0);
+    var off=roadW/2+1.95+d/2+(secondRow?(frontDepth+0.3):0);
+    var x=bx+nx*side*off,z=bz+nz*side*off;
+    var fx=-nx*side,fz=-nz*side,rot=Math.atan2(fx,fz);
+    if(reserved(x,z,0.40)||excluded(x,z))return null;
+    // chaaro kone sadak/footpath se bahar hon — building sadak par nahi
+    var rx=Math.cos(rot),rz=-Math.sin(rot);
+    var corners=[[w/2,d/2],[-w/2,d/2],[w/2,-d/2],[-w/2,-d/2]];
+    for(var ci=0;ci<4;ci++){
+      var cx=x+rx*corners[ci][0]+fx*corners[ci][1],
+          cz=z+rz*corners[ci][0]+fz*corners[ci][1];
+      if(distRoadLocal(cx,cz)<1.72)return null;}
+    if(clash(x,z,w,d,rot))return null;
+    var item={x:x,z:z,w:w,d:d,h:h,rot:rot,second:secondRow,
+      facade:Math.floor(drnd()*facadeMats.length),
+      roof:Math.floor(drnd()*roofMats.length),
+      sign:(!secondRow&&drnd()<(score>0.6?0.8:0.45))?
+        Math.floor(drnd()*shopNames.length):-1,
+      awning:(!secondRow&&drnd()<0.62)?dpick(awningCols):0,
+      door:secondRow?0:dpick(doorCols),
+      balcony:drnd()<0.42,tank:drnd()<0.38};
+    denseList.push(item);
+    var key=gridKey(x,z);(grid[key]=grid[key]||[]).push(item);
+    var hw=Math.abs(Math.cos(rot))*w/2+Math.abs(Math.sin(rot))*d/2-0.15,
+        hd=Math.abs(Math.sin(rot))*w/2+Math.abs(Math.cos(rot))*d/2-0.15;
+    addCollider(x,z,Math.max(1.2,hw),Math.max(1.2,hd));
+    if(secondRow)denseStats.second++;else denseStats.front++;
+    return item;}
+  // Pehle saare slot ikatthe karo, phir sabse ghane bazaar/mohalla wale
+  // pehle bharo — taaki building sirf pehli sadkon par na bhar jaye,
+  // poora sheher (Lal/Meena/Station/Hariwatika/KR taraf) ghana ho.
+  var slots=[];
+  ROADS.forEach(function(r){
+    if(r[4]<5)return; // mohalla gali (3.6) chhodo, badi sadak dono taraf
+    var dx=r[2]-r[0],dz=r[3]-r[1],len=Math.sqrt(dx*dx+dz*dz);
+    if(len<14)return;
+    var ux=dx/len,uz=dz/len,nx=-uz,nz=ux;
+    var cursor=4.5;
+    while(cursor<len-4.5){
+      var w=3.7+drnd()*1.5,mid=cursor+w/2;
+      if(mid>len-4)break;
+      var bx=r[0]+ux*mid,bz=r[1]+uz*mid;
+      var score=urbanScore(bx,bz);
+      slots.push({bx:bx,bz:bz,nx:nx,nz:nz,roadW:r[4],w:w,score:score,
+        key:score+drnd()*0.08});
+      cursor+=w+(score>0.7?0.08+drnd()*0.3:(score>0.4?0.5+drnd()*1.2:2.2+drnd()*4));
+    }
+  });
+  slots.sort(function(a,b){return b.key-a.key;});
+  slots.forEach(function(sl){
+    [-1,1].forEach(function(side){
+      var front=attempt(sl.bx,sl.bz,sl.nx,sl.nz,side,sl.roadW,sl.w,sl.score,false,5.4);
+      if(sl.score>0.45)
+        attempt(sl.bx,sl.bz,sl.nx,sl.nz,side,sl.roadW,
+                sl.w*(0.92+drnd()*0.2),sl.score,true,front?front.d:5.4);
+    });
+  });
+  // ---- instanced  // ---- instanced mesh banana (har group = 1 draw call) ----
+  var dummy=new THREE.Object3D();dummy.rotation.order='YXZ';
+  function makeInstanced(geo,material,items,placeFn,cast,receive,colorFn){
+    if(!items.length)return;
+    var im=new THREE.InstancedMesh(geo,material,items.length);
+    items.forEach(function(it,i){
+      dummy.position.set(0,0,0);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+      placeFn(it,dummy);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);
+      if(colorFn)im.setColorAt(i,new THREE.Color(colorFn(it)));});
+    im.instanceMatrix.needsUpdate=true;
+    if(im.instanceColor)im.instanceColor.needsUpdate=true;
+    im.castShadow=!!cast;im.receiveShadow=!!receive;
+    im.frustumCulled=false;im.matrixAutoUpdate=false;im.updateMatrix();
+    scene.add(im);denseStats.drawCalls++;}
+  function frontPos(it,dist,y){return{x:it.x+Math.sin(it.rot)*dist,
+    y:y,z:it.z+Math.cos(it.rot)*dist};}
+  var boxGeo=new THREE.BoxGeometry(1,1,1);
+  facadeMats.forEach(function(m,fi){
+    makeInstanced(boxGeo,m,denseList.filter(function(it){return it.facade===fi;}),
+      function(it,dm){dm.position.set(it.x,it.h/2,it.z);dm.rotation.y=it.rot;
+        dm.scale.set(it.w,it.h,it.d);},true,true);});
+  roofMats.forEach(function(m,ri){
+    makeInstanced(boxGeo,m,denseList.filter(function(it){return it.roof===ri;}),
+      function(it,dm){dm.position.set(it.x,it.h+0.2,it.z);dm.rotation.y=it.rot;
+        dm.scale.set(it.w+0.38,0.42,it.d+0.38);},true,false);});
+  makeInstanced(boxGeo,concreteMat,denseList,
+    function(it,dm){dm.position.set(it.x,0.27,it.z);dm.rotation.y=it.rot;
+      dm.scale.set(it.w+0.42,0.55,it.d+0.42);},false,true);
+  shopNames.forEach(function(sn,si){
+    makeInstanced(new THREE.PlaneGeometry(1,0.22),
+      new THREE.MeshLambertMaterial({map:signTexture(sn[0],sn[1])}),
+      denseList.filter(function(it){return it.sign===si;}),
+      function(it,dm){var p=frontPos(it,it.d/2+0.1,Math.max(2.95,it.h-1.05));
+        dm.position.set(p.x,p.y,p.z);dm.rotation.y=it.rot;
+        var sw=Math.min(it.w*0.94,5.4);dm.scale.set(sw,sw,1);},false,false);});
+  makeInstanced(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshLambertMaterial({color:0xffffff}),
+    denseList.filter(function(it){return it.door;}),
+    function(it,dm){var p=frontPos(it,it.d/2+0.06,1.12);
+      dm.position.set(p.x,p.y,p.z);dm.rotation.y=it.rot;
+      dm.scale.set(it.w*0.6,2.24,1);},false,false,
+    function(it){return it.door;});
+  makeInstanced(boxGeo,new THREE.MeshLambertMaterial({color:0xffffff}),
+    denseList.filter(function(it){return it.awning;}),
+    function(it,dm){var p=frontPos(it,it.d/2+0.68,2.82);
+      dm.position.set(p.x,p.y,p.z);dm.rotation.set(0.2,it.rot,0);
+      dm.scale.set(it.w*0.94,0.14,1.45);},true,false,
+    function(it){return it.awning;});
+  makeInstanced(boxGeo,concreteMat,
+    denseList.filter(function(it){return it.balcony;}),
+    function(it,dm){var p=frontPos(it,it.d/2+0.42,it.h*0.58);
+      dm.position.set(p.x,p.y,p.z);dm.rotation.y=it.rot;
+      dm.scale.set(it.w*0.58,0.16,0.85);},true,false);
+  makeInstanced(new THREE.CylinderGeometry(0.72,0.72,1.05,10),mat(0x222222),
+    denseList.filter(function(it){return it.tank;}),
+    function(it,dm){dm.position.set(
+        it.x+Math.cos(it.rot)*it.w*0.28,it.h+0.95,
+        it.z-Math.sin(it.rot)*it.w*0.28);
+      dm.rotation.y=it.rot;dm.scale.set(1,1,1);},true,false);
+  window.__denseBuildings=denseStats;
+})();
 // kheton me ped + sadak kinare ped (phailaav dikhe)
 for(var tr=0;tr<330;tr++){
   var tx=(rnd()-0.5)*2900,tz=(rnd()-0.5)*2300;
@@ -968,7 +1176,7 @@ function lampsAlongLL(pts){
     var len=Math.sqrt(dx*dx+dz*dz),n=Math.floor(len/46);
     for(var j=0;j<n;j++){var t=(j+0.5)/n,x=xy[i][0]+dx*t,z=xy[i][1]+dz*t;
       var px=-dz/len,pz=dx/len,side=(j%2?1:-1);
-      var lx=x+px*side*6,lz=z+pz*side*6;
+      var lx=x+px*side*5.1,lz=z+pz*side*5.1;
       lampList.push({x:lx,z:lz});}}
 }
 lampsAlongLL(MAIN_LL);lampsAlongLL(STN_LL);lampsAlongLL(HOSP_LL);
@@ -984,7 +1192,10 @@ lampsAlongLL(MAIN_LL);lampsAlongLL(STN_LL);lampsAlongLL(HOSP_LL);
       if(Math.abs(t.x-c.x)<c.hw+0.4&&Math.abs(t.z-c.z)<c.hd+0.4){drop[t.ci]=1;return false;}}
     return true;});
   colliders=colliders.filter(function(c,i){return !drop[i];});
-  lampList=lampList.filter(function(l){return distToRoads(l.x,l.z)>1.0;});
+  lampList=lampList.filter(function(l){if(distToRoads(l.x,l.z)<=1.0)return false;
+    for(var li=0;li<colliders.length;li++){var lc=colliders[li];
+      if(Math.abs(l.x-lc.x)<lc.hw+0.4&&Math.abs(l.z-lc.z)<lc.hd+0.4)return false;}
+    return true;});
 })();
 ROADS.forEach(drawRoad);
 // khet sheher ke beech me nahi: landmark/mohalle ke paas wala khet hatao
@@ -2080,18 +2291,18 @@ function updateThelaCrowd(time){
 })();
 // ---------- mission (asal doori wale) ----------
 var MISSIONS=[
- {name:'Lal Bazar',lat:26.8016,lon:84.5043,coins:200},
- {name:'Uttarwari Pokhra',lat:26.8089,lon:84.5020,coins:220},
- {name:'Sagar Pokhra',lat:26.7982,lon:84.5114,coins:220},
- {name:'MJK College',lat:26.79823,lon:84.515799,coins:180},
- {name:'K.R. High School (Belbag)',lat:26.787567,lon:84.511006,coins:300},
- {name:'MJK Hospital',lat:26.794229,lon:84.499482,coins:280},
+ {name:'Lal Bazar',lat:26.80139,lon:84.50472,coins:200},
+ {name:'Uttarwari Pokhra',lat:26.809754,lon:84.502068,coins:220},
+ {name:'Sagar Pokhra',lat:26.799284,lon:84.511407,coins:220},
+ {name:'MJK College',lat:26.79692,lon:84.51379,coins:180},
+ {name:'K.R. High School (Belbag)',lat:26.78731,lon:84.51191,coins:300},
+ {name:'MJK Hospital',lat:26.79639,lon:84.50000,coins:280},
  {name:'Subhash Chowk',lat:26.7959,lon:84.4929,coins:240},
  {name:'Kali Bagh Mandir',lat:26.805188,lon:84.494907,coins:260},
- {name:'Hariwatika Chowk',lat:26.8021,lon:84.52729,coins:300},
+ {name:'Hariwatika Chowk',lat:26.802754,lon:84.527362,coins:300},
  {name:'Banuchapar',lat:26.8085,lon:84.5300,coins:260},
- {name:'New Bus Stand',lat:26.801888,lon:84.523066,coins:200},
- {name:'Bettiah Station',lat:26.8053,lon:84.5222,coins:200}
+ {name:'New Bus Stand',lat:26.801978,lon:84.523487,coins:200},
+ {name:'Bettiah Station',lat:26.80542,lon:84.52291,coins:200}
 ];
 MISSIONS.forEach(function(m){var p=P(m.lat,m.lon);m.x=p.x;m.z=p.z;});
 var missionIdx=0,coins=0,missionTime=0;
@@ -2787,6 +2998,9 @@ function drawMapBase(g,W,H,labels){
     var p=place(q[0]),xy=mapXY(p.x,p.z,W,H);
     g.fillStyle='#1f7fc1';g.beginPath();
     g.ellipse(xy[0],xy[1],q[1]/WORLD_X*W,q[2]/WORLD_Z*H,0,0,7);g.fill();});
+  if(typeof denseList!=='undefined'){g.fillStyle='rgba(222,196,150,0.8)';
+    denseList.forEach(function(b){var bxy=mapXY(b.x,b.z,W,H);
+      g.fillRect(bxy[0]-0.8,bxy[1]-0.8,1.6,1.6);});}
   g.strokeStyle='#3a3a3d';g.lineCap='round';
   ROADS.forEach(function(r){if(r[4]<5)return;
     var a=mapXY(r[0],r[1],W,H),b=mapXY(r[2],r[3],W,H);
@@ -3933,7 +4147,7 @@ var SCHOOL_X=80,insideSchool=false,studyState=null,studyDone=false;
 var schoolBase=place('K.R. High School, Belbag');
 // building ka kendra place se +26 x par hai (namedBuilding), darwaza
 // uske saamne (z+11) — sadak se door, audit me check kiya gaya.
-var schoolDoor={x:schoolBase.x+26,z:schoolBase.z+11};
+var schoolDoor={x:schoolBase.x+8,z:schoolBase.z+11};
 var schoolGroup=new THREE.Group();
 schoolGroup.position.set(SCHOOL_X,SHOP_Y,0);scene.add(schoolGroup);
 var schoolPeople={students:[],desks:[]};
@@ -4495,7 +4709,7 @@ var HOSP_X=160,insideHospital=false,treatState=null,hospCd=0;
 var hospBase=place('MJK Hospital, Hospital Road');
 // building kendra place se (-6,-34) par hai, saamna z+ taraf; darwaza
 // uske saamne z+12 par (collider ke bahar), sadak par nahi.
-var hospitalDoor={x:hospBase.x-6,z:hospBase.z-34+12};
+var hospitalDoor={x:hospBase.x-4,z:hospBase.z+6};
 var hospitalGroup=new THREE.Group();
 hospitalGroup.position.set(HOSP_X,SHOP_Y,0);scene.add(hospitalGroup);
 var hospitalPeople={waiting:[],beds:[]};
