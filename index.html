@@ -48,9 +48,13 @@
   @keyframes modePulse{from{transform:scale(1)}to{transform:scale(1.07)}}
   #btnAction2{display:none;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:50px;padding:0 22px;border-radius:25px;background:rgba(183,119,14,.92);font-size:15px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   #btnAction{display:none;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:56px;padding:0 22px;border-radius:28px;background:rgba(230,126,34,.92);font-size:16px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
-  #btnFire{display:none;right:calc(190px + env(safe-area-inset-right));bottom:calc(102px + env(safe-area-inset-bottom));width:82px;height:82px;background:rgba(183,28,28,.82);font-size:16px;font-weight:bold;border-color:#ffcdd2}
-  #battleHud{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:21;width:min(46%,420px);color:#fff;text-align:center;font-size:13px;font-weight:bold;text-shadow:1px 1px 3px #000}
-  #battleHpWrap{height:14px;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:8px;overflow:hidden;margin-top:3px}
+  #btnFire{display:none;flex-direction:column;gap:0;right:calc(178px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:74px;height:74px;background:rgba(183,28,28,.85);font-size:15px;font-weight:bold;line-height:1.1;border-color:#ffcdd2}
+  /* BATTLE HUD (2 Jan screenshot fix): chhota, ek line, FIRE se door —
+     pehle 46% chauda tha, health bar FIRE/Health text se takra raha tha */
+  #battleHud{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));z-index:21;width:min(34%,300px);color:#fff;text-align:center;font-size:12px;font-weight:bold;text-shadow:1px 1px 3px #000;background:rgba(10,18,28,.55);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:5px 10px 7px;pointer-events:none}
+  #battleInfo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+  #battleHpWrap{height:10px;background:rgba(0,0,0,.55);border:1.5px solid #fff;border-radius:6px;overflow:hidden;margin-top:4px}
+  #gunGuide{display:none;position:absolute;top:calc(108px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:24;color:#3e2723;background:rgba(255,213,79,.94);border:2px solid #fff;border-radius:16px;padding:6px 16px;font-size:14px;font-weight:bold;white-space:nowrap;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45)}
   #battleHp{height:100%;width:100%;background:linear-gradient(90deg,#2e7d32,#69f0ae);transition:width .2s}
   #dropAlt{display:none;position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:24;color:#fff;background:rgba(10,18,28,.72);border:2px solid #82b1ff;border-radius:16px;padding:7px 18px;font-size:17px;font-weight:bold;text-align:center;pointer-events:none}
   #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:70px;height:36px;border-radius:12px;font-size:11px;font-weight:bold}
@@ -106,6 +110,9 @@
     #btnMode{bottom:calc(90px + env(safe-area-inset-bottom));height:46px}
     #place{font-size:12px}
     #hint{font-size:12px}
+    #battleHud{width:min(32%,280px);bottom:calc(60px + env(safe-area-inset-bottom));font-size:11px}
+    #btnFire{width:68px;height:68px;right:calc(168px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));font-size:14px}
+    #gunGuide{font-size:12.5px;top:calc(100px + env(safe-area-inset-top))}
   }
   @media (orientation:landscape) and (max-height:500px){
     #hud{font-size:11px;padding:4px 9px} #speed{font-size:17px}
@@ -121,6 +128,9 @@
     #btnMode{bottom:calc(90px + env(safe-area-inset-bottom));height:46px}
     #place{font-size:12px}
     #hint{font-size:12px}
+    #battleHud{width:min(32%,280px);bottom:calc(60px + env(safe-area-inset-bottom));font-size:11px}
+    #btnFire{width:68px;height:68px;right:calc(168px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));font-size:14px}
+    #gunGuide{font-size:12.5px;top:calc(100px + env(safe-area-inset-top))}
   }
 
   /* START SCREEN FIT (2 Jan screenshot fix): PLAY bina scroll, ek hi screen */
@@ -179,7 +189,8 @@
 <div class="btn" id="btnFull">FULL</div>
 <div class="btn" id="btnPause">II</div>
 <div class="btn" id="btnRain">BAARISH</div>
-<div class="btn" id="btnFire">🔫<br>FIRE</div>
+<div class="btn" id="btnFire"><span>🔫</span><span>FIRE</span></div>
+<div id="gunGuide">🔫 Banduk yaha hai ↑</div>
 <div id="battleHud"><span id="battleInfo">BATTLE</span><div id="battleHpWrap"><div id="battleHp"></div></div></div>
 <div class="btn" id="btnAction2">SAMOSA KHAO</div>
 <div class="btn" id="btnAction">ANDAR JAO</div>
@@ -202,7 +213,7 @@
     <div class="helpText">
       Gaadi: ◀ ▶ arrow se steering, ungli ghumao = camera dekho.<br>
       Paidal: ungli daye-baye ghumao = character usi taraf ghumega. UTRO = paidal chalo, MAP = bada map.<br>
-      Lal Bazar paidal jaakar CHAI DUKAAN ke andar bhi ja sakte ho.<br>
+      Lal Bazar CHAI DUKAAN, school, hospital, station ke alawa 12 ghar bhi khulte hain — family ghar, dukaan, gun store, loot ghar. Chamakte ghere wale darwaze par ANDAR JAO.<br>
       Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
       Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
       🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
@@ -242,7 +253,7 @@
     <span class="bigbtn dropPick" data-place="Station Chowk" style="background:#1565c0">🚉 Station Chowk<br><small style="font-size:12px">beech sheher</small></span>
   </div>
   <div>
-    <span class="bigbtn dropPick" data-place="Sagar Pokhra" style="background:#2e7d32">🌊 Sagar Pokhra<br><small style="font-size:12px">shaant, surakshit</small></span>
+    <span class="bigbtn dropPick" data-place="Sagar Pokhra" style="background:#2e7d32">🌊 Sagar Pokhra<br><small style="font-size:12px">kinare par utroge, shaant</small></span>
     <span class="bigbtn dropPick" data-place="Hariwatika Chowk" style="background:#6a1b9a">🛣 Hariwatika Chowk<br><small style="font-size:12px">check post taraf</small></span>
   </div>
   <div class="ctl" id="lobbyTimer">Na chuna to 12 second me Lal Bazar utar jaoge</div>
@@ -758,6 +769,47 @@ var PLACES=[
 ];
 var LANDMARKS=PLACES.map(function(q){var p=P(q[1],q[2]);return{name:q[0],x:p.x,z:p.z,lat:q[1],lon:q[2]};});
 function place(name){for(var i=0;i<LANDMARKS.length;i++)if(LANDMARKS[i].name===name)return LANDMARKS[i];return LANDMARKS[0];}
+// SWIM-START (2 Jan screenshot fix: pokhra ke andar paani par chal raha tha)
+// Paani wali jagahen: dono bade pokhre (asal ellipse), station paas wala
+// chhota pokhra (OSM outline), Kohda Nadi ki patti. Paidal aadmi paani me
+// tairega (aadha dooba, dheere), bot/loot/spawn paani me nahi jayenge.
+var WATER_AREAS=[
+  {x:place('Sagar Pokhra').x,z:place('Sagar Pokhra').z,rx:42,rz:56},
+  {x:place('Uttarwari Pokhra, Chawani').x,z:place('Uttarwari Pokhra, Chawani').z,rx:46,rz:32},
+  {x:P(26.8032,84.5213).x,z:P(26.8032,84.5213).z,rx:16,rz:20}];
+var KOHDA=place('Kohda Nadi, K.R. School paas');
+function inWater(x,z){
+  for(var i=0;i<WATER_AREAS.length;i++){var w=WATER_AREAS[i];
+    var dx=(x-w.x)/w.rx,dz=(z-w.z)/w.rz;
+    if(dx*dx+dz*dz<1)return true;}
+  if(Math.abs(x-KOHDA.x)<260&&Math.abs(z-(KOHDA.z-0.1*(x-KOHDA.x)))<6)return true;
+  return false;
+}
+// paas ki sukhi zameen dhundo (spawn/loot/bot/airdrop paani me na girein)
+function landNear(x,z,maxR){
+  if(!inWater(x,z)&&!collide(x,z,0.45))return{x:x,z:z};
+  var lim=maxR||80;
+  for(var r=4;r<=lim;r+=4){
+    for(var a=0;a<12;a++){var ang=a/12*Math.PI*2+r*0.37;
+      var nx=x+Math.sin(ang)*r,nz=z+Math.cos(ang)*r;
+      if(!inWater(nx,nz)&&!collide(nx,nz,0.45))return{x:nx,z:nz};}}
+  return{x:x,z:z};
+}
+// banduk ki taraf teer: heroHeading ke hisaab se (diff + = bayein taraf)
+function gunArrow(diff){
+  while(diff>Math.PI)diff-=Math.PI*2;
+  while(diff<-Math.PI)diff+=Math.PI*2;
+  var d=diff*180/Math.PI;
+  if(d>=-22.5&&d<22.5)return '↑';
+  if(d>=22.5&&d<67.5)return '↖';
+  if(d>=67.5&&d<112.5)return '←';
+  if(d>=112.5&&d<157.5)return '↙';
+  if(d>=-67.5&&d<-22.5)return '↗';
+  if(d>=-112.5&&d<-67.5)return '→';
+  if(d>=-157.5&&d<-112.5)return '↘';
+  return '↓';
+}
+// SWIM-END
 
 // ---------- ped ----------
 var trunkMat=new THREE.MeshLambertMaterial({map:barkTex});
@@ -798,7 +850,7 @@ function pokhra(lat,lon,name,rx,rz,mandirName){
   box(0,0.25,0,1.6,0.5,4.6,0x8d5a2b,boat);box(0,0.62,0,1.3,0.25,3.8,0xa93226,boat);
   box(0,0.55,-1.1,1.25,0.14,0.5,0xd9c49a,boat);box(0,0.55,1.1,1.25,0.14,0.5,0xd9c49a,boat);
   board(c.x,c.z+rz+11,name,'#1e6fb3',22,6.5,0);
-  addCollider(c.x,c.z,rx*0.92,rz*0.92);
+  var _wci=addCollider(c.x,c.z,rx*0.92,rz*0.92);colliders[_wci].water=true; // gaadi/bot rukein, paidal taire
   if(mandirName) mandir(c.x+rx*0.62,c.z+rz+17,mandirName);
   return c;
 }
@@ -2045,6 +2097,7 @@ function personAnimKind(g){
   }
   for(var i=0;i<thelaCrowd.length;i++)
     if(thelaCrowd[i].obj===g)return (i%3===0)?'talk':'drink';
+  if(g.userData&&g.userData.gharKind)return g.userData.gharKind;
   if(typeof passenger!=='undefined'&&g===passenger)return 'idle';
   return 'walk';
 }
@@ -2059,10 +2112,11 @@ function updatePeoplePool(dt){
     // zone: bahar / chai dukaan / classroom — teeno ke log Mixamo.
     // (Pehle classroom ke log pool se bahar the, isliye sab blocky
     // ek jaise dikhte the — user 1 Jan 21:33 ki shikayat yahi thi.)
-    var zone=(typeof insideStation!=='undefined'&&insideStation)?'station':
+    var zone=(typeof insideGhar!=='undefined'&&insideGhar)?'ghar':
+      ((typeof insideStation!=='undefined'&&insideStation)?'station':
       ((typeof insideHospital!=='undefined'&&insideHospital)?'hospital':
       ((typeof insideSchool!=='undefined'&&insideSchool)?'school':
-      (insideShop?'shop':'out')));
+      (insideShop?'shop':'out'))));
     for(var i=0;i<peopleRegistry.length;i++){
       var g=peopleRegistry[i];
       if(g===hero||!g.visible)continue;
@@ -2079,6 +2133,7 @@ function updatePeoplePool(dt){
          hospitalPeople.waiting.indexOf(g)>=0))gZone='hospital';
       else if(typeof stationPeople!=='undefined'&&stationPeople&&
         stationPeople.all.indexOf(g)>=0)gZone='station';
+      else if(g.userData&&g.userData.gharKind)gZone='ghar';
       if(gZone!==zone)continue;
       g.getWorldPosition(_pv);
       var dx=_pv.x-focus.x,dz=_pv.z-focus.z,d2=dx*dx+dz*dz;
@@ -3249,8 +3304,9 @@ var steerSmooth=0,carPitch=0,camShake=0,crashCd=0,ambHornT=5,bumpCd=0;
 car.rotation.order='YXZ'; // unit/s (17 unit = 42.5 m/s tak, display km/h asal)
 var speedEl=document.getElementById('speed'),missionEl=document.getElementById('mission');
 var coinsEl=document.getElementById('coins'),placeEl=document.getElementById('place');
-function collide(nx,nz,rad){var R=rad||1.05;
+function collide(nx,nz,rad,allowWater){var R=rad||1.05;
   for(var i=0;i<colliders.length;i++){var c=colliders[i];
+    if(allowWater&&c.water)continue; // paidal pokhra me tair sakta hai
     if(Math.abs(nx-c.x)<c.hw+R&&Math.abs(nz-c.z)<c.hd+R)return true;}
   return false;}
 var mm=document.getElementById('minimap').getContext('2d');
@@ -3593,11 +3649,41 @@ function makeLootMesh(t){
   beam2.position.y=4.5;g.add(beam2);
   return g;
 }
+// banduk loot ke upar uchhalta peela teer — door se bhi dikhe
+var gunMarker=new THREE.Mesh(new THREE.ConeGeometry(0.85,1.9,4),
+  new THREE.MeshBasicMaterial({color:0xffd54f,fog:false}));
+gunMarker.rotation.x=Math.PI;gunMarker.visible=false;scene.add(gunMarker);
+function placeGunNearHero(){
+  var loot=battleLoot[0];
+  if(!loot||loot.taken||battle.gun)return;
+  // bilkul paas, saamne ki taraf, sukhi zameen par (paani me gira ho to kinara)
+  var radii=[2.4,3.2,4.2,5.5,7,9,12,16,22,30,40,55,70];
+  var offs=[0,0.5,-0.5,1,-1,1.6,-1.6,2.4,-2.4,Math.PI];
+  for(var ri=0;ri<radii.length;ri++)for(var oi=0;oi<offs.length;oi++){
+    var a=heroHeading+offs[oi];
+    var gx=heroPos.x+Math.sin(a)*radii[ri],gz=heroPos.z+Math.cos(a)*radii[ri];
+    if(!inWater(gx,gz)&&!collide(gx,gz,0.45)){
+      loot.x=gx;loot.z=gz;loot.taken=false;loot.obj.visible=true;
+      loot.obj.position.set(gx,0,gz);loot.obj.scale.set(1.35,1.35,1.35);
+      return;}}
+}
+function updateGunGuide(){
+  var el=document.getElementById('gunGuide');
+  var loot=battleLoot[0];
+  var show=battle.on&&!battle.over&&!battle.falling&&!battle.gun&&loot&&!loot.taken;
+  if(el)el.style.display=show?'block':'none';
+  gunMarker.visible=!!(battle.on&&!battle.gun&&loot&&!loot.taken);
+  if(!show)return;
+  var dx=loot.x-heroPos.x,dz=loot.z-heroPos.z;
+  var dist=Math.sqrt(dx*dx+dz*dz);
+  el.textContent='🔫 Banduk yaha hai '+gunArrow(Math.atan2(dx,dz)-heroHeading)+
+    ' '+Math.max(1,Math.round(dist*M_PER_UNIT))+' m — teer ki taraf chalo';
+}
 function battleHudUpdate(){
   var el=document.getElementById('battleInfo');
-  if(el)el.textContent='🏆 Zinda: '+battle.alive+' | Kills: '+battle.kills+
-    ' | '+(battle.gun?'🔫 '+battle.ammo+' goli':'Banduk dhundo!')+
-    (battle.helmet?' ⛑':'')+(battle.bag?' 🎒':'')+' | Health '+Math.max(0,Math.ceil(battle.hp));
+  if(el)el.textContent='🏆 Zinda '+battle.alive+' · Kills '+battle.kills+
+    ' · '+(battle.gun?'🔫 '+battle.ammo+' goli':'🔫 Banduk dhundo')+
+    (battle.helmet?' ⛑':'')+(battle.bag?' 🎒':'')+' · ❤ '+Math.max(0,Math.ceil(battle.hp));
   var hp=document.getElementById('battleHp');
   if(hp){hp.style.width=Math.max(0,battle.hp)+'%';
     hp.style.background=battle.hp>50?'linear-gradient(90deg,#2e7d32,#69f0ae)':
@@ -3611,6 +3697,7 @@ function endBattleCleanup(){
   zoneWall.visible=false;zoneRing.visible=false;
   if(battle.drop)battle.drop.obj.visible=false;
   document.getElementById('battleHud').style.display='none';
+  document.getElementById('gunGuide').style.display='none';gunMarker.visible=false;
   document.getElementById('btnFire').style.display='none';
   document.getElementById('battleEnd').style.display='none';
   document.getElementById('battleLobby').style.display='none';
@@ -3641,7 +3728,14 @@ function startBattleMatch(dropPlace){
   // parachute se chuni jagah par utarna; gaadi Lal Bazar paas khadi rahegi
   var dp=place(dropPlace);
   mode='foot';hero.visible=true;speed=0;
-  heroPos.x=dp.x+4;heroPos.z=dp.z+4;heroHeading=0.8;camHeading=0.8;
+  if(dropPlace==='Sagar Pokhra'){
+    // pokhra ke beech me nahi — dakshin kinare ghaat ke paas utro,
+    // purab ki taraf munh (kinare-kinare), banduk saamne milegi
+    heroPos.x=dp.x+6;heroPos.z=dp.z+61;heroHeading=Math.PI/2;camHeading=Math.PI/2;
+  }else{
+    heroPos.x=dp.x+4;heroPos.z=dp.z+4;heroHeading=0.8;camHeading=0.8;
+    var _lp=landNear(heroPos.x,heroPos.z,60);heroPos.x=_lp.x;heroPos.z=_lp.z;
+  }
   chuteMesh.visible=true;
   document.getElementById('dropAlt').style.display='block';
   car.position.set(c.x+10,0,c.z+8);heading=0.8;
@@ -3670,6 +3764,7 @@ function startBattleMatch(dropPlace){
     }
     var ang=Math.random()*Math.PI*2,rad=60+Math.random()*230;
     bot.x=c.x+Math.sin(ang)*rad;bot.z=c.z+Math.cos(ang)*rad;
+    var _bl=landNear(bot.x,bot.z,90);bot.x=_bl.x;bot.z=_bl.z; // bot paani me paida na ho
     bot.hp=100;bot.alive=true;bot.obj.visible=true;bot.obj.rotation.z=0;
     bot.obj.position.set(bot.x,0,bot.z);
   }
@@ -3685,11 +3780,13 @@ function startBattleMatch(dropPlace){
       scene.add(loot.obj);battleLoot[j]=loot;
     }
     var sp=place(spots[j%spots.length]);
-    loot.x=j===0?heroPos.x+5:sp.x+(Math.random()-0.5)*46;
-    loot.z=j===0?heroPos.z+3:sp.z+(Math.random()-0.5)*46;
+    loot.x=sp.x+(Math.random()-0.5)*46;
+    loot.z=sp.z+(Math.random()-0.5)*46;
+    var _ll=landNear(loot.x,loot.z,90);loot.x=_ll.x;loot.z=_ll.z; // loot paani me nahi
     loot.taken=false;loot.obj.visible=true;
     loot.obj.position.set(loot.x,0,loot.z);
   }
+  placeGunNearHero();updateGunGuide(); // banduk spawn ke bilkul saamne pakki, teer parachute se dikhe
   curMission={type:'battle',stage:'battle',target:{x:c.x,z:c.z},reward:0,timeLeft:0,
     label:'BATTLE — aakhri zinda bano!'};
   setMarker({x:c.x,z:c.z},0x2979ff);
@@ -3719,7 +3816,9 @@ function battleEnd(won){
 function fireShot(){
   if(!battle.on||battle.over||vehicleMode!=='battle')return;
   if(battle.falling){showHint('Pehle zameen par utro!');return;}
-  if(!battle.gun){showHint('Pehle banduk loot uthao!');return;}
+  if(typeof insideShop!=='undefined'&&insideShop){showHint('Andar goli nahi chalegi — bahar jaakar FIRE dabao!');return;}
+  if(inWater(heroPos.x,heroPos.z)){showHint('🏊 Paani me banduk nahi chalegi — kinare par jao!');return;}
+  if(!battle.gun){showHint('Pehle peele teer wali banduk uthao!');updateGunGuide();return;}
   if(battle.ammo<=0){showHint('Goli khatm — ammo loot dhundo!');return;}
   if(battle.fireCd>0)return;
   battle.fireCd=0.28;battle.ammo--;battleHudUpdate();
@@ -3765,6 +3864,7 @@ function fireShot(){
 function spawnAirDrop(){
   var ang=Math.random()*Math.PI*2,rad=Math.random()*battle.zoneR*0.55;
   var x=battle.zoneX+Math.sin(ang)*rad,z=battle.zoneZ+Math.cos(ang)*rad;
+  var _al=landNear(x,z,90);x=_al.x;z=_al.z; // air drop pokhra me na gire
   if(!battle.drop){
     var g=new THREE.Group();
     box(0,0.8,0,1.8,1.6,1.8,0x1565c0,g);
@@ -3792,12 +3892,19 @@ function updateBattle(dt,fx,fz){
     chuteMesh.rotation.x=Math.cos(elapsed*1.4)*0.05;
     var altEl=document.getElementById('dropAlt');
     altEl.textContent='🪂 '+battle.dropPlace+' — Unchai: '+Math.max(0,Math.round(battle.dropY*M_PER_UNIT))+' m';
-    missionEl.textContent='🏆 BATTLE | Zinda '+battle.alive+' | 🪂 '+battle.dropPlace+' utar rahe ho';
+    missionEl.textContent='🏆 BATTLE · 🪂 '+battle.dropPlace+' utar rahe ho';
     if(battle.dropY<=0){
       battle.dropY=0;battle.falling=false;chuteMesh.visible=false;
       document.getElementById('dropAlt').style.display='none';
-      showBanner('✅ '+battle.dropPlace.toUpperCase()+' UTAR GAYE!<br><span style="font-size:20px">Banduk loot paas hai — uthao!</span>',2400);
-      showHint('Paas me banduk loot hai — uthao, phir FIRE dabao. Neela zone chhota hoga!');
+      // parachute beh kar door le gaya hoga — banduk asal utarne ki jagah
+      // ke bilkul saamne rakho (paani me utre ho to kinare par, teer dikhayega)
+      if(!inWater(heroPos.x,heroPos.z)&&collide(heroPos.x,heroPos.z,0.45,true)){
+        var _hl=landNear(heroPos.x,heroPos.z,40);heroPos.x=_hl.x;heroPos.z=_hl.z;}
+      placeGunNearHero();updateGunGuide();
+      showBanner('✅ '+battle.dropPlace.toUpperCase()+' UTAR GAYE!<br><span style="font-size:20px">🔫 Banduk saamne hai — peela teer dekho!</span>',2400);
+      showHint(inWater(heroPos.x,heroPos.z)?
+        '🏊 Paani me utre ho — tairo kinare ki taraf, banduk wahi hai!':
+        'Saamne banduk hai — uthao, phir FIRE dabao. Neela zone chhota hoga!');
       playSfx('success2',0.6);
     }
     return; // girte waqt zone/bot/goli sab ruke — pehle utro
@@ -3823,7 +3930,7 @@ function updateBattle(dt,fx,fz){
   }
   // loot uthana
   battleLoot.forEach(function(l){
-    if(l.taken)return;
+    if(l.taken||(typeof insideShop!=='undefined'&&insideShop))return;
     l.obj.rotation.y+=dt*1.6;
     var dx=l.x-fx,dz=l.z-fz;
     if(dx*dx+dz*dz<7.5){
@@ -3833,7 +3940,7 @@ function updateBattle(dt,fx,fz){
       else if(l.k==='bag'){battle.bag=true;battle.ammo+=20;}
       else if(l.k==='medkit')battle.hp=Math.min(100,battle.hp+50);
       else battle.ammo+=20;
-      showHint('Loot mila: '+l.label);playSfx('coin',0.7);battleHudUpdate();
+      showHint('Loot mila: '+l.label);playSfx('coin',0.7);battleHudUpdate();updateGunGuide();
     }
   });
   // air drop
@@ -3865,15 +3972,23 @@ function updateBattle(dt,fx,fz){
     if(b.think<=0){b.think=2+Math.random()*3;
       if(dist<85){b.tx=fx+(Math.random()-0.5)*26;b.tz=fz+(Math.random()-0.5)*26;}
       else{var a=Math.random()*Math.PI*2,r=Math.random()*battle.zoneR*0.8;
-        b.tx=battle.zoneX+Math.sin(a)*r;b.tz=battle.zoneZ+Math.cos(a)*r;}}
+        b.tx=battle.zoneX+Math.sin(a)*r;b.tz=battle.zoneZ+Math.cos(a)*r;}
+      if(inWater(b.tx,b.tz)){var _tl=landNear(b.tx,b.tz,90);b.tx=_tl.x;b.tz=_tl.z;}}
     var mx=b.tx-b.x,mz=b.tz-b.z,md=Math.sqrt(mx*mx+mz*mz);
     if(md>3){
       b.h=Math.atan2(mx,mz);
       var spd=dist<45?3.1:2.3;
-      var nx=b.x+Math.sin(b.h)*spd*dt,nz=b.z+Math.cos(b.h)*spd*dt;
-      if(!collide(nx,nz,0.45)){b.x=nx;b.z=nz;}else b.think=0;
+      // bot paani me nahi chalega: seedha rasta paani/rok ho to kinare-kinare ghumo
+      var moved=false;
+      var tries=[0,0.9,-0.9,1.8,-1.8];
+      for(var ti=0;ti<tries.length;ti++){
+        var th=b.h+tries[ti];
+        var nx=b.x+Math.sin(th)*spd*dt,nz=b.z+Math.cos(th)*spd*dt;
+        if(!inWater(nx,nz)&&!collide(nx,nz,0.45)){b.x=nx;b.z=nz;moved=true;break;}}
+      if(!moved)b.think=0;
       b.phase+=dt*10;
     }
+    if(inWater(b.x,b.z)){var _bl2=landNear(b.x,b.z,90);b.x=_bl2.x;b.z=_bl2.z;}
     var sw=Math.sin(b.phase)*0.75,u=b.obj.userData;
     u.legL.rotation.x=sw;u.legR.rotation.x=-sw;
     u.armL.rotation.x=-1.25;u.armR.rotation.x=-1.25; // banduk pakde hue
@@ -3881,7 +3996,7 @@ function updateBattle(dt,fx,fz){
     b.obj.rotation.y=dist<55?Math.atan2(dx,dz):b.h;
     // bot ki goli (paas + dikh raha ho, har bot alag cooldown)
     b.shootCd-=dt;
-    if(dist<52&&dist>7&&b.shootCd<=0&&!battle.over){
+    if(dist<52&&dist>7&&b.shootCd<=0&&!battle.over&&!(typeof insideShop!=='undefined'&&insideShop)){
       b.shootCd=1.6+Math.random()*2.2;
       if(Math.random()<0.42)battleDamage(7+Math.random()*7,true);
       else showHint('Bot ki goli paas se nikli — FIRE dabao!');
@@ -3894,9 +4009,11 @@ function updateBattle(dt,fx,fz){
       vb.alive=false;battle.alive--;vb.obj.visible=false;
       showHint('Door ladai me ek bot gira — zinda '+battle.alive);battleHudUpdate();}}
   if(battle.alive<=1&&!battle.over){battleEnd(true);return;}
-  missionEl.textContent='🏆 BATTLE | Zinda '+battle.alive+' | Kills '+battle.kills+
-    ' | Zone '+Math.round(battle.zoneR*M_PER_UNIT)+' m'+
-    (pd>battle.zoneR?' | ⚠ ZONE BAHAR!':'')+' | Coins '+coins;
+  missionEl.textContent='🏆 BATTLE · Zone '+Math.round(battle.zoneR*M_PER_UNIT)+' m'+
+    (pd>battle.zoneR?' · ⚠ ZONE BAHAR!':'');
+  updateGunGuide();
+  if(gunMarker.visible&&battleLoot[0])
+    gunMarker.position.set(battleLoot[0].x,3.4+Math.sin(elapsed*3.2)*0.45,battleLoot[0].z);
 }
 window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle};
 
@@ -4759,6 +4876,9 @@ function updateShop(dt,elapsed){
   if(typeof stationPeople!=='undefined'&&stationPeople.doorRing)
     stationPeople.doorRing.material.color.setHex(
       Math.floor(elapsed*2)%2?0xe53935:0x8e1414);
+  if(typeof gharDoors!=='undefined')gharDoors.forEach(function(d){
+    var dx3=heroPos.x-d.x,dz3=heroPos.z-d.ringZ;
+    d.ring.visible=!insideShop&&dx3*dx3+dz3*dz3<90*90;});
   if(!insideShop){
     if(mode==='foot'&&shopExitCd<=0){
       var dx=heroPos.x-shopDoor.x,dz=heroPos.z-shopDoor.z;
@@ -4769,9 +4889,13 @@ function updateShop(dt,elapsed){
       if(hx2*hx2+hz2*hz2<64){setShopAction('MJK HOSPITAL — WARD ANDAR JAO',enterHospital);return;}
       var tx2=heroPos.x-stationDoor.x,tz2=heroPos.z-stationDoor.z;
       if(tx2*tx2+tz2*tz2<64){setShopAction('BETTIAH STATION — PLATFORM ANDAR JAO',enterStation);return;}
+      if(typeof gharDoorNear==='function'){var _gd2=gharDoorNear();
+        if(_gd2){setShopAction(GHAR_META[_gd2.type].label+' — '+_gd2.name+' ANDAR JAO',
+          (function(dd){return function(){enterGhar(dd);};})(_gd2));return;}}
     }
     setShopAction(null);setShopAction2(null);return;
   }
+  if(typeof insideGhar!=='undefined'&&insideGhar){updateGhar(dt,elapsed);return;}
   if(typeof insideStation!=='undefined'&&insideStation){updateStation(dt,elapsed);return;}
   if(typeof insideHospital!=='undefined'&&insideHospital){updateHospital(dt,elapsed);return;}
   if(insideSchool){updateSchool(dt,elapsed);return;}
@@ -6946,6 +7070,451 @@ try{if(new URLSearchParams(location.search).get('station')){
   document.getElementById('startScreen').style.display='none';
   heroPos.x=stationDoor.x;heroPos.z=stationDoor.z;enterStation();}}catch(e){}
 
+
+// =====================================================================
+// 2 JAN — GHAR KHULNE WALA SYSTEM (user: "pura ghar open karna chahiye
+// tha, sab me — kisi me family, kisi me dukaan, kisi me gun store,
+// kisi ghar me loot")
+// Pehle 12 darwaze perfect: 3 family ghar, 3 dukaan, 3 gun store,
+// 3 loot ghar — alag mohallon me, har ek ka andar alag rang/sajawat/
+// log/activity. Chai dukaan/school/hospital/station waise hi hain.
+// Interior zameen ke neeche alag X par, sirf khula wala dikhta hai
+// (phone smooth). Battle me andar zone chalta rehta hai (asal jagah
+// ke hisaab se), bot deewar ke paar goli nahi maar sakta.
+// =====================================================================
+var insideGhar=null,gharDoors=[],gharCd=0;
+var GHAR_DEFS=[
+ ['family','Killa Mohalla','Sharma Parivaar ka Ghar',14,10],
+ ['family','Patel Nagar','Verma Parivaar ka Ghar',-16,12],
+ ['family','Belbag, Bengali Colony','Das Parivaar ka Ghar',16,-8],
+ ['dukaan','Meena Bazar','Meena Kirana Dukaan',12,14],
+ ['dukaan','Teen Lalten Chowk','Mobile Dukaan',-14,10],
+ ['dukaan','Chota Ramana, Town Hall','General Store',16,8],
+ ['gun','Hariwatika Chowk','Bettiah Gun Store',-18,14],
+ ['gun','Station Chowk','Station Gun Store',18,16],
+ ['gun','Subhash Chowk, Sant Ghat Road','Sant Ghat Gun Store',14,-12],
+ ['loot','Kamalnath Nagar','Purana Ghar — Loot',-16,-10],
+ ['loot','Shastri Nagar','Band Ghar — Loot',16,12],
+ ['loot','Hathikhana','Khali Ghar — Loot',-18,8]
+];
+var GHAR_META={
+ family:{label:'🏠 FAMILY GHAR',col:'#6a1b9a',ring:0xba68c8},
+ dukaan:{label:'🛒 DUKAAN',col:'#b3541e',ring:0xffb300},
+ gun:{label:'🔫 GUN STORE',col:'#263238',ring:0xff5252},
+ loot:{label:'🎒 LOOT GHAR',col:'#2e7d32',ring:0x69f0ae}
+};
+function gharBasic(c){return new THREE.MeshBasicMaterial({color:c});}
+function gharPerson(parent,door,kind,x,z,rotY,o){
+  var p=makePerson(o||{});p.position.set(x,0,z);p.rotation.y=rotY;
+  p.userData.gharKind=kind;p.userData.gharDoor=door.idx;
+  parent.add(p);door.people.push(p);return p;
+}
+function buildGharInterior(door){
+  var idx=door.idx,type=door.type,cx=320+idx*80;
+  door.cx=cx;door.people=[];door.anim={};
+  var G=new THREE.Group();G.position.set(cx,SHOP_Y,0);G.visible=false;scene.add(G);
+  door.group=G;
+  var palettes={
+    family:[0xf3e5f5,0xfff3e0,0xe8f5e9],dukaan:[0xfff8e1,0xe0f2f1,0xfce4ec],
+    gun:[0xeceff1,0xefebe9,0xe8eaf6],loot:[0xd7ccc8,0xcfd8dc,0xdcedc8]};
+  var wall=palettes[type][idx%3];
+  var floorCols={family:0xc9a06c,dukaan:0xb8c4c4,gun:0x8d9aa5,loot:0x9a8a76};
+  // kamra shell: farsh, deewaren, chhat, darwaza (z+), khidkiyan
+  box(0,-0.15,0,17,0.3,17,gharBasic(floorCols[type]),G);
+  box(0,2.1,-8.2,17,4.5,0.4,gharBasic(wall),G);
+  box(0,2.1,8.2,17,4.5,0.4,gharBasic(wall),G);
+  box(-8.2,2.1,0,0.4,4.5,17,gharBasic(wall),G);
+  box(8.2,2.1,0,0.4,4.5,17,gharBasic(wall),G);
+  box(0,4.5,0,17,0.35,17,gharBasic(0xf5f0e6),G);
+  box(0,1.55,7.95,2.4,3.1,0.18,gharBasic(0x5d4037),G);          // darwaza
+  var exitSign=bigSign('BAHAR →', '#2e7d32',4.2);
+  exitSign.position.set(0,3.55,7.9);exitSign.rotation.y=Math.PI;G.add(exitSign);
+  var nameSign=bigSign(door.name.toUpperCase(),GHAR_META[type].col,10.5);
+  nameSign.position.set(0,3.8,-7.9);G.add(nameSign);
+  [-5,5].forEach(function(wx){
+    box(wx,2.7,-7.95,2.6,1.9,0.12,gharBasic(0xcfeaff),G);
+    box(wx,2.7,-7.9,0.12,1.9,0.08,gharBasic(0x8a6a48),G);});
+  [-4,4].forEach(function(wz){
+    box(-7.95,2.7,wz,0.12,1.9,2.4,gharBasic(0xcfeaff),G);
+    box(7.95,2.7,wz,0.12,1.9,2.4,gharBasic(0xcfeaff),G);});
+  // pankha + tube light
+  var fan=new THREE.Group();fan.position.set(0,4.15,0);G.add(fan);
+  box(0,0.18,0,0.14,0.36,0.14,0x555555,fan);
+  for(var fi=0;fi<3;fi++){var bl=box(0,0,0,2.5,0.05,0.42,0xd7dde2,fan);
+    bl.rotation.y=fi*Math.PI*2/3;}
+  door.anim.fan=fan;
+  box(0,4.28,-4,4.6,0.1,0.35,gharBasic(0xffffff),G);
+  box(0,0.03,1.5,7,0.06,6,[0x8e24aa,0xef6c00,0x37474f,0x558b2f][idx%4],G); // dari
+  var mir=(idx%2)?-1:1; // har dusra ghar ulta layout
+  if(type==='family'){
+    // sofa + TV (TV chalta hai, rang badalta hai)
+    box(mir*-4.6,0.55,-4.6,4.6,0.7,1.5,0x6a1b9a,G);
+    box(mir*-4.6,1.15,-5.35,4.6,1.1,0.35,0x7b1fa2,G);
+    [-6.6,-2.6].forEach(function(ax){box(mir*ax,0.8,-4.6,0.5,1.2,1.5,0x7b1fa2,G);});
+    box(mir*-4.6,0.45,-2.6,2.6,0.12,1.2,0x8a6a48,G);           // mez
+    box(mir*-5.2,0.62,-2.6,0.34,0.22,0.34,0xffffff,G);          // chai cup
+    box(mir*-4.0,0.58,-2.6,0.7,0.08,0.5,0xd32f2f,G);            // akhbaar
+    box(mir*-4.6,1.65,-7.75,3.6,2.1,0.18,0x111111,G);           // TV
+    var tvScr=box(mir*-4.6,1.65,-7.63,3.3,1.85,0.06,gharBasic(0x42a5f5),G);
+    door.anim.tv=tvScr;
+    // khana mez + thali
+    box(mir*3.8,0.78,1.8,3.4,0.14,2.0,0x8a6a48,G);
+    [[2.4,1.1],[5.2,1.1],[2.4,2.5],[5.2,2.5]].forEach(function(lg){
+      box(mir*lg[0],0.38,lg[1],0.16,0.76,0.16,0x6d4c2f,G);});
+    [-0.9,0,0.9].forEach(function(tx){
+      var th=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.05,14),mat(0xd7dde2));
+      th.position.set(mir*(3.8+tx),0.88,1.8);G.add(th);
+      box(mir*(3.8+tx),0.95,1.8,0.4,0.1,0.4,0xf9a825,G);});     // khana
+    // rasoi counter + bartan
+    box(mir*6.9,0.65,-4.8,1.8,1.3,5.2,0x00838f,G);
+    box(mir*6.9,1.36,-4.8,2.0,0.12,5.4,0x37474f,G);
+    [-6.2,-4.8,-3.4].forEach(function(bz,bi){
+      var bt=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.28,0.42,12),
+        mat([0xd7dde2,0xb0bec5,0xffcc80][bi]));
+      bt.position.set(mir*6.9,1.63,bz);G.add(bt);});
+    box(mir*6.9,1.55,-2.6,0.7,0.28,0.7,0x263238,G);             // gas chulha
+    // bistar + almirah + photo frame
+    box(mir*-6.2,0.5,4.8,3.0,0.65,4.6,0x5c6bc0,G);
+    box(mir*-6.2,0.92,3.4,2.2,0.28,1.0,0xffffff,G);
+    box(mir*-6.2,0.9,5.6,2.8,0.22,2.6,0xec407a,G);
+    box(mir*7.2,1.5,4.6,1.4,3.0,3.2,0x6d4c2f,G);
+    box(mir*6.45,2.7,-0.5,0.1,1.5,2.0,gharBasic(0xffe082),G);
+    // parivaar: papa sofa TV, maa rasoi, bachcha mez, dada kursi
+    var papa=gharPerson(G,door,'sit',mir*-4.6,-4.45,Math.PI,
+      {shirt:0x1565c0,pants:0x37474f,skin:0xb07a4f,eyes:true});
+    papa.position.y=0.42;
+    gharPerson(G,door,'talk',mir*5.6,-4.8,mir>0?Math.PI/2:-Math.PI/2,
+      {shirt:0xc2185b,saree:0xe91e63,skin:0xc68863,eyes:true});
+    var bachcha=gharPerson(G,door,'sit',mir*3.8,3.15,Math.PI,
+      {shirt:0xf9a825,pants:0x2e7d32,skin:0xc68863,scale:0.68,eyes:true});
+    bachcha.position.y=0.30;
+    box(mir*3.8,0.28,3.3,1.0,0.56,0.9,0x8a6a48,G);
+    var dada=gharPerson(G,door,'sit',mir*-1.2,4.6,Math.PI*0.85,
+      {shirt:0xefebe9,pants:0x6d4c2f,skin:0xa8744a,turban:0xffffff,eyes:true});
+    dada.position.y=0.34;
+    box(mir*-1.2,0.3,4.85,1.1,0.6,1.0,0x795548,G);
+  }else if(type==='dukaan'){
+    // shelf kataar dabbon se bhari
+    var dabbaCols=[0xd32f2f,0xf9a825,0x2e7d32,0x1565c0,0x6a1b9a,0xef6c00];
+    [-6.9,6.9].forEach(function(sx){
+      for(var sh=0;sh<3;sh++){
+        box(sx,0.8+sh*0.95,-2.5,1.3,0.1,9.5,0x8a6a48,G);
+        for(var db=0;db<7;db++)
+          box(sx,1.12+sh*0.95,-6.4+db*1.3,0.85,0.55,0.85,
+            dabbaCols[(db+sh+idx)%6],G);}
+      box(sx,1.7,-7.3,1.3,3.4,0.18,0x6d4c2f,G);
+      box(sx,1.7,2.3,1.3,3.4,0.18,0x6d4c2f,G);});
+    // counter + tarazu + fridge
+    box(0,0.65,-4.9,6.4,1.3,1.5,0xb3541e,G);
+    box(0,1.36,-4.9,6.7,0.12,1.8,0x8a6a48,G);
+    box(mir*-1.8,1.62,-4.9,0.9,0.4,0.7,0xd7dde2,G);             // tarazu
+    box(mir*1.6,1.58,-4.9,0.6,0.32,0.6,0xf9a825,G);             // mithaas dabba
+    box(mir*5.6,1.25,-6.6,1.9,2.5,1.6,0x90caf9,G);              // fridge
+    box(mir*5.6,1.7,-5.75,1.5,1.2,0.08,gharBasic(0xcfeaff),G);
+    var rate=bigSign('CHAWAL DAL TEL SAB MILEGA','#b3541e',7);
+    rate.position.set(mir*-3.4,3.15,-7.9);G.add(rate);
+    // bori kataar
+    [-4.5,-3.2,-1.9].forEach(function(bx,bi){
+      var bori=new THREE.Mesh(new THREE.SphereGeometry(0.72,10,8),
+        mat([0xd7b98a,0xc9a06c,0xe0cfa8][bi]));
+      bori.scale.y=0.82;bori.position.set(mir*bx,0.58,5.8);G.add(bori);});
+    gharPerson(G,door,'talk',0,-6.3,0,
+      {shirt:0xef6c00,pants:0x37474f,skin:0xb07a4f,cap:0xffffff,eyes:true});
+    gharPerson(G,door,'talk',mir*-1.6,-3.2,Math.PI,
+      {shirt:0x00838f,pants:0x263238,skin:0xc68863,eyes:true});
+    var walker=gharPerson(G,door,'walk',mir*3.4,3.6,Math.PI,
+      {shirt:0x6a1b9a,saree:0x8e24aa,skin:0xc68863,eyes:true});
+    door.anim.walker=walker;door.anim.walkT=idx*1.7;
+  }else if(type==='gun'){
+    // deewar par banduk rack
+    box(0,2.0,-7.85,11,3.0,0.22,0x37474f,G);
+    for(var gi=0;gi<6;gi++){
+      var gx=-4.4+gi*1.76;
+      box(gx,2.15,-7.62,0.20,1.9,0.20,0x263238,G);              // banduk shareer
+      box(gx,3.25,-7.62,0.11,0.55,0.11,0x111111,G);             // naali
+      box(gx+0.16,1.55,-7.62,0.28,0.5,0.16,0x5d4037,G);}        // kundaa
+    var rate2=bigSign('BANDUK 300 - GOLI 50','#263238',7.5);
+    rate2.position.set(0,3.95,-7.88);G.add(rate2);
+    // counter + sheesha dabba banduk
+    box(0,0.65,-4.6,7.2,1.3,1.6,0x455a64,G);
+    box(0,1.42,-4.6,6.6,0.55,1.3,gharBasic(0xbfe3ff),G);
+    [-2,0,2].forEach(function(gx2){
+      box(gx2,1.45,-4.6,1.5,0.16,0.2,0x111111,G);
+      box(gx2-0.5,1.32,-4.6,0.45,0.24,0.18,0x5d4037,G);});
+    // helmet shelf + goli dabbe
+    [-6.9,6.9].forEach(function(sx){
+      for(var sh2=0;sh2<3;sh2++){
+        box(sx,0.8+sh2*0.95,-3.5,1.3,0.1,7.5,0x546e7a,G);
+        for(var hb=0;hb<5;hb++){
+          if(sx<0){var helm=new THREE.Mesh(
+            new THREE.SphereGeometry(0.42,12,8,0,Math.PI*2,0,Math.PI*0.55),
+            mat([0x2e7d32,0x37474f,0x6d4c2f][(hb+sh2)%3]));
+            helm.position.set(sx,1.05+sh2*0.95,-6.2+hb*1.35);G.add(helm);}
+          else box(sx,1.1+sh2*0.95,-6.2+hb*1.35,0.8,0.5,0.8,0xf9a825,G);}}});
+    gharPerson(G,door,'talk',0,-6.15,0,
+      {shirt:0x263238,pants:0x111111,skin:0xb07a4f,cap:0x111111,eyes:true});
+    gharPerson(G,door,'idle',mir*4.8,-1.5,Math.PI*0.9,
+      {shirt:0x2e7d32,pants:0x263238,skin:0xc68863,cap:0x1b5e20,backpack:true,eyes:true});
+  }else{ // loot ghar — purana khaali ghar, dabbon me loot
+    box(mir*-5.6,0.45,-4.8,3.2,0.55,4.8,0x78909c,G);            // purana bistar
+    box(mir*-5.6,0.82,-6.6,2.0,0.24,0.9,0xeceff1,G);
+    box(mir*6.8,1.5,-5.2,1.7,3.0,3.4,0x5d4037,G);               // almirah
+    box(mir*5.9,1.5,-5.2,0.08,2.6,0.1,0x3e2723,G);
+    box(0,0.78,0.5,3.2,0.14,1.9,0x8a6a48,G);                    // mez
+    [[-1.4,-0.2],[1.4,-0.2],[-1.4,1.2],[1.4,1.2]].forEach(function(lg){
+      box(lg[0],0.38,lg[1],0.16,0.76,0.16,0x6d4c2f,G);});
+    // tooti kursi + dabbe + bori
+    box(mir*4.2,0.3,4.6,1.0,0.6,1.0,0x795548,G).rotation.z=0.35;
+    [[-6.4,3.8],[-5.2,4.6],[6.2,3.4],[5.0,4.4]].forEach(function(bx,bi){
+      box(bx[0],0.55,bx[1],1.15,1.1,1.15,[0xa1887f,0x8d6e63,0xbcaaa4,0x90a4ae][bi],G);});
+    // loot dabbe (chamakte) — 3 jagah
+    door.lootSpots=[
+      {x:mir*-3.4,z:-6.2,k:'gun',label:'🔫 Banduk +30 goli'},
+      {x:0,z:0.5,k:'medkit',label:'➕ Medkit +50 health'},
+      {x:mir*5.6,z:-1.8,k:'helmet',label:'⛑ Helmet + goli'}];
+    door.lootSpots.forEach(function(sp){
+      var lg2=new THREE.Group();lg2.position.set(sp.x,sp.k==='medkit'?0.85:0,sp.z);G.add(lg2);
+      box(0,0.35,0,1.1,0.7,1.1,sp.k==='medkit'?0xffffff:0x263238,lg2);
+      box(0,0.78,0,1.2,0.16,1.2,0xffd54f,lg2);
+      if(sp.k==='gun')box(0,0.95,0,0.16,0.16,1.3,0x111111,lg2);
+      if(sp.k==='medkit'){box(0,0.9,0,0.7,0.12,0.22,0xd32f2f,lg2);
+        box(0,0.9,0,0.22,0.12,0.7,0xd32f2f,lg2);}
+      var beam=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,5,8,1,true),
+        new THREE.MeshBasicMaterial({color:0xffd54f,transparent:true,
+          opacity:0.22,depthWrite:false,fog:false}));
+      beam.position.y=2.5;lg2.add(beam);
+      sp.obj=lg2;sp.taken=false;});
+    // billi ghoomti hai
+    var cat=new THREE.Group();cat.position.set(mir*2.5,0,5.2);G.add(cat);
+    box(0,0.32,0,0.34,0.34,0.85,0xef6c00,cat);
+    box(0,0.52,0.52,0.36,0.36,0.36,0xf57c00,cat);
+    box(-0.12,0.78,0.52,0.1,0.18,0.06,0xf57c00,cat);
+    box(0.12,0.78,0.52,0.1,0.18,0.06,0xf57c00,cat);
+    var tail=box(0,0.55,-0.55,0.09,0.09,0.6,0xef6c00,cat);tail.rotation.x=-0.7;
+    door.anim.cat=cat;door.anim.catT=idx*2.3;
+  }
+}
+function buildGharDoors(){
+  GHAR_DEFS.forEach(function(def,idx){
+    var base=place(def[1]);
+    // darwaza sadak se door, kisi building se takraye bina — aas-paas dhundo
+    var dx=base.x+def[3],dz=base.z+def[4],found=false;
+    for(var r=0;r<46&&!found;r+=3.5){
+      for(var a=0;a<16&&!found;a++){
+        var ang=a/16*Math.PI*2;
+        var tx=base.x+def[3]+Math.sin(ang)*r,tz=base.z+def[4]+Math.cos(ang)*r;
+        if(distToRoads(tx,tz)>4.2&&!collide(tx,tz,1.6)){dx=tx;dz=tz;found=true;}}}
+    var door={idx:idx,type:def[0],area:def[1],name:def[2],x:dx,z:dz,
+      takenAt:0,lootReset:0};
+    // bahar ka darwaza: frame + board + chamakta ghera
+    var fg=new THREE.Group();fg.position.set(dx,0,dz);scene.add(fg);
+    box(-1.35,1.7,0,0.42,3.4,0.5,0x5d4037,fg);
+    box(1.35,1.7,0,0.42,3.4,0.5,0x5d4037,fg);
+    box(0,3.55,0,3.2,0.42,0.55,0x5d4037,fg);
+    box(0,1.6,-0.18,2.3,3.2,0.16,[0x6a1b9a,0xb3541e,0x263238,0x2e7d32][idx%4],fg);
+    box(0.85,1.6,0.02,0.14,0.14,0.14,0xffd54f,fg);
+    var sg=bigSign(GHAR_META[def[0]].label+' — ANDAR JAO',GHAR_META[def[0]].col,8.5);
+    sg.position.set(0,4.45,0.3);fg.add(sg);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.14,8,28),
+      new THREE.MeshBasicMaterial({color:GHAR_META[def[0]].ring,fog:false}));
+    ring.rotation.x=-Math.PI/2;ring.position.set(dx,0.18,dz+2.6);scene.add(ring);
+    door.ring=ring;door.ringZ=dz+2.6;
+    addCollider(dx-1.35,dz,0.45,0.45);addCollider(dx+1.35,dz,0.45,0.45);
+    buildGharInterior(door);
+    gharDoors.push(door);
+  });
+}
+buildGharDoors();
+function gharDoorNear(){
+  var best=null,bd=64;
+  gharDoors.forEach(function(d){
+    var dx=heroPos.x-d.x,dz=heroPos.z-d.ringZ,d2=dx*dx+dz*dz;
+    if(d2<bd){bd=d2;best=d;}});
+  return best;
+}
+function enterGhar(door){
+  shopReturn={x:heroPos.x,z:heroPos.z,heading:heroHeading};
+  insideShop=true;insideGhar=door;door.group.visible=true;
+  heroPos.x=door.cx;heroPos.z=5.6;heroHeading=Math.PI;
+  camHeading=Math.PI;camPos.set(door.cx,SHOP_Y+3.05,5.6+4.8);
+  setShopAction(null);setShopAction2(null);
+  // loot har naye Battle match me wapas; free roam me 90s baad
+  if(door.type==='loot'&&door.lootSpots){
+    var reset=(vehicleMode==='battle'&&battle.on&&
+      door.lootReset!==battle.lobbyToken)||
+      (vehicleMode!=='battle'&&elapsed-door.takenAt>90);
+    if(reset){door.lootReset=battle.lobbyToken||0;
+      door.lootSpots.forEach(function(sp){sp.taken=false;sp.obj.visible=true;});}}
+  var hint={
+    family:'🏠 '+door.name+' — parivaar TV dekh raha, khana mez par hai. Darwaze se BAHAR',
+    dukaan:'🛒 '+door.name+' — counter par SAAMAN LO. Darwaze se BAHAR',
+    gun:vehicleMode==='battle'?'🔫 '+door.name+' — counter se BANDUK LOOT lo! Darwaze se BAHAR':
+      '🔫 '+door.name+' — banduk 300 coins, goli 50. Darwaze se BAHAR',
+    loot:'🎒 '+door.name+' — chamakte dabbon me loot hai, paas jao! Darwaze se BAHAR'};
+  showHint(hint[door.type]);
+}
+function exitGhar(){
+  if(!insideGhar)return;
+  var door=insideGhar;door.group.visible=false;insideGhar=null;
+  insideShop=false;shopExitCd=3;
+  heroPos.x=shopReturn.x;heroPos.z=shopReturn.z;
+  heroHeading=shopReturn.heading;camHeading=heroHeading;
+  camPos.set(heroPos.x-Math.sin(heroHeading)*5.8,2.7,
+             heroPos.z-Math.cos(heroHeading)*5.8);
+  setShopAction(null);setShopAction2(null);
+  showHint(door.area+' — bahar aa gaye');
+}
+function gharPay(cost,what){
+  if(coins<cost){showHint(what+' ke liye '+cost+' coins chahiye — abhi '+coins+
+    '. Mission poora karo');return false;}
+  coins-=cost;coinsEl.textContent=coins;saveGame();playSfx('coin',0.7);return true;
+}
+function gharAction1(){
+  var d=insideGhar;if(!d||gharCd>0)return;gharCd=1.2;
+  if(d.type==='family'){
+    if(!gharPay(15,'Khana'))return;
+    if(battle.on)battle.hp=Math.min(100,battle.hp+30);
+    showBanner('🍛 Parivaar ke saath khana khaya!'+
+      (battle.on?'<br><span style="font-size:20px">+30 health</span>':''),2000);
+  }else if(d.type==='dukaan'){
+    if(!gharPay(25,'Saaman'))return;
+    if(battle.on){battle.hp=Math.min(100,battle.hp+40);battle.ammo+=10;battleHudUpdate();}
+    showBanner('🛒 Saaman le liya!'+(battle.on?
+      '<br><span style="font-size:20px">+40 health, +10 goli</span>':''),2000);
+  }else if(d.type==='gun'){
+    if(vehicleMode==='battle'&&battle.on){
+      if(d.gunTaken===battle.lobbyToken){showHint('Is store ki banduk le chuke ho — dusra store dhundo');return;}
+      d.gunTaken=battle.lobbyToken;battle.gun=true;battle.ammo+=30;battleHudUpdate();
+      playSfx('success2',0.7);
+      showBanner('🔫 BANDUK MILI!<br><span style="font-size:20px">+30 goli — bahar jaakar FIRE dabao</span>',2400);
+    }else{
+      if(!gharPay(300,'Banduk'))return;
+      battle.gun=true;battle.ammo+=30;
+      showBanner('🔫 Banduk khareed li!<br><span style="font-size:20px">Battle mode me kaam aayegi</span>',2400);
+    }
+  }
+}
+function gharAction2(){
+  var d=insideGhar;if(!d||gharCd>0)return;gharCd=1.2;
+  if(d.type==='family'){
+    playSfx('success',0.6);
+    showBanner('📺 Parivaar ke saath TV dekha<br><span style="font-size:20px">Papa: "Bettiah me sab theek hai!"</span>',2400);
+  }else if(d.type==='dukaan'){
+    if(!gharPay(10,'Chai'))return;
+    if(battle.on)battle.hp=Math.min(100,battle.hp+15);
+    showBanner('☕ Dukaan ki chai pi li!',1800);
+  }else if(d.type==='gun'){
+    if(vehicleMode==='battle'&&battle.on){
+      if(d.helmTaken===battle.lobbyToken){showHint('Helmet le chuke ho');return;}
+      d.helmTaken=battle.lobbyToken;battle.helmet=true;battle.ammo+=20;battleHudUpdate();
+      playSfx('success2',0.7);
+      showBanner('⛑ HELMET +20 GOLI MILI!',2200);
+    }else{
+      if(!gharPay(50,'Goli'))return;
+      battle.ammo+=30;
+      showBanner('🧨 30 goli le li!',1800);
+    }
+  }
+}
+function updateGhar(dt,elapsed){
+  var d=insideGhar;if(!d)return;
+  gharCd-=dt;
+  // Battle zone andar bhi chalta hai — asal jagah (darwaza) ke hisaab se
+  if(vehicleMode==='battle'&&battle.on&&!battle.falling)
+    updateBattle(dt,shopReturn.x,shopReturn.z);
+  if(d.anim.fan)d.anim.fan.rotation.y+=dt*11;
+  if(d.anim.tv)d.anim.tv.material.color.setHSL((elapsed*0.07+d.idx*0.13)%1,0.75,0.58);
+  if(d.anim.walker){
+    d.anim.walkT+=dt*0.55;
+    var wt=d.anim.walkT%2,dir=wt<1?1:-1;
+    d.anim.walker.position.z=3.6-dir*3.4*Math.abs(wt-1);
+    d.anim.walker.rotation.y=dir>0?0:Math.PI;
+    var sw=Math.sin(elapsed*7)*0.6,u=d.anim.walker.userData;
+    u.legL.rotation.x=sw;u.legR.rotation.x=-sw;
+    u.armL.rotation.x=-sw*0.7;u.armR.rotation.x=sw*0.7;}
+  if(d.anim.cat){
+    d.anim.catT+=dt*0.4;
+    var ct=d.anim.catT%2,cdir=ct<1?1:-1;
+    d.anim.cat.position.x=(d.idx%2?-1:1)*2.5+cdir*2.2*Math.abs(ct-1);
+    d.anim.cat.rotation.y=cdir>0?Math.PI/2:-Math.PI/2;
+    d.anim.cat.position.y=Math.abs(Math.sin(elapsed*9))*0.05;}
+  // log apna kaam karte dikhein
+  d.people.forEach(function(p,pi){
+    if(p===d.anim.walker)return;
+    var u=p.userData,kind=u.gharKind;
+    if(kind==='sit'){
+      u.legL.rotation.x=-1.42;u.legR.rotation.x=-1.42;
+      u.kneeL.rotation.x=1.38;u.kneeR.rotation.x=1.38;
+      var eat=Math.max(0,Math.sin(elapsed*1.6+pi*2.1));
+      u.armR.rotation.x=-0.55-eat*0.75;u.elbowR.rotation.x=-0.65-eat*1.2;
+      u.armL.rotation.x=-0.45;u.elbowL.rotation.x=-0.8;
+      u.head.rotation.x=Math.sin(elapsed*0.9+pi)*0.08;
+    }else if(kind==='talk'){
+      u.armR.rotation.x=-0.7+Math.sin(elapsed*2.4+pi*1.7)*0.35;
+      u.elbowR.rotation.x=-0.9+Math.cos(elapsed*2.4+pi)*0.3;
+      u.armL.rotation.x=-0.25;u.elbowL.rotation.x=-0.5;
+      u.head.rotation.y=Math.sin(elapsed*0.8+pi*2)*0.28;
+    }else{ // idle guard
+      u.armL.rotation.x=-1.15;u.armR.rotation.x=-1.15;
+      u.elbowL.rotation.x=-0.35;u.elbowR.rotation.x=-0.35;
+      u.head.rotation.y=Math.sin(elapsed*0.55)*0.45;}
+  });
+  // loot dabbe: paas jaate hi mil jaye
+  if(d.type==='loot'&&d.lootSpots){
+    d.lootSpots.forEach(function(sp){
+      if(sp.taken)return;
+      sp.obj.rotation.y+=dt*1.6;
+      var lx=heroPos.x-d.cx,dx=sp.x-lx,dz=sp.z-heroPos.z;
+      if(dx*dx+dz*dz<5.5){
+        sp.taken=true;sp.obj.visible=false;d.takenAt=elapsed;
+        if(vehicleMode==='battle'&&battle.on){
+          if(sp.k==='gun'){battle.gun=true;battle.ammo+=30;}
+          else if(sp.k==='medkit')battle.hp=Math.min(100,battle.hp+50);
+          else{battle.helmet=true;battle.ammo+=20;}
+          battleHudUpdate();
+          showBanner('🎒 LOOT MILA: '+sp.label,2200);
+        }else{
+          coins+=40;coinsEl.textContent=coins;saveGame();
+          showBanner('🎒 Dabbe me 40 coins mile!',2000);
+        }
+        playSfx('coin',0.8);
+      }});
+  }
+  // button: darwaza = bahar, counter/mez = kaam
+  var lx2=heroPos.x-d.cx;
+  if(heroPos.z>5.9&&Math.abs(lx2)<2.2){
+    setShopAction('BAHAR JAO',exitGhar);setShopAction2(null);
+  }else if(d.type==='family'&&heroPos.z>-0.5&&heroPos.z<4.2&&lx2*(d.idx%2?-1:1)>0.5){
+    setShopAction('🍛 KHANA KHAO — 15 coins',gharAction1);
+    setShopAction2('📺 TV DEKHO',gharAction2);
+  }else if(d.type==='family'&&heroPos.z<-1.2){
+    setShopAction('📺 TV DEKHO',gharAction2);setShopAction2(null);
+  }else if(d.type==='dukaan'&&heroPos.z<-2.6){
+    setShopAction('🛒 SAAMAN LO — 25 coins',gharAction1);
+    setShopAction2('☕ CHAI PIYO — 10 coins',gharAction2);
+  }else if(d.type==='gun'&&heroPos.z<-2.4){
+    if(vehicleMode==='battle'&&battle.on){
+      setShopAction('🔫 BANDUK LOOT LO',gharAction1);
+      setShopAction2('⛑ HELMET + GOLI LO',gharAction2);
+    }else{
+      setShopAction('🔫 BANDUK KHARIDO — 300 coins',gharAction1);
+      setShopAction2('🧨 GOLI LO — 50 coins',gharAction2);
+    }
+  }else{setShopAction(null);setShopAction2(null);}
+}
+window.__bettiahGhar={get inside(){return insideGhar?insideGhar.name:null;},
+  get doors(){return gharDoors.map(function(d){return{type:d.type,name:d.name,
+    area:d.area,x:d.x,z:d.z};});},
+  enter:function(i){var d=gharDoors[i||0];heroPos.x=d.x;heroPos.z=d.ringZ;
+    mode='foot';hero.visible=true;enterGhar(d);},
+  exit:exitGhar,action1:gharAction1,action2:gharAction2};
+try{var _gq=new URLSearchParams(location.search).get('ghar');
+  if(_gq!==null){gameStarted=true;mode='foot';hero.visible=true;
+    document.getElementById('startScreen').style.display='none';
+    var _gd=gharDoors[Math.min(gharDoors.length-1,parseInt(_gq)||0)];
+    heroPos.x=_gd.x;heroPos.z=_gd.ringZ;enterGhar(_gd);}}catch(e){}
+
+
 // ---------- main loop ----------
 // ---------- DIN-SHAAM-RAAT (Roadmap 2: SHEHER ZINDA) ----------
 // Poora din-raat cycle 30 minute me (user 1 Jan 19:04: din se turant
@@ -7145,13 +7714,22 @@ function animate(){
     // paidal: ghumna + chalna/daudna, haath-pair swing
     if(left)heroHeading+=2.4*dt;
     if(right)heroHeading-=2.4*dt;
-    var walkSpeed=run?3.6:1.7,moving=0;
+    // SWIM: paani me chal nahi, tairna — aadha dooba, raftaar dheere
+    var swimming=!insideShop&&!(typeof battle!=='undefined'&&battle.falling)&&
+      inWater(heroPos.x,heroPos.z);
+    if(swimming&&!window.__heroWasSwimming)
+      showHint('🏊 Paani me tair rahe ho — dheere chalega, kinare ki taraf jao');
+    window.__heroWasSwimming=swimming;
+    var walkSpeed=swimming?(run?1.9:1.05):(run?3.6:1.7),moving=0;
     if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||(typeof stationState!=='undefined'&&stationState))){gas=false;brake=false;}
     if(gas)moving=walkSpeed; else if(brake)moving=-walkSpeed*0.55;
     if(moving!==0){
       var hx=heroPos.x+Math.sin(heroHeading)*moving*dt;
       var hz=heroPos.z+Math.cos(heroHeading)*moving*dt;
-      if(insideShop&&typeof insideStation!=='undefined'&&insideStation){
+      if(insideShop&&typeof insideGhar!=='undefined'&&insideGhar){
+        heroPos.x=Math.max(insideGhar.cx-7.4,Math.min(insideGhar.cx+7.4,hx));
+        heroPos.z=Math.max(-4.3,Math.min(7.4,hz));
+      }else if(insideShop&&typeof insideStation!=='undefined'&&insideStation){
         // platform ke andar: kinare (peeli line) se aage train ki taraf nahi
         heroPos.x=Math.max(227.4,Math.min(252.6,hx));
         heroPos.z=Math.max(-2.6,Math.min(7.4,hz));
@@ -7169,11 +7747,11 @@ function animate(){
       }else{
         hx=Math.max(-WORLD_X/2+16,Math.min(WORLD_X/2-16,hx));
         hz=Math.max(-WORLD_Z/2+16,Math.min(WORLD_Z/2-16,hz));
-        if(!collide(hx,hz,0.45)){heroPos.x=hx;heroPos.z=hz;}
-        else if(!collide(hx,heroPos.z,0.45))heroPos.x=hx;
-        else if(!collide(heroPos.x,hz,0.45))heroPos.z=hz;
+        if(!collide(hx,hz,0.45,true)){heroPos.x=hx;heroPos.z=hz;}
+        else if(!collide(hx,heroPos.z,0.45,true))heroPos.x=hx;
+        else if(!collide(heroPos.x,hz,0.45,true))heroPos.z=hz;
       }
-      walkPhase+=dt*(run?11:7.5);
+      walkPhase+=dt*(swimming?5.2:(run?11:7.5));
     }
     var swing=moving!==0?Math.sin(walkPhase)*(run?0.85:0.55):0;
     if(!(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||(typeof stationState!=='undefined'&&stationState)))){
@@ -7185,9 +7763,17 @@ function animate(){
       hero.userData.elbowL.rotation.x=-0.3-Math.max(0,swing)*0.35;
       hero.userData.elbowR.rotation.x=-0.3-Math.max(0,-swing)*0.35;
       hero.userData.head.rotation.x=0;
+      if(swimming){ // tairne ke haath: baari-baari aage ghumao
+        hero.userData.armL.rotation.x=Math.sin(walkPhase)*1.5-0.7;
+        hero.userData.armR.rotation.x=-Math.sin(walkPhase)*1.5-0.7;
+        hero.userData.legL.rotation.x=Math.sin(walkPhase*1.6)*0.35;
+        hero.userData.legR.rotation.x=-Math.sin(walkPhase*1.6)*0.35;
+      }
     }
-    hero.position.set(heroPos.x,(insideShop?SHOP_Y:0)+((typeof battle!=='undefined'&&battle.falling)?battle.dropY:0)+(moving!==0?Math.abs(Math.sin(walkPhase))*0.07:0),heroPos.z);
-    hero.rotation.y=heroHeading;
+    hero.position.set(heroPos.x,(insideShop?SHOP_Y:0)+((typeof battle!=='undefined'&&battle.falling)?battle.dropY:0)+
+      (swimming?-0.92+Math.sin(elapsed*2.4)*0.07:(moving!==0?Math.abs(Math.sin(walkPhase))*0.07:0)),heroPos.z);
+    hero.rotation.order='YXZ';hero.rotation.y=heroHeading;
+    hero.rotation.x+=(((swimming&&moving!==0)?0.52:(swimming?0.28:0))-hero.rotation.x)*Math.min(1,dt*6);
     displaySpeed=Math.round(Math.abs(moving)*M_PER_UNIT*3.6);
     focusX=heroPos.x;focusZ=heroPos.z;focusHeading=heroHeading;focusSpeed=Math.abs(moving);
     if(engineGain)engineGain.gain.value=0;
@@ -7315,7 +7901,8 @@ function animate(){
   camPos.z=focusZ-Math.cos(viewHeading)*newBack;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
   if(insideShop){var _stn=typeof insideStation!=='undefined'&&insideStation;
-    var _cx=_stn?240:((typeof insideHospital!=='undefined'&&insideHospital)?160:((typeof insideSchool!=='undefined'&&insideSchool)?80:0));
+    var _cx=(typeof insideGhar!=='undefined'&&insideGhar)?insideGhar.cx:
+      (_stn?240:((typeof insideHospital!=='undefined'&&insideHospital)?160:((typeof insideSchool!=='undefined'&&insideSchool)?80:0)));
     var _cw=_stn?12.6:7.6;
     camPos.x=Math.max(_cx-_cw,Math.min(_cx+_cw,camPos.x));camPos.z=Math.max(-7.6,Math.min(7.6,camPos.z));
     // deewaar ke paas peeche jagah kam ho to camera upar uthao, taaki
@@ -7345,7 +7932,7 @@ function animate(){
     for(var li=0;li<LANDMARKS.length;li++){
       var ddx=focusX-LANDMARKS[li].x,ddz=focusZ-LANDMARKS[li].z,dd=ddx*ddx+ddz*ddz;
       if(dd<bestD){bestD=dd;best=LANDMARKS[li];}}
-    if(insideShop)placeEl.textContent=(typeof insideStation!=='undefined'&&insideStation)?'Bettiah Station — Platform (andar)':((typeof insideHospital!=='undefined'&&insideHospital)?'MJK Hospital — Ward (andar)':((typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)'));
+    if(insideShop)placeEl.textContent=(typeof insideGhar!=='undefined'&&insideGhar)?(insideGhar.name+' — '+insideGhar.area+' (andar)'):((typeof insideStation!=='undefined'&&insideStation)?'Bettiah Station — Platform (andar)':((typeof insideHospital!=='undefined'&&insideHospital)?'MJK Hospital — Ward (andar)':((typeof insideSchool!=='undefined'&&insideSchool)?'K.R. High School — Classroom (andar)':'Chai Dukaan — Lal Bazar (andar)')));
     else if(best)placeEl.textContent=bestD<90*90?best.name:best.name+' ki taraf ('+Math.round(Math.sqrt(bestD)*M_PER_UNIT)+' m)';
   }
   updateDayNight(dt,focusX,focusZ,focusHeading);
