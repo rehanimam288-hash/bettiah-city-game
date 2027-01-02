@@ -48,6 +48,28 @@
   @keyframes modePulse{from{transform:scale(1)}to{transform:scale(1.07)}}
   #btnAction2{display:none;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:50px;padding:0 22px;border-radius:25px;background:rgba(183,119,14,.92);font-size:15px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   #btnAction{display:none;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:auto;min-width:190px;height:56px;padding:0 22px;border-radius:28px;background:rgba(230,126,34,.92);font-size:16px;font-weight:bold;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  /* P2+P6 CONTROLS+SCOPE: AIM/KUDO/BAITHO/JHAANKO, crosshair, scope ghera */
+  #btnScope{display:none;flex-direction:column;right:calc(178px + env(safe-area-inset-right));bottom:calc(186px + env(safe-area-inset-bottom));width:62px;height:62px;background:rgba(21,101,192,.8);font-size:12px;font-weight:bold;line-height:1.1}
+  #btnScope.on{background:rgba(255,143,0,.92);box-shadow:0 0 0 3px #ffd54f}
+  #btnJump{display:none;flex-direction:column;left:calc(14px + env(safe-area-inset-left));bottom:calc(168px + env(safe-area-inset-bottom));width:62px;height:62px;background:rgba(46,125,50,.75);font-size:12px;font-weight:bold;line-height:1.1}
+  #btnCrouch{display:none;flex-direction:column;left:calc(88px + env(safe-area-inset-left));bottom:calc(168px + env(safe-area-inset-bottom));width:62px;height:62px;background:rgba(74,20,140,.75);font-size:11px;font-weight:bold;line-height:1.1}
+  #btnCrouch.on{background:rgba(255,143,0,.92);box-shadow:0 0 0 3px #ffd54f}
+  #btnPeekL,#btnPeekR{display:none;width:52px;height:52px;background:rgba(10,18,28,.55);font-size:11px;font-weight:bold;line-height:1.1}
+  #btnPeekL{left:calc(50% - 138px);bottom:calc(196px + env(safe-area-inset-bottom))}
+  #btnPeekR{left:calc(50% + 86px);bottom:calc(196px + env(safe-area-inset-bottom))}
+  #crosshair{display:none;position:absolute;left:50%;top:50%;width:0;height:0;z-index:22;pointer-events:none;--sp:10px;--cc:#fff}
+  #crosshair i{position:absolute;background:var(--cc);box-shadow:0 0 3px #000}
+  #crosshair .chT{left:-1px;top:calc(-14px - var(--sp));width:2px;height:12px}
+  #crosshair .chB{left:-1px;top:calc(2px + var(--sp));width:2px;height:12px}
+  #crosshair .chL{top:-1px;left:calc(-14px - var(--sp));height:2px;width:12px}
+  #crosshair .chR{top:-1px;left:calc(2px + var(--sp));height:2px;width:12px}
+  #crosshair .chD{left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%}
+  #hitmarker{display:none;position:absolute;left:50%;top:50%;z-index:23;color:#fff;font-size:26px;font-weight:bold;transform:translate(-50%,-50%);pointer-events:none;text-shadow:0 0 4px #000}
+  #hitmarker.kill{color:#ff1744}
+  #scopeOverlay{display:none;position:absolute;inset:0;z-index:15;pointer-events:none;
+    background:radial-gradient(circle at center,transparent 31%,rgba(0,0,0,.55) 42%,#000 58%)}
+  #scopeOverlay:before{content:'';position:absolute;left:50%;top:12%;width:1.5px;height:76%;background:rgba(0,0,0,.75);transform:translateX(-50%)}
+  #scopeOverlay:after{content:'';position:absolute;top:50%;left:22%;height:1.5px;width:56%;background:rgba(0,0,0,.75);transform:translateY(-50%)}
   #btnFire{display:none;flex-direction:column;gap:0;right:calc(178px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:74px;height:74px;background:rgba(183,28,28,.85);font-size:15px;font-weight:bold;line-height:1.1;border-color:#ffcdd2}
   /* BATTLE HUD (2 Jan screenshot fix): chhota, ek line, FIRE se door —
      pehle 46% chauda tha, health bar FIRE/Health text se takra raha tha */
@@ -198,6 +220,14 @@
 <div class="btn" id="btnPause">II</div>
 <div class="btn" id="btnRain">BAARISH</div>
 <div class="btn" id="btnFire"><span>🔫</span><span>FIRE</span></div>
+<div class="btn" id="btnScope"><span>🎯</span><span>AIM</span></div>
+<div class="btn" id="btnJump"><span>⬆</span><span>KUDO</span></div>
+<div class="btn" id="btnCrouch"><span>⬇</span><span>BAITHO</span></div>
+<div class="btn" id="btnPeekL">◀<br>JHAANKO</div>
+<div class="btn" id="btnPeekR">JHAANKO<br>▶</div>
+<div id="scopeOverlay"></div>
+<div id="crosshair"><i class="chT"></i><i class="chB"></i><i class="chL"></i><i class="chR"></i><i class="chD"></i></div>
+<div id="hitmarker">✕</div>
 <div id="gunGuide">🔫 Banduk yaha hai ↑</div>
 <div id="compass"><div id="compassStrip"></div><div id="compassNeedle">▼</div></div>
 <div id="battleHud"><span id="battleInfo">BATTLE</span><div id="battleHpWrap"><div id="battleHp"></div></div><div id="battleBoostWrap"><div id="battleBoost"></div></div></div>
@@ -226,7 +256,7 @@
       Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
       Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
       🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
-      🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit/⚡energy drink), upar compass disha, boost se health+daud, minimap par neela zone, 24 bot se lado, aakhri zinda = WINNER!<br>
+      🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit/⚡energy drink), upar compass, 🎯AIM dabao = 2x phir 4x scope (crosshair laal = nishana pakka), KUDO/BAITHO/JHAANKO se cover lo, boost se health+daud, minimap par neela zone, 24 bot se lado, aakhri zinda = WINNER!<br>
       🚆 Bettiah Station bada hai — ticket counter se manzil chuno (Narkatiaganj/Muzaffarpur/Patna), train me chadho, khidki wali seat se safar karo, dusre station utro, wapas Bettiah ki train bhi milegi.<br>
       Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me).
     </div>
@@ -3231,6 +3261,10 @@ function toggleMode(){
 addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;initAudio();
   if(e.key.toLowerCase()==='f'||e.key.toLowerCase()==='e')toggleMode();
   if(e.key.toLowerCase()==='h'&&mode==='car')horn();
+  if(typeof battle!=='undefined'&&battle.on){
+    if(e.key===' ')battleJump();
+    if(e.key.toLowerCase()==='c')toggleCrouch();
+    if(e.key.toLowerCase()==='v')toggleScope();}
   if(e.key.toLowerCase()==='m')toggleBigMap();});
 addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 addEventListener('pointerdown',initAudio);
@@ -3690,7 +3724,8 @@ window.__bettiahPoliceMode={get stage(){return policeStage;},
 // =====================================================================
 var battle={on:false,hp:100,kills:0,alive:25,zoneR:320,zoneX:0,zoneZ:0,
   zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
-  dropT:45,drop:null,over:false,falling:false,dropY:0,dropPlace:'Lal Bazar',lobbyToken:0};
+  dropT:45,drop:null,over:false,falling:false,dropY:0,dropPlace:'Lal Bazar',lobbyToken:0,
+  scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0};
 var battleBots=[],battleLoot=[],battleShots=[];
 // parachute canopy (hero ke upar, sirf girte waqt dikhta hai)
 var chuteMesh=new THREE.Group();
@@ -3784,6 +3819,71 @@ function updateCompass(){
   // beech copy (360..720) ka deg container ke beech me
   strip.style.transform='translateX('+(el.clientWidth/2-(360+deg)*2)+'px)';
 }
+// P2+P6: AIM scope (0=hip,1=2x ADS,2=4x scope), crouch, jump, peek
+function aimParams(){
+  var range=[70,95,140][battle.scope||0],cone=[0.65,0.38,0.22][battle.scope||0],
+      dmg=[34,38,46][battle.scope||0];
+  if(battle.crouch)cone*=0.7;
+  if((typeof focusSpeed!=='undefined'?focusSpeed:0)>0.4)cone*=1.35;
+  if((battle.jumpY||0)>0.05)cone*=1.6;
+  return {range:range,cone:cone,dmg:dmg};}
+function resetAim(){
+  battle.scope=0;battle.crouch=false;battle.peek=0;battle.jumpY=0;battle.jumpV=0;
+  ['scopeOverlay','crosshair','hitmarker'].forEach(function(id){
+    var e=document.getElementById(id);if(e)e.style.display='none';});
+  var bs=document.getElementById('btnScope');if(bs)bs.className='btn';
+  var bc=document.getElementById('btnCrouch');if(bc)bc.className='btn';}
+function setBattleControls(show){
+  ['btnScope','btnJump','btnCrouch','btnPeekL','btnPeekR'].forEach(function(id){
+    var e=document.getElementById(id);if(e)e.style.display=show?'flex':'none';});
+  if(!show)resetAim();}
+function toggleScope(){
+  if(!battle.on||battle.over||battle.falling)return;
+  if(!battle.gun){showHint('Pehle banduk uthao, phir 🎯 AIM dabao!');return;}
+  battle.scope=((battle.scope||0)+1)%3;
+  var bs=document.getElementById('btnScope');
+  if(bs){bs.className='btn'+(battle.scope?' on':'');
+    bs.innerHTML='<span>🎯</span><span>'+(battle.scope===1?'2x AIM':battle.scope===2?'4x SCOPE':'AIM')+'</span>';}
+  showHint(battle.scope===1?'🎯 2x AIM — crosshair bot par laal hoga, FIRE dabao':
+    battle.scope===2?'🔭 4x SCOPE — door ka bot bhi lagega, dheere chaloge':'AIM band — hip se goli');
+  playSfx('pop',0.25);}
+function toggleCrouch(){
+  if(!battle.on||battle.over||battle.falling)return;
+  if((battle.jumpY||0)>0.05)return;
+  battle.crouch=!battle.crouch;
+  var bc=document.getElementById('btnCrouch');
+  if(bc)bc.className='btn'+(battle.crouch?' on':'');
+  showHint(battle.crouch?'⬇ Baith gaye — nishana pakka, bot ki goli kam lagegi':'Khade ho gaye');
+  playSfx('pop',0.2);}
+function battleJump(){
+  if(!battle.on||battle.over||battle.falling)return;
+  if((battle.jumpY||0)>0.02)return;
+  battle.crouch=false;
+  var bc=document.getElementById('btnCrouch');if(bc)bc.className='btn';
+  battle.jumpV=5.4;playSfx('pop',0.3);}
+function setPeek(v){battle.peek=v;}
+function showHitmarker(kill){
+  battle.hitT=0.16;
+  var e=document.getElementById('hitmarker');
+  if(e){e.style.display='block';e.className=kill?'kill':'';}}
+function updateAimHud(){
+  var ch=document.getElementById('crosshair'),so=document.getElementById('scopeOverlay');
+  var show=battle.on&&!battle.over&&!battle.falling&&battle.gun;
+  if(ch)ch.style.display=show?'block':'none';
+  if(so)so.style.display=(show&&battle.scope===2)?'block':'none';
+  if(!show||!ch)return;
+  var ap=aimParams(),hot=false;
+  for(var i=0;i<battleBots.length;i++){var b=battleBots[i];if(!b.alive)continue;
+    var dx=b.x-heroPos.x,dz=b.z-heroPos.z;
+    if(dx*dx+dz*dz>ap.range*ap.range)continue;
+    var diff=Math.abs(Math.atan2(dx,dz)-heroHeading);
+    while(diff>Math.PI)diff=Math.abs(diff-Math.PI*2);
+    if(diff<ap.cone){hot=true;break;}}
+  var sp=6+(battle.scope===2?0:battle.scope===1?3:8)+
+    Math.min(16,(typeof focusSpeed!=='undefined'?focusSpeed:0)*4)+(battle.recoil||0)*14;
+  if(ch.style.setProperty){ch.style.setProperty('--sp',sp.toFixed(1)+'px');
+    ch.style.setProperty('--cc',hot?'#ff1744':'#ffffff');}
+  battle.aimHot=hot;}
 function battleHudUpdate(){
   var el=document.getElementById('battleInfo');
   if(el)el.textContent='🏆 Zinda '+battle.alive+' · Kills '+battle.kills+
@@ -3807,6 +3907,7 @@ function endBattleCleanup(){
   document.getElementById('compass').style.display='none';compassLastDeg=-1;
   document.getElementById('gunGuide').style.display='none';gunMarker.visible=false;
   document.getElementById('btnFire').style.display='none';
+  if(typeof setBattleControls==='function')setBattleControls(false);
   document.getElementById('battleEnd').style.display='none';
   document.getElementById('battleLobby').style.display='none';
   document.getElementById('dropAlt').style.display='none';
@@ -3832,7 +3933,8 @@ function startBattleMatch(dropPlace){
   var c=place('Lal Bazar');
   battle={on:true,hp:100,kills:0,alive:25,zoneR:320,zoneX:c.x,zoneZ:c.z,
     zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
-    dropT:45,drop:null,over:false,falling:true,dropY:58,dropPlace:dropPlace,lobbyToken:battle.lobbyToken||0};
+    dropT:45,drop:null,over:false,falling:true,dropY:58,dropPlace:dropPlace,lobbyToken:battle.lobbyToken||0,
+    scope:0,crouch:false,jumpY:0,jumpV:0,peek:0,recoil:0,hitT:0};
   // parachute se chuni jagah par utarna; gaadi Lal Bazar paas khadi rahegi
   var dp=place(dropPlace);
   mode='foot';hero.visible=true;speed=0;
@@ -3856,6 +3958,7 @@ function startBattleMatch(dropPlace){
   document.getElementById('btnHorn').textContent='DAUDO';
   document.getElementById('battleHud').style.display='block';
   document.getElementById('btnFire').style.display='flex';
+  setBattleControls(true);
   wantedStars=0;updateWantedHud();clearPolice();
   if(typeof thiefObj!=='undefined'&&thiefObj)thiefObj.visible=false;
   zoneWall.visible=true;zoneRing.visible=true;
@@ -3911,7 +4014,7 @@ function battleDamage(dmg,fromBot){
 }
 function battleEnd(won){
   if(battle.over)return;
-  battle.over=true;
+  battle.over=true;resetAim();
   var reward=won?1000:100+battle.kills*50;
   coins+=reward;coinsEl.textContent=coins;saveGame();
   document.getElementById('battleEndTitle').textContent=won?'🏆 WINNER!':'💀 Haar gaye';
@@ -3929,17 +4032,18 @@ function fireShot(){
   if(!battle.gun){showHint('Pehle peele teer wali banduk uthao!');updateGunGuide();return;}
   if(battle.ammo<=0){showHint('Goli khatm — ammo loot dhundo!');return;}
   if(battle.fireCd>0)return;
-  battle.fireCd=0.28;battle.ammo--;battleHudUpdate();
+  battle.fireCd=battle.scope===2?0.55:0.28;battle.ammo--;battleHudUpdate();
+  battle.recoil=1;if(typeof lookPitchT!=='undefined')lookPitchT+=battle.scope===2?0.012:0.02;
   playSfx('pop',0.5);
   // sabse paas wala bot jo saamne ho (aim assist phone ke liye)
-  var best=null,bd=70*70;
+  var ap=aimParams();var best=null,bd=ap.range*ap.range;
   battleBots.forEach(function(b){
     if(!b.alive)return;
     var dx=b.x-heroPos.x,dz=b.z-heroPos.z,d2=dx*dx+dz*dz;
     if(d2>bd)return;
     var ang=Math.atan2(dx,dz),diff=Math.abs(ang-heroHeading);
     while(diff>Math.PI)diff=Math.abs(diff-Math.PI*2);
-    if(diff<0.65){best=b;bd=d2;}
+    if(diff<ap.cone){best=b;bd=d2;}
   });
   // goli ki lakeer
   var sh=battleShots.filter(function(x){return !x.obj.visible;})[0];
@@ -3948,8 +4052,8 @@ function fireShot(){
       new THREE.MeshBasicMaterial({color:0xffeb3b,fog:false}));
     m.visible=false;scene.add(m);sh={obj:m,t:0};battleShots.push(sh);
   }
-  var tx=best?best.x:heroPos.x+Math.sin(heroHeading)*42;
-  var tz=best?best.z:heroPos.z+Math.cos(heroHeading)*42;
+  var tx=best?best.x:heroPos.x+Math.sin(heroHeading)*ap.range*0.7;
+  var tz=best?best.z:heroPos.z+Math.cos(heroHeading)*ap.range*0.7;
   var len=Math.sqrt((tx-heroPos.x)*(tx-heroPos.x)+(tz-heroPos.z)*(tz-heroPos.z));
   sh.obj.scale.y=Math.max(1,len);
   sh.obj.position.set((heroPos.x+tx)/2,1.45,(heroPos.z+tz)/2);
@@ -3957,7 +4061,7 @@ function fireShot(){
   sh.obj.rotation.y=Math.atan2(tx-heroPos.x,tz-heroPos.z);
   sh.obj.visible=true;sh.t=0.09;
   if(best){
-    best.hp-=34;
+    best.hp-=ap.dmg;showHitmarker(best.hp<=0);
     showHint(best.hp>0?'Lagi! Bot health '+Math.max(0,best.hp):'Bot gira! Kills '+(battle.kills+1));
     if(best.hp<=0&&best.alive){
       best.alive=false;battle.kills++;battle.alive--;
@@ -3989,6 +4093,14 @@ function spawnAirDrop(){
 function updateBattle(dt,fx,fz){
   if(!battle.on)return;
   battle.fireCd-=dt;
+  battle.recoil=Math.max(0,(battle.recoil||0)-dt*5);
+  if(battle.hitT>0){battle.hitT-=dt;
+    if(battle.hitT<=0){var _hm=document.getElementById('hitmarker');
+      if(_hm)_hm.style.display='none';}}
+  if(!battle.falling&&((battle.jumpY||0)>0||(battle.jumpV||0)!==0)){
+    battle.jumpV-=13.5*dt;battle.jumpY+=(battle.jumpV)*dt;
+    if(battle.jumpY<=0){battle.jumpY=0;battle.jumpV=0;}}
+  updateAimHud();
   updateCompass();
   // BOOST: energy drink se bharta hai, dheere-dheere health bharta hai
   // aur daud tez karta hai (walkSpeed me). Khatm hone tak kat-ta hai.
@@ -4115,7 +4227,8 @@ function updateBattle(dt,fx,fz){
     b.shootCd-=dt;
     if(dist<52&&dist>7&&b.shootCd<=0&&!battle.over&&!(typeof insideShop!=='undefined'&&insideShop)){
       b.shootCd=1.6+Math.random()*2.2;
-      if(Math.random()<0.42)battleDamage(7+Math.random()*7,true);
+      var _hc=0.42-(battle.crouch?0.15:0)-(battle.peek?0.10:0)-((battle.jumpY||0)>0.05?0.12:0);
+      if(Math.random()<Math.max(0.12,_hc))battleDamage(7+Math.random()*7,true);
       else showHint('Bot ki goli paas se nikli — FIRE dabao!');
     }
   });
@@ -4132,7 +4245,7 @@ function updateBattle(dt,fx,fz){
   if(gunMarker.visible&&battleLoot[0])
     gunMarker.position.set(battleLoot[0].x,3.4+Math.sin(elapsed*3.2)*0.45,battleLoot[0].z);
 }
-window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate};
+window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate,scope:toggleScope,crouch:toggleCrouch,jump:battleJump,peek:setPeek,aim:aimParams,aimHud:updateAimHud};
 
 // ---- banner ----
 var bannerEl=document.getElementById('banner'),bannerT=null;
@@ -4442,6 +4555,18 @@ tap(document.getElementById('pmBattle'),function(){
   setVehicleMode(vehicleMode==='battle'?'car':'battle');closePause();
   showHint(vehicleMode==='battle'?'🏆 Battle shuru — loot uthao, zone dekho!':'Free Roam chalu');});
 tap(document.getElementById('btnFire'),function(){fireShot();});
+tap(document.getElementById('btnScope'),function(){toggleScope();});
+tap(document.getElementById('btnJump'),function(){battleJump();});
+tap(document.getElementById('btnCrouch'),function(){toggleCrouch();});
+(function(){function hold(id,v){var el=document.getElementById(id);
+  function on(e){e.preventDefault();setPeek(v);initAudio();}
+  function off(e){e.preventDefault();if(battle.peek===v)setPeek(0);}
+  el.addEventListener('touchstart',on,{passive:false});
+  el.addEventListener('touchend',off,{passive:false});
+  el.addEventListener('touchcancel',off,{passive:false});
+  el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);
+  el.addEventListener('mouseleave',off);}
+  hold('btnPeekL',-1);hold('btnPeekR',1);})();
 document.querySelectorAll('.dropPick').forEach(function(el){
   tap(el,function(){battle.lobbyToken=(battle.lobbyToken||0)+1;
     startBattleMatch(el.getAttribute('data-place'));});});
@@ -8579,6 +8704,9 @@ function animate(){
     window.__heroWasSwimming=swimming;
     var walkSpeed=swimming?(run?1.9:1.05):(run?3.6:1.7),moving=0;
     if(typeof battle!=='undefined'&&battle.on&&(battle.boost||0)>0&&!swimming)walkSpeed*=run?1.22:1.1;
+    if(typeof battle!=='undefined'&&battle.on&&!swimming){
+      if(battle.scope===1)walkSpeed*=0.6;else if(battle.scope===2)walkSpeed*=0.42;
+      if(battle.crouch)walkSpeed*=0.5;}
     if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||((typeof stationState!=='undefined'&&stationState)||(typeof trainJourney!=='undefined'&&(trainJourney.inCoach||trainJourney.boarding||trainJourney.sitting>0))))){gas=false;brake=false;}
     if(gas)moving=walkSpeed; else if(brake)moving=-walkSpeed*0.55;
     if(moving!==0){
@@ -8629,8 +8757,13 @@ function animate(){
       }
     }
     hero.position.set(heroPos.x,(insideShop?SHOP_Y:0)+((typeof battle!=='undefined'&&battle.falling)?battle.dropY:0)+
+      ((typeof battle!=='undefined'&&battle.on)?(battle.jumpY||0):0)+
       (swimming?-0.92+Math.sin(elapsed*2.4)*0.07:(moving!==0?Math.abs(Math.sin(walkPhase))*0.07:0)),heroPos.z);
     hero.rotation.order='YXZ';hero.rotation.y=heroHeading;
+    var _cs=(typeof battle!=='undefined'&&battle.on&&battle.crouch)?0.7:1;
+    hero.scale.y+=( _cs-hero.scale.y)*Math.min(1,dt*12);
+    var _pk=(typeof battle!=='undefined'&&battle.on)?(battle.peek||0)*0.20:0;
+    hero.rotation.z+=(_pk-hero.rotation.z)*Math.min(1,dt*12);
     hero.rotation.x+=(((swimming&&moving!==0)?0.52:(swimming?0.28:0))-hero.rotation.x)*Math.min(1,dt*6);
     displaySpeed=Math.round(Math.abs(moving)*M_PER_UNIT*3.6);
     focusX=heroPos.x;focusZ=heroPos.z;focusHeading=heroHeading;focusSpeed=Math.abs(moving);
@@ -8749,6 +8882,10 @@ function animate(){
   // dukaan me character bahut bada, camera bahut paas tha — pehle 2.4)
   var back=insideShop?((typeof trainJourney!=='undefined'&&trainJourney.inCoach)?3.1:4.8):(mode==='car'?
     ((currentStolen&&(currentStolen.type==='bus'||currentStolen.type==='truck'))?11.5:8.2)+focusSpeed*0.30:5.8);
+  var _aiming=(typeof battle!=='undefined'&&battle.on&&battle.scope>0&&!insideShop);
+  if(_aiming)back=battle.scope===2?2.6:3.4;
+  var aimLat=_aiming?0.75:0;
+  if(typeof battle!=='undefined'&&battle.on&&!insideShop)aimLat+=(battle.peek||0)*1.05;
   var camH=(insideShop?3.05:(mode==='car'?2.55+focusSpeed*0.055:2.7))+lookPitch*back*0.55+((typeof battle!=='undefined'&&battle.falling)?battle.dropY:0);
   if(camH<0.75)camH=0.75;
   if(insideShop)camH+=SHOP_Y;                    // zameen ke andar na jaye
@@ -8757,8 +8894,8 @@ function animate(){
   // pehle doori/unchai smooth, phir jagah viewHeading se pakki.
   var curBack=Math.sqrt((camPos.x-focusX)*(camPos.x-focusX)+(camPos.z-focusZ)*(camPos.z-focusZ));
   var newBack=curBack+(back-curBack)*Math.min(1,dt*7);
-  camPos.x=focusX-Math.sin(viewHeading)*newBack;
-  camPos.z=focusZ-Math.cos(viewHeading)*newBack;
+  camPos.x=focusX-Math.sin(viewHeading)*newBack+Math.cos(viewHeading)*aimLat;
+  camPos.z=focusZ-Math.cos(viewHeading)*newBack-Math.sin(viewHeading)*aimLat;
   camPos.y+=(camH-camPos.y)*Math.min(1,dt*10);
   if(insideShop){var _stn=typeof insideStation!=='undefined'&&insideStation;
     var _cx=(typeof insideGhar!=='undefined'&&insideGhar)?insideGhar.cx:
@@ -8781,9 +8918,11 @@ function animate(){
   // andar nazar character ke paas rakho, 8 unit aage nahi — warna
   // character screen ke kinare par bada/kata hua dikhta hai
   var lookAhead=insideShop?1.6:8;
-  camera.lookAt(focusX+Math.sin(viewHeading)*lookAhead,lookY,
-                focusZ+Math.cos(viewHeading)*lookAhead);
-  var targetFov=baseFov+(mode==='car'?Math.min(15,focusSpeed*0.9):0);
+  camera.lookAt(focusX+Math.sin(viewHeading)*lookAhead+Math.cos(viewHeading)*aimLat,lookY,
+                focusZ+Math.cos(viewHeading)*lookAhead-Math.sin(viewHeading)*aimLat);
+  var targetFov=(typeof battle!=='undefined'&&battle.on&&battle.scope===2)?24:
+    (typeof battle!=='undefined'&&battle.on&&battle.scope===1)?40:
+    baseFov+(mode==='car'?Math.min(15,focusSpeed*0.9):0);
   if(Math.abs(camera.fov-targetFov)>0.1){
     camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   // abhi ki jagah (asal naam) — HUD ke saath hi, har frame nahi
