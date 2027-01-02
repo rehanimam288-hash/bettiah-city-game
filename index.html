@@ -55,8 +55,16 @@
   #battleInfo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
   #battleHpWrap{height:10px;background:rgba(0,0,0,.55);border:1.5px solid #fff;border-radius:6px;overflow:hidden;margin-top:4px}
   #gunGuide{display:none;position:absolute;top:calc(108px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:24;color:#3e2723;background:rgba(255,213,79,.94);border:2px solid #fff;border-radius:16px;padding:6px 16px;font-size:14px;font-weight:bold;white-space:nowrap;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+  #battleBoostWrap{height:6px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.75);border-radius:4px;overflow:hidden;margin-top:3px}
+  #battleBoost{height:100%;width:0%;background:linear-gradient(90deg,#f9a825,#ffee58);transition:width .2s}
+  /* COMPASS (P3 HUD perfect): upar beech me disha patti, sirf battle me */
+  #compass{display:none;position:absolute;top:calc(48px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:23;width:min(42%,360px);height:26px;overflow:hidden;color:#fff;background:rgba(10,18,28,.55);border:1px solid rgba(255,255,255,.35);border-radius:13px;pointer-events:none;text-shadow:0 1px 2px #000}
+  #compassStrip{position:absolute;top:0;left:0;height:26px;white-space:nowrap;will-change:transform}
+  #compassStrip span{position:absolute;top:3px;transform:translateX(-50%);font-size:12px;font-weight:bold}
+  #compassStrip span.tick{top:16px;font-size:8px;opacity:.75}
+  #compassNeedle{position:absolute;left:50%;top:0;transform:translateX(-50%);color:#ffd54f;font-size:11px;line-height:1;z-index:2}
   #battleHp{height:100%;width:100%;background:linear-gradient(90deg,#2e7d32,#69f0ae);transition:width .2s}
-  #dropAlt{display:none;position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:24;color:#fff;background:rgba(10,18,28,.72);border:2px solid #82b1ff;border-radius:16px;padding:7px 18px;font-size:17px;font-weight:bold;text-align:center;pointer-events:none}
+  #dropAlt{display:none;position:absolute;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:24;color:#fff;background:rgba(10,18,28,.72);border:2px solid #82b1ff;border-radius:16px;padding:7px 18px;font-size:17px;font-weight:bold;text-align:center;pointer-events:none}
   #btnRain{right:calc(132px + env(safe-area-inset-right));top:calc(126px + env(safe-area-inset-top));width:70px;height:36px;border-radius:12px;font-size:11px;font-weight:bold}
   #wanted{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     z-index:22;color:#ffd54f;font-size:26px;font-weight:bold;letter-spacing:4px;display:none;
@@ -191,7 +199,8 @@
 <div class="btn" id="btnRain">BAARISH</div>
 <div class="btn" id="btnFire"><span>🔫</span><span>FIRE</span></div>
 <div id="gunGuide">🔫 Banduk yaha hai ↑</div>
-<div id="battleHud"><span id="battleInfo">BATTLE</span><div id="battleHpWrap"><div id="battleHp"></div></div></div>
+<div id="compass"><div id="compassStrip"></div><div id="compassNeedle">▼</div></div>
+<div id="battleHud"><span id="battleInfo">BATTLE</span><div id="battleHpWrap"><div id="battleHp"></div></div><div id="battleBoostWrap"><div id="battleBoost"></div></div></div>
 <div class="btn" id="btnAction2">SAMOSA KHAO</div>
 <div class="btn" id="btnAction">ANDAR JAO</div>
 <div id="wanted"></div>
@@ -217,7 +226,7 @@
       Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
       Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
       🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
-      🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit), zone chhota hoga, 24 bot se lado, aakhri zinda = WINNER!<br>
+      🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit/⚡energy drink), upar compass disha, boost se health+daud, minimap par neela zone, 24 bot se lado, aakhri zinda = WINNER!<br>
       🚆 Bettiah Station bada hai — ticket counter se manzil chuno (Narkatiaganj/Muzaffarpur/Patna), train me chadho, khidki wali seat se safar karo, dusre station utro, wapas Bettiah ki train bhi milegi.<br>
       Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me).
     </div>
@@ -3349,6 +3358,11 @@ function drawBigMap(){
   var xy=mapXY(px,pz,W,H);
   g.fillStyle='#ffeb3b';g.strokeStyle='#000';g.lineWidth=2;
   g.beginPath();g.arc(xy[0],xy[1],9,0,7);g.fill();g.stroke();
+  if(typeof battle!=='undefined'&&battle.on){
+    var bz=mapXY(battle.zoneX,battle.zoneZ,W,H);
+    g.beginPath();g.ellipse(bz[0],bz[1],battle.zoneR/WORLD_X*W,battle.zoneR/WORLD_Z*H,0,0,7);
+    g.strokeStyle='#2979ff';g.lineWidth=4;g.stroke();
+    g.fillStyle='rgba(41,98,255,0.15)';g.fill();}
   var m=MISSIONS[missionIdx%MISSIONS.length],mxy=mapXY(m.x,m.z,W,H);
   g.fillStyle='#ffd54f';g.beginPath();g.arc(mxy[0],mxy[1],11,0,7);g.fill();g.stroke();
 }
@@ -3391,6 +3405,20 @@ function drawMinimap(time){
     var cpxy=mapXY(checkPostPos.x,checkPostPos.z,W,W);
     mm.fillStyle='#2979ff';mm.strokeStyle='#fff';mm.lineWidth=1.2;
     mm.fillRect(cpxy[0]-3.6,cpxy[1]-3.6,7.2,7.2);mm.strokeRect(cpxy[0]-3.6,cpxy[1]-3.6,7.2,7.2);}
+  if(typeof battle!=='undefined'&&battle.on){
+    var zxy=mapXY(battle.zoneX,battle.zoneZ,W,W);
+    var zrx=battle.zoneR/WORLD_X*W,zry=battle.zoneR/WORLD_Z*W;
+    mm.save();
+    mm.beginPath();mm.rect(0,0,W,W);
+    mm.ellipse(zxy[0],zxy[1],zrx,zry,0,0,7,true);
+    mm.fillStyle='rgba(41,98,255,0.28)';mm.fill('evenodd');
+    mm.beginPath();mm.ellipse(zxy[0],zxy[1],zrx,zry,0,0,7);
+    mm.strokeStyle='#2979ff';mm.lineWidth=2;mm.stroke();
+    var nxtR=[320,220,150,95,55,28][Math.min((battle.phase||0)+1,5)];
+    if(nxtR<battle.zoneR){mm.beginPath();
+      mm.ellipse(zxy[0],zxy[1],nxtR/WORLD_X*W,nxtR/WORLD_Z*W,0,0,7);
+      mm.strokeStyle='rgba(255,255,255,0.9)';mm.lineWidth=1.4;mm.stroke();}
+    mm.restore();}
   var px=mode==='car'?car.position.x:heroPos.x,pz=mode==='car'?car.position.z:heroPos.z;
   var hd=mode==='car'?heading:heroHeading,xy=mapXY(px,pz,W,W);
   mm.save();mm.translate(xy[0],xy[1]);mm.rotate(-hd+Math.PI);
@@ -3661,7 +3689,7 @@ window.__bettiahPoliceMode={get stage(){return policeStage;},
 // aakhri zinda = WINNER. Sab halka mesh, phone smooth.
 // =====================================================================
 var battle={on:false,hp:100,kills:0,alive:25,zoneR:320,zoneX:0,zoneZ:0,
-  zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,
+  zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
   dropT:45,drop:null,over:false,falling:false,dropY:0,dropPlace:'Lal Bazar',lobbyToken:0};
 var battleBots=[],battleLoot=[],battleShots=[];
 // parachute canopy (hero ke upar, sirf girte waqt dikhta hai)
@@ -3691,13 +3719,15 @@ var LOOT_TYPES=[
  {k:'helmet',label:'⛑ Helmet (kam chot)',col:0x2e7d32},
  {k:'bag',label:'🎒 Bag +20 goli',col:0xe65100},
  {k:'medkit',label:'➕ Medkit +50 health',col:0xffffff},
- {k:'ammo',label:'🧨 Goli +20',col:0xf9a825}];
+ {k:'ammo',label:'🧨 Goli +20',col:0xf9a825},
+ {k:'energy',label:'⚡ Energy drink +40 boost',col:0x00acc1}];
 function makeLootMesh(t){
   var g=new THREE.Group();
   box(0,0.35,0,1.1,0.7,1.1,t.col,g);
   box(0,0.78,0,1.2,0.16,1.2,0xffd54f,g);
   if(t.k==='medkit'){box(0,0.9,0,0.7,0.12,0.22,0xd32f2f,g);box(0,0.9,0,0.22,0.12,0.7,0xd32f2f,g);}
   if(t.k==='gun')box(0,0.95,0,0.16,0.16,1.3,0x111111,g);
+  if(t.k==='energy'){box(0,0.95,0,0.34,0.55,0.34,0xe0f7fa,g);box(0,1.28,0,0.36,0.12,0.36,0xffd54f,g);}
   var beam2=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,9,8,1,true),
     new THREE.MeshBasicMaterial({color:0xffd54f,transparent:true,opacity:0.20,depthWrite:false,fog:false}));
   beam2.position.y=4.5;g.add(beam2);
@@ -3733,11 +3763,34 @@ function updateGunGuide(){
   el.textContent='🔫 Banduk yaha hai '+gunArrow(Math.atan2(dx,dz)-heroHeading)+
     ' '+Math.max(1,Math.round(dist*M_PER_UNIT))+' m — teer ki taraf chalo';
 }
+// COMPASS: heading -> bearing (0=N uttar, 90=E purab). Patti 3 copy, beech wali par ghumti hai.
+var compassBuilt=false,compassLastDeg=-1;
+function battleBearing(){var b=Math.atan2(Math.sin(heroHeading),-Math.cos(heroHeading))*180/Math.PI;return (b+360)%360;}
+function updateCompass(){
+  var el=document.getElementById('compass');if(!el)return;
+  if(!battle.on){el.style.display='none';return;}
+  el.style.display='block';
+  var strip=document.getElementById('compassStrip');
+  if(!compassBuilt){compassBuilt=true;
+    var names={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
+    var html='';
+    for(var copy=0;copy<3;copy++)for(var d=0;d<360;d+=15){
+      var x=(copy*360+d)*2; // 2px per degree
+      html+=names[d]?'<span style="left:'+x+'px">'+names[d]+'</span>'
+                    :'<span class="tick" style="left:'+x+'px">'+d+'</span>';}
+    strip.innerHTML=html;strip.style.width=(3*360*2)+'px';}
+  var deg=battleBearing(),rd=Math.round(deg);
+  if(rd===compassLastDeg)return;compassLastDeg=rd;
+  // beech copy (360..720) ka deg container ke beech me
+  strip.style.transform='translateX('+(el.clientWidth/2-(360+deg)*2)+'px)';
+}
 function battleHudUpdate(){
   var el=document.getElementById('battleInfo');
   if(el)el.textContent='🏆 Zinda '+battle.alive+' · Kills '+battle.kills+
     ' · '+(battle.gun?'🔫 '+battle.ammo+' goli':'🔫 Banduk dhundo')+
-    (battle.helmet?' ⛑':'')+(battle.bag?' 🎒':'')+' · ❤ '+Math.max(0,Math.ceil(battle.hp));
+    (battle.helmet?' ⛑':'')+(battle.bag?' 🎒':'')+((battle.boost||0)>0?' ⚡'+Math.ceil(battle.boost):'')+' · ❤ '+Math.max(0,Math.ceil(battle.hp));
+  var bst=document.getElementById('battleBoost');
+  if(bst)bst.style.width=Math.max(0,Math.min(100,battle.boost||0))+'%';
   var hp=document.getElementById('battleHp');
   if(hp){hp.style.width=Math.max(0,battle.hp)+'%';
     hp.style.background=battle.hp>50?'linear-gradient(90deg,#2e7d32,#69f0ae)':
@@ -3751,6 +3804,7 @@ function endBattleCleanup(){
   zoneWall.visible=false;zoneRing.visible=false;
   if(battle.drop)battle.drop.obj.visible=false;
   document.getElementById('battleHud').style.display='none';
+  document.getElementById('compass').style.display='none';compassLastDeg=-1;
   document.getElementById('gunGuide').style.display='none';gunMarker.visible=false;
   document.getElementById('btnFire').style.display='none';
   document.getElementById('battleEnd').style.display='none';
@@ -3777,7 +3831,7 @@ function startBattleMatch(dropPlace){
   endBattleCleanup();
   var c=place('Lal Bazar');
   battle={on:true,hp:100,kills:0,alive:25,zoneR:320,zoneX:c.x,zoneZ:c.z,
-    zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,
+    zoneT:0,phase:0,gun:false,helmet:false,bag:false,ammo:0,fireCd:0,boost:0,
     dropT:45,drop:null,over:false,falling:true,dropY:58,dropPlace:dropPlace,lobbyToken:battle.lobbyToken||0};
   // parachute se chuni jagah par utarna; gaadi Lal Bazar paas khadi rahegi
   var dp=place(dropPlace);
@@ -3935,6 +3989,14 @@ function spawnAirDrop(){
 function updateBattle(dt,fx,fz){
   if(!battle.on)return;
   battle.fireCd-=dt;
+  updateCompass();
+  // BOOST: energy drink se bharta hai, dheere-dheere health bharta hai
+  // aur daud tez karta hai (walkSpeed me). Khatm hone tak kat-ta hai.
+  if((battle.boost||0)>0&&!battle.over){
+    battle.boost=Math.max(0,battle.boost-dt*1.6);
+    if(battle.hp>0&&battle.hp<100)battle.hp=Math.min(100,battle.hp+dt*1.1);
+    if(Math.floor(elapsed*2)!==Math.floor((elapsed-dt)*2))battleHudUpdate();
+  }
   if(battle.falling){
     // parachute: dheere utro, AAGE dabane se tez + aage badho, disha heroHeading se
     var fast=(typeof touch!=='undefined'&&touch.gas)||(typeof keys!=='undefined'&&(keys['w']||keys['arrowup']));
@@ -3993,6 +4055,7 @@ function updateBattle(dt,fx,fz){
       else if(l.k==='helmet')battle.helmet=true;
       else if(l.k==='bag'){battle.bag=true;battle.ammo+=20;}
       else if(l.k==='medkit')battle.hp=Math.min(100,battle.hp+50);
+      else if(l.k==='energy')battle.boost=Math.min(100,(battle.boost||0)+40);
       else battle.ammo+=20;
       showHint('Loot mila: '+l.label);playSfx('coin',0.7);battleHudUpdate();updateGunGuide();
     }
@@ -4007,7 +4070,7 @@ function updateBattle(dt,fx,fz){
     var ddx=dr.x-fx,ddz=dr.z-fz;
     if(dr.landed&&ddx*ddx+ddz*ddz<10){
       dr.taken=true;dr.obj.visible=false;
-      battle.gun=true;battle.ammo+=60;battle.hp=Math.min(100,battle.hp+60);battle.helmet=true;
+      battle.gun=true;battle.ammo+=60;battle.hp=Math.min(100,battle.hp+60);battle.helmet=true;battle.boost=Math.min(100,(battle.boost||0)+50);
       showBanner('🪂 AIR DROP MILA!<br><span style="font-size:20px">Banduk +60 goli, helmet, +60 health</span>',2600);
       battleHudUpdate();
     }
@@ -4069,7 +4132,7 @@ function updateBattle(dt,fx,fz){
   if(gunMarker.visible&&battleLoot[0])
     gunMarker.position.set(battleLoot[0].x,3.4+Math.sin(elapsed*3.2)*0.45,battleLoot[0].z);
 }
-window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle};
+window.__bettiahBattle={get state(){return battle;},fire:fireShot,start:startBattleMatch,lobby:showBattleLobby,update:updateBattle,bearing:battleBearing,compass:updateCompass,hud:battleHudUpdate};
 
 // ---- banner ----
 var bannerEl=document.getElementById('banner'),bannerT=null;
@@ -8515,6 +8578,7 @@ function animate(){
       showHint('🏊 Paani me tair rahe ho — dheere chalega, kinare ki taraf jao');
     window.__heroWasSwimming=swimming;
     var walkSpeed=swimming?(run?1.9:1.05):(run?3.6:1.7),moving=0;
+    if(typeof battle!=='undefined'&&battle.on&&(battle.boost||0)>0&&!swimming)walkSpeed*=run?1.22:1.1;
     if(insideShop&&((typeof eatState!=='undefined'&&eatState)||(typeof studyState!=='undefined'&&studyState)||(typeof treatState!=='undefined'&&treatState)||((typeof stationState!=='undefined'&&stationState)||(typeof trainJourney!=='undefined'&&(trainJourney.inCoach||trainJourney.boarding||trainJourney.sitting>0))))){gas=false;brake=false;}
     if(gas)moving=walkSpeed; else if(brake)moving=-walkSpeed*0.55;
     if(moving!==0){
