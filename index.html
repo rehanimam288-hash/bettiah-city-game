@@ -122,6 +122,41 @@
     #place{font-size:12px}
     #hint{font-size:12px}
   }
+
+  /* START SCREEN FIT (2 Jan screenshot fix): PLAY bina scroll, ek hi screen */
+  #startScreen{padding:6px}
+  #startScreen .panel{width:min(96%,760px);max-width:760px;max-height:100%;overflow:hidden;
+    padding:10px 14px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:5px}
+  #startScreen h1{font-size:30px;line-height:1.05}
+  #startScreen h2{font-size:13px;line-height:1.2;margin:0}
+  #startScreen .modeRow,#startScreen .optRow{display:flex;flex-wrap:nowrap;justify-content:center;gap:5px;max-width:100%}
+  #startScreen .smbtn{margin:0;padding:7px 11px;font-size:13px;white-space:nowrap}
+  #startScreen #btnPlay{margin:1px 0;padding:10px 46px;font-size:21px;line-height:1.1}
+  #startScreen .ctl{font-size:11.5px;line-height:1.35;margin:0}
+  #startScreen #saveInfo{font-size:11px;color:#ffe9c4;min-height:0}
+  #startScreen details{width:100%;min-height:0}
+  #startScreen summary{list-style:none;cursor:pointer}
+  #startScreen summary::-webkit-details-marker{display:none}
+  #startScreen .helpText{max-height:26vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    font-size:11.5px;line-height:1.45;color:#dfe9f5;text-align:left;padding:6px 8px 2px}
+  @media (max-height:430px){
+    #startScreen .panel{padding:7px 12px;gap:4px}
+    #startScreen h1{font-size:25px}
+    #startScreen h2{display:none}
+    #startScreen .smbtn{padding:6px 9px;font-size:12px}
+    #startScreen #btnPlay{padding:8px 42px;font-size:19px}
+    #startScreen .ctl{font-size:11px}
+  }
+  @media (orientation:portrait){
+    /* stage ghuma hua hai: unchaai phone ki chaudaai jitni, isliye aur compact */
+    #startScreen .panel{padding:7px 12px;gap:4px}
+    #startScreen h1{font-size:25px}
+    #startScreen h2{display:none}
+    #startScreen .smbtn{padding:6px 9px;font-size:12px}
+    #startScreen #btnPlay{padding:8px 42px;font-size:19px}
+    #startScreen .ctl{font-size:11px}
+    #startScreen .helpText{max-height:22vw}
+  }
 </style>
 </head>
 <body>
@@ -152,20 +187,29 @@
 <div id="banner"></div>
 <div class="overlay" id="startScreen"><div class="panel">
   <h1>Bettiah City Drive</h1>
-  <h2>Asal Bettiah map (OpenStreetMap) — jo chij kidhar hai, bilkul udhar hi</h2>
-  <div>
+  <h2>Asal Bettiah map — jo chij kidhar hai, bilkul udhar hi</h2>
+  <div class="modeRow">
     <span class="smbtn on" id="pickCar">FREE ROAM</span><span class="smbtn" id="pickAuto">AUTO-WALA</span><span class="smbtn" id="pickPolice">🚔 POLICE</span><span class="smbtn" id="pickBattle">🏆 BATTLE</span>
-    <span class="smbtn" id="pickSound">SOUND: ON</span><span class="smbtn" id="pickGfx">GRAPHICS: HIGH</span>
   </div>
   <div class="bigbtn" id="btnPlay">&#9654; PLAY</div>
-  <div class="ctl">Gaadi: &#9664; &#9654; arrow se steering, ungli ghumao = camera dekho<br>
-  Paidal: ungli daye-baye ghumao = character usi taraf ghumega &middot; UTRO = paidal chalo &middot; MAP = bada map<br>
-  Lal Bazar paidal jaakar CHAI DUKAAN ke andar bhi ja sakte ho<br>
-  Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
-  Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
-  🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
-  🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit), zone chhota hoga, 24 bot se lado, aakhri zinda = WINNER!<br>
-  Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me)</div>
+  <div class="optRow">
+    <span class="smbtn" id="pickSound">SOUND: ON</span><span class="smbtn" id="pickGfx">GRAPHICS: HIGH</span>
+  </div>
+  <div class="ctl">◀ ▶ steering &middot; ungli = camera &middot; UTRO = paidal &middot; MAP = bada map<br>
+  Gaadi cheeno to police peeche padegi — mission karo, coins kamao!</div>
+  <details>
+    <summary><span class="smbtn">❓ HELP — kaise khelein</span></summary>
+    <div class="helpText">
+      Gaadi: ◀ ▶ arrow se steering, ungli ghumao = camera dekho.<br>
+      Paidal: ungli daye-baye ghumao = character usi taraf ghumega. UTRO = paidal chalo, MAP = bada map.<br>
+      Lal Bazar paidal jaakar CHAI DUKAAN ke andar bhi ja sakte ho.<br>
+      Paidal kisi ruki/dheere chalti gaadi ke paas jao — GAADI CHEENO dabao, wohi gaadi tumhari!<br>
+      Gaadi cheeni to wanted star lagega aur POLICE peeche padegi — door bhaago, pakde gaye to jurmana!<br>
+      🚔 POLICE MODE: tum police bano — jeep se chor pakdo, paisa ya hathkadi chuno, Hariwatika Check Post par case band karo!<br>
+      🏆 BATTLE: loot uthao (banduk/helmet/bag/medkit), zone chhota hoga, 24 bot se lado, aakhri zinda = WINNER!<br>
+      Mission poora karo, coins kamao — coins se car ka rang aur speed badhao (II menu me).
+    </div>
+  </details>
   <div class="ctl" id="saveInfo"></div>
 </div></div>
 <div class="overlay" id="pauseMenu"><div class="panel">
